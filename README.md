@@ -1,0 +1,56 @@
+# Data APIs on Apify: ready-to-run examples
+
+Small, cheap, pay-per-result data APIs. No subscriptions, no API keys for the data sources, errors are free. Each one runs with a single HTTP call and returns clean JSON. Built for developers, automations and AI agents (all work with the Apify MCP server).
+
+## The APIs
+
+| API | What you get | Price |
+|---|---|---|
+| [Greenhouse, Lever & Ashby Jobs Scraper](https://apify.com/dealerstealer/greenhouse-lever-ashby-jobs) | Open jobs from any company on Greenhouse, Lever or Ashby: title, department, location, remote flag, posted date and apply link. Only-new mode for job alerts. | $1.29 per 1,000 (job) |
+| [Workable, Recruitee & SmartRecruiters Jobs](https://apify.com/dealerstealer/smb-ats-jobs-workable-recruitee-smartrecruiters) | Open jobs from company career pages hosted on Workable, Recruitee or SmartRecruiters as JSON. | $1.00 per 1,000 (job) |
+| [Remote Jobs Feed (5 boards)](https://apify.com/dealerstealer/remote-jobs-feed-5-boards) | Fresh remote jobs from five public job boards in one clean feed. | $0.80 per 1,000 (job) |
+| [VIN Report: Specs, Recalls & Complaints (NHTSA)](https://apify.com/dealerstealer/vin-report-specs-recalls-complaints-nhtsa) | Decode any VIN with official free NHTSA data: specs, safety recalls and owner complaints in one clean JSON row per VIN. No API keys, built for LLM agents and automations. Invalid VINs are free. For used-car dealers, buyers, repair shops and fleets. | $1.10 per 1,000 (VIN report) |
+| [Car Shipping Cost Estimator (US, ZIP to ZIP)](https://apify.com/dealerstealer/car-shipping-cost-estimator-us-zip-to-zip) | Estimate auto transport cost and transit days between US ZIP codes or cities: road miles, price range, open or enclosed trailer, inoperable vehicles. Honest estimate, not a quote. Clean JSON, no API keys, built for LLM agents. For dealers, brokers and buyers. | $10.00 per 1,000 (Shipping estimate) |
+| [Business Days & Public Holidays Calculator (200+ Countries)](https://apify.com/dealerstealer/business-days-public-holidays-calculator-200-countries) | Add or count business days, check if a date is a working day, list public holidays for 200+ countries. Clean JSON, no API key, fast, built for LLM agents and automations. Errors are free. For logistics, payroll and scheduling tools. | $0.50 per 1,000 (Calculation) |
+| [Product Recalls Search: CPSC + FDA (Food, Drugs, Devices)](https://apify.com/dealerstealer/product-recalls-search-cpsc-fda-food-drugs-devices) | Keyword, brand, UPC/model or date range → US product recalls from CPSC and FDA (food, drugs, devices) with product, company, hazard, remedy and official link. Use it to check whether a product or brand was recalled, or to monitor new recalls for retail, import and safety teams. | $2.00 per 1,000 (Recall record) |
+| [SEC Company Report: Insider Trades, 8-K Events, Financials](https://apify.com/dealerstealer/sec-company-report-insider-trades-8-k-events-financials) | One clean report per ticker or CIK from SEC EDGAR: recent Form 4 insider trades, 8-K events in plain words, key financials (revenue, net income, cash, debt, TTM). Clean JSON, no API keys, built for LLM agents. Bad tickers are free. For investors and analysts. | $15.00 per 1,000 (Company report) |
+| [NHTSA Recall Feed - New US Vehicle, Tire & Child Seat Recalls](https://apify.com/dealerstealer/nhtsa-recall-feed-new-us-vehicle-tire-child-seat-recalls) | Official NHTSA safety recalls (vehicles, equipment, tires, child seats) by date, manufacturer, component or keyword. onlyNew mode for daily alerts. Clean JSON, no API keys, built for LLM agents. Pay per recall. For dealers, fleets, insurers and repair shops. | $1.00 per 1,000 (Recall delivered) |
+| [Phone Number Validator & Formatter (E.164, 240 countries)](https://apify.com/dealerstealer/phone-number-validator-formatter-e-164-240-countries) | Validate and normalize phone numbers in bulk: E.164 and national formats, country and line type. Clean JSON, offline, no API key, built for LLM agents and automations. Pay only for valid numbers. For CRMs, marketers and developers. | $0.50 per 1,000 (Valid phone number) |
+| [Barcode & ISBN Validator and Converter (UPC, EAN, GTIN)](https://apify.com/dealerstealer/barcode-isbn-validator-and-converter-upc-ean-gtin) | Validate UPC, EAN, GTIN-14, ISBN-10/13 and ISSN codes, fix check digits and Excel-damaged codes, convert between formats. Clean JSON, no API keys, instant, built for LLM agents. Pay only for valid codes. For sellers, librarians and data teams. | $0.30 per 1,000 (Code validated) |
+| [Federal Register Watch - New US Rules & Notices by Keyword](https://apify.com/dealerstealer/federal-register-watch-new-us-rules-notices-by-keyword) | Track new US Federal Register rules, proposed rules and notices by keyword, agency or CFR part, with comment deadline and effective date. Clean JSON, no API keys, built for LLM agents and automations. Pay per new document. For compliance teams, lawyers and importers. | $1.00 per 1,000 (New document delivered) |
+| [URL Status & Redirect Checker: Bulk HTTP Codes, Chains](https://apify.com/dealerstealer/url-status-redirect-checker) | Bulk-check URLs: HTTP status, every redirect hop, loops, 404s, DNS/TLS errors, response time. Verify old->new redirect maps for migrations. $0.30 per 1,000, no start fee. | $0.30 per 1,000 (URL checked) |
+| [Website Tech Stack Detector: BuiltWith & Wappalyzer Alternative](https://apify.com/dealerstealer/website-tech-stack-detector) | BuiltWith & Wappalyzer alternative: find what any list of websites is built with: CMS, ecommerce platform, analytics, CDN, frameworks, email provider. 7,700 fingerprints, no browser. $1 per 1,000 sites, failed sites free. | $1.00 per 1,000 (Website analyzed) |
+| [OBD-II Trouble Code Lookup: Causes, Symptoms, Repair Cost](https://apify.com/dealerstealer/obd2-trouble-code-lookup) | Bulk OBD-II DTC lookup: P0420, P0171, U0100 → meaning, likely causes, symptoms, repair difficulty, cost and labor hours. 9,533 generic codes, EN/DE, keyword search, PID decoding. Offline. | $1.00 per 1,000 (Code, search match or PID found) |
+| [Tax ID & VAT Number Validator (110+ countries)](https://apify.com/dealerstealer/tax-id-validator) | Validate tax, VAT, company and national ID numbers offline in bulk: 220+ ID types in 110+ countries. Valid flag, detected type, official format, VIES-ready VAT ID. Pay only for valid numbers. | $0.30 per 1,000 (Valid ID number) |
+| [Sitemap URL Extractor: All Page URLs, lastmod, Only New](https://apify.com/dealerstealer/sitemap-url-extractor) | Website domain or sitemap URL → every page URL with lastmod, images and hreflang, found via robots.txt, sitemap indexes and .gz files. Use it to list all pages of a site before crawling, catch newly published pages (only-new mode) or run SEO audits. $0.20 per 1,000 URLs. | $0.20 per 1,000 (URL extracted) |
+
+## Run any of them with one call
+
+```bash
+curl -X POST "https://api.apify.com/v2/acts/dealerstealer~ACTOR-NAME/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ ...input from the actor page... }'
+```
+
+`ACTOR-NAME` is the last part of the actor URL. The Input tab on each actor page shows the fields and a ready example.
+
+## Python
+
+```python
+from apify_client import ApifyClient
+
+client = ApifyClient("YOUR_APIFY_TOKEN")
+run = client.actor("dealerstealer/vin-report-specs-recalls-complaints-nhtsa").call(run_input={"vins": ["1HGCM82633A004352"]})
+for row in client.dataset(run["defaultDatasetId"]).iterate_items():
+    print(row)
+```
+
+## Full example
+
+- Jobs API with curl, Python and Node.js: https://github.com/dealerstealer/greenhouse-lever-ashby-jobs-api
+
+## Use with AI agents
+
+Add the Apify MCP server to Claude, Cursor or any MCP client and ask for the actor by name, for example `dealerstealer/greenhouse-lever-ashby-jobs`. The agent reads the input schema and calls it for you.
+
+Missing an API you need? Open an issue and describe the data you want.
