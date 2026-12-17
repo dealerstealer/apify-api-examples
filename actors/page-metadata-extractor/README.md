@@ -1,0 +1,118 @@
+# Page Metadata Extractor: Open Graph, Twitter Card, JSON-LD
+
+**Run it on Apify:** https://apify.com/dealerstealer/page-metadata-extractor  
+**Price:** $0.0005 per page metadata extracted ($0.50 per 1,000), plus Apify's standard start event ($0.00005 per GB of run memory, once per run).
+
+**What it does:** reads web pages (URLs, bare domains, raw HTML or another actor's dataset) and pulls out all their metadata.
+
+**What you get:** one clean JSON row per page: title, description, canonical URL, language, author, dates, preview image, favicon, Open Graph, Twitter Card, schema.org JSON-LD, hreflang and RSS feeds.
+
+**What it costs: $0.50 per 1,000 pages ($0.0005 per page with metadata), plus Apify's $0.00005 start charge per run.** Download errors, HTTP errors (403/404/5xx), non-HTML files, empty pages, anti-bot pages and duplicate URLs are free.
+
+## Who uses it
+- Developers building link previews and bookmark tools
+- SEO teams auditing titles, descriptions, canonicals and Open Graph at scale
+- Content and RAG pipelines that need clean titles, dates and authors for each URL
+- AI agents that need a quick summary card for a link
+
+## What you get for each page
+
+| Field | What it is |
+|---|---|
+| `title`, `titleTag` | Best title (`<title>`, else og:title / twitter:title / first H1) and the exact `<title>` |
+| `description` | Meta description, else og:description / twitter:description |
+| `canonicalUrl` | Absolute canonical URL |
+| `language`, `siteName` | `<html lang>` / content-language / og:locale; og:site_name |
+| `author`, `publishedAt`, `modifiedAt` | From meta tags, JSON-LD, parse.ly or `<time datetime>` (dates exactly as written on the page) |
+| `image` | Absolute preview image (og:image → twitter:image → JSON-LD image) |
+| `favicon`, `icon` | Declared favicon (or `/favicon.ico`) and the largest declared icon |
+| `openGraph`, `twitter` | The main og:* and twitter:* values |
+| `jsonLdTypes`, `jsonLd` | Every schema.org `@type` found (Product, NewsArticle, Organization…) and the parsed JSON-LD blocks |
+| `hreflang`, `feeds` | Language alternates and RSS/Atom/JSON feeds |
+| `keywords`, `robots`, `themeColor`, `h1` | Other useful tags |
+| `issues` | Plain-English problems: missing title or description, title > 60 chars, no og:image, no twitter:card, no canonical, `noindex`, invalid JSON-LD |
+| `ok`, `error`, `httpStatus`, `finalUrl` | Status of each page; failed pages say why |
+
+Example output (shortened):
+
+```json
+{
+  "url": "https://www.theverge.com/23752959/apple-vision-pro-headset-hands-on-demo-impressions",
+  "ok": true,
+  "title": "Apple’s Vision Pro hands-on: the Retina display moment for headsets - The Verge",
+  "description": "I tried Apple’s new Vision Pro headset, and just like the introduction of the iPhone 4 over a decade ago, there’s no going back from here.",
+  "canonicalUrl": "https://www.theverge.com/23752959/apple-vision-pro-headset-hands-on-demo-impressions",
+  "language": "en",
+  "author": "Alex Heath",
+  "publishedAt": "2023-06-07T20:54:26.829Z",
+  "image": "https://cdn.vox-cdn.com/thumbor/.../DSC00889.jpg",
+  "jsonLdTypes": ["NewsArticle", "Person", "Organization", "ImageObject"],
+  "issues": ["Title is 79 characters (search engines usually show ~60)."]
+}
+```
+
+## Input
+
+- `urls` — list of page links or domains (main field for API and AI agents).
+- `urlsText` — the same, pasted one per line (handy in the Console).
+- `html` + `htmlBaseUrl` — HTML you already have; nothing is downloaded.
+- `datasetId` (+ `htmlField`, `urlField`) — read pages from another Actor's dataset. Items with HTML are processed directly; items with only a URL are downloaded.
+- Options: `includeJsonLd` (default on), `includeRawTags` (every meta tag as found), `onlyOk`, `dedupe`, `maxPages`, `maxConcurrency`, `timeoutSecs`, `maxPageSizeMb`.
+
+```json
+{ "urls": ["https://www.theverge.com/23752959/apple-vision-pro-headset-hands-on-demo-impressions"] }
+```
+
+## How it works and honest limits
+
+- Plain HTTP download, **no browser and no proxy** — fast and cheap (about 5 ms of parsing per page; 256 MB memory is enough).
+- Pages that build their metadata only with JavaScript, or that block bots (Cloudflare challenge, 403/429), return `ok: false` and are **free**. Use your own browser-based crawler for those and pass its HTML via `datasetId`.
+- Only the first `maxPageSizeMb` (default 3 MB) of a page is read; metadata is almost always near the top.
+- Dates are returned exactly as the page writes them, not reformatted.
+- The Actor reads only what the page publishes for search engines and link previews. It does not collect personal data.
+- Your "maximum cost per run" is respected exactly: the run stops before it would go over.
+
+## Run it from code
+curl (returns the rows directly):
+```bash
+curl -X POST "https://api.apify.com/v2/acts/dealerstealer~page-metadata-extractor/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"urls":["https://www.theguardian.com/international","https://apify.com"]}'
+```
+
+Python:
+```python
+from apify_client import ApifyClient
+
+client = ApifyClient("YOUR_APIFY_TOKEN")
+run = client.actor("dealerstealer/page-metadata-extractor").call(run_input={"urls":["https://www.theguardian.com/international","https://apify.com"]})
+for row in client.dataset(run["defaultDatasetId"]).iterate_items():
+    print(row.get("url"), row.get("title"), row.get("image"))
+```
+
+Node.js (`npm install apify-client`):
+```javascript
+import { ApifyClient } from 'apify-client';
+
+const client = new ApifyClient({ token: process.env.APIFY_TOKEN });
+const run = await client.actor('dealerstealer/page-metadata-extractor').call({"urls":["https://www.theguardian.com/international","https://apify.com"]});
+const { items } = await client.dataset(run.defaultDatasetId).listItems();
+console.log(items);
+```
+
+## Use with AI agents (MCP)
+
+This Actor works as a tool in Claude, Cursor and other MCP clients via the Apify MCP server:
+
+```
+https://mcp.apify.com?tools=dealerstealer/page-metadata-extractor
+```
+
+Example tool input: `{ "urls": ["https://example.com/article"], "includeJsonLd": false }`. Each result row is self-describing (see the dataset schema), and failed pages explain why in `error`.
+
+## Typical uses
+
+- Link previews / unfurling for chat apps, CMSs and newsletters.
+- SEO audits at scale: missing titles, descriptions, canonicals, og:image, invalid structured data.
+- Enrich a list of URLs from another scraper with titles, images and publish dates.
+- Find which schema.org types (Product, Recipe, JobPosting, Event…) a site publishes.

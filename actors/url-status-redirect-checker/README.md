@@ -1,0 +1,162 @@
+# URL Status & Redirect Checker: Bulk HTTP Codes, Chains, Migrations
+
+**Run it on Apify:** https://apify.com/dealerstealer/url-status-redirect-checker  
+**Price:** $0.0003 per url checked ($0.30 per 1,000), plus Apify's standard start event ($0.00005 per GB of run memory, once per run).
+
+**What it does:** checks a list of URLs (or an old URL -> new URL redirect map after a site migration) and tells you what each one really returns.
+
+**What you get:** one JSON row per unique URL: final `statusCode`, simple `result` (ok, client_error, redirect_loop...), every redirect hop, `finalUrl`, response time and a plain-English `issues` list.
+
+**What it costs: $0.30 per 1,000 URLs ($0.0003 per URL checked), plus Apify's $0.00005 start charge per run.** Invalid input and duplicate URLs are free.
+
+## Who uses it
+- SEO teams verifying 301 maps after a site migration
+- Developers and QA finding 404s, redirect loops and broken links in bulk
+- Marketers checking that campaign and affiliate links still land on the right page
+- AI agents that must confirm a URL is live before citing it
+
+## Pricing: $0.30 per 1,000 URLs
+
+| What | Price |
+|---|---|
+| Unique, well-formed URL checked (any answer: 200, redirect, 404, 5xx, DNS/TLS error, timeout) | **$0.0003** |
+| Invalid input (not a URL, `ftp://`, `mailto:`, broken redirect-map line) | free |
+| Duplicate URL in the same run | free |
+| With `onlyProblems: true`: clean URLs left out of the output | free |
+| Run start (Apify platform charge, once per run) | $0.00005 |
+
+A run of 20 URLs costs $0.006. Set "Max cost per run" in Apify and the Actor stops cleanly when it is reached.
+
+## What you get for each URL
+
+- **Final status code** and a simple **result**: `ok`, `client_error`, `server_error`, `error`, `redirect_loop`, `too_many_redirects`, `redirect_without_location`.
+- **Full redirect chain**: every hop with its status (301/302/303/307/308), the `Location` it points to and the time it took. Relative `Location` headers are resolved.
+- **Network errors in plain words**: `dns` (domain does not resolve), `tls` (certificate problem), `timeout`, `connection_refused`, `connection_reset`.
+- **Issues you can act on**, for example:
+  - `Redirect chain of 3 hops (one hop is best for SEO and speed).`
+  - `Temporary redirect (302/307) used; use 301/308 if the move is permanent.`
+  - `Redirect downgrades HTTPS to HTTP.`
+  - `Broken: 404 Not Found.` / `Server error 503.` / `Redirect loop.`
+  - `Server error 522 (Cloudflare: connection to the origin timed out).` (Cloudflare 520–526/530 codes are explained)
+  - `Page is set to noindex.` / `Canonical tag points to another URL.` (with page signals)
+  - `Slow: 4.2 s total.`
+- `problem: true/false` for easy filtering, plus `responseTimeMs`, `contentType`, `contentLength`, `server`, `X-Robots-Tag` and HSTS.
+- Optional **page signals** (`includePageSignals: true`): title, canonical URL, meta robots and meta-refresh redirects, read from the first 512 KB of the final page.
+
+## Verify a redirect map (site migrations)
+
+Give the old URLs with the new URLs you expect. Each old URL is followed to the end; `matchesExpected` is `true` only when it ends at the expected URL with a 2xx status. Upper/lower case in the host, default ports and one trailing slash are ignored when comparing.
+
+```json
+{
+  "redirectMap": [
+    "https://example.com/old-pricing -> https://example.com/pricing",
+    "https://example.com/blog/2019/post, https://example.com/blog/post"
+  ],
+  "onlyProblems": true
+}
+```
+
+With `onlyProblems: true` you only get (and pay for) the redirects that are wrong.
+
+## Input
+
+| Field | What it does |
+|---|---|
+| `urls` | URLs to check. `https://` is added if missing. Up to 50,000 per run. |
+| `redirectMap` | Lines `old -> new` (also `old,new` or tab-separated) to verify. |
+| `includePageSignals` | Also read title, canonical, meta robots, meta refresh. Default off. |
+| `onlyProblems` | Return (and charge) only URLs with an issue. Default off. |
+| `method` | `auto` (HEAD, retried with GET when the server rejects HEAD), `HEAD` or `GET`. Default `auto`. |
+| `followRedirects` / `maxRedirects` | Follow hops, up to 10 by default. |
+| `timeoutSecs` | Per request, default 15. |
+| `datasetId` + `urlField` | Read URLs from another Actor's dataset (for example a crawler or sitemap extractor). |
+| `maxConcurrency` / `maxConcurrencyPerHost` | Default 20 in total and 4 per website, to stay polite. |
+| `userAgent` | Optional. Default is a current desktop Chrome User-Agent. |
+| `urlsText` / `redirectMapText` | For people in the Apify Console: paste one per line. |
+
+## Output example
+
+```json
+{
+  "inputIndex": 1,
+  "input": "http://github.com",
+  "url": "http://github.com/",
+  "finalUrl": "https://github.com/",
+  "statusCode": 200,
+  "result": "ok",
+  "problem": false,
+  "issues": [],
+  "redirected": true,
+  "redirectCount": 1,
+  "redirectChain": [
+    { "url": "http://github.com/", "statusCode": 301, "location": "https://github.com/", "ms": 38 },
+    { "url": "https://github.com/", "statusCode": 200, "location": null, "ms": 121 }
+  ],
+  "redirectLoop": false,
+  "responseTimeMs": 159,
+  "contentType": "text/html; charset=utf-8",
+  "contentLength": null,
+  "server": "github.com",
+  "xRobotsTag": null,
+  "hsts": true,
+  "expectedUrl": null,
+  "matchesExpected": null,
+  "error": null,
+  "errorMessage": null,
+  "methodUsed": "HEAD",
+  "checkedAt": "2026-12-03T07:45:00.000Z"
+}
+```
+
+## Run it from code
+curl (returns the rows directly):
+```bash
+curl -X POST "https://api.apify.com/v2/acts/dealerstealer~url-status-redirect-checker/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"urls":["https://apify.com","http://github.com","https://www.wikipedia.org/this-page-does-not-exist"]}'
+```
+
+Python:
+```python
+from apify_client import ApifyClient
+
+client = ApifyClient("YOUR_APIFY_TOKEN")
+run = client.actor("dealerstealer/url-status-redirect-checker").call(run_input={"urls":["https://apify.com","http://github.com","https://www.wikipedia.org/this-page-does-not-exist"]})
+for row in client.dataset(run["defaultDatasetId"]).iterate_items():
+    print(row.get("url"), row.get("statusCode"), row.get("result"), row.get("finalUrl"))
+```
+
+Node.js (`npm install apify-client`):
+```javascript
+import { ApifyClient } from 'apify-client';
+
+const client = new ApifyClient({ token: process.env.APIFY_TOKEN });
+const run = await client.actor('dealerstealer/url-status-redirect-checker').call({"urls":["https://apify.com","http://github.com","https://www.wikipedia.org/this-page-does-not-exist","https://httpbin.org/redirect/3"]});
+const { items } = await client.dataset(run.defaultDatasetId).listItems();
+console.log(items);
+```
+
+## Use with AI agents (MCP)
+
+Add this Actor as a tool in any MCP client: `https://mcp.apify.com?tools=dealerstealer/url-status-redirect-checker`
+
+Example input an agent can send: `{"urls": ["https://example.com/old-page", "example.com/pricing"], "onlyProblems": true}`
+
+Runs are light (512 MB by default), make no browser calls and usually finish in seconds, so they fit synchronous calls (`run-sync-get-dataset-items`). The Actor runs with limited permissions.
+
+## Honest limits
+
+- **Plain HTTP only, no browser**: JavaScript redirects (`window.location`) are not followed. Meta-refresh redirects are reported (with page signals) but not followed.
+- **Bot protection**: some sites (Cloudflare challenges, Akamai, Amazon) answer automated requests with 403, 429 or 503 even though the page works in a browser. These are flagged in `issues` with a hint; check them by hand. No proxies are used.
+- **HEAD vs GET**: in `auto` mode a HEAD error is re-checked with GET, so a 404 or 405 you see was confirmed with a real GET.
+- **One snapshot**: results reflect the moment of the check. Schedule the Actor to monitor URLs over time.
+- **No crawling**: it checks the URLs you give it. To check every page of a site, feed it the output of a sitemap extractor or crawler via `datasetId`.
+
+## FAQ
+
+**Why is a page I can open in my browser reported as 403?** The site blocks requests that do not come from a real browser. Try another `userAgent`; if it stays 403, it is bot protection, not a broken page.
+
+**Is a 404 charged?** Yes: a well-formed URL with a definite answer (including 404, 5xx, DNS and TLS errors) is charged. Only invalid input and duplicates are free, or clean URLs when `onlyProblems` is on.
+
+**Does it follow redirects to other domains?** Yes, every hop is followed and recorded, up to `maxRedirects`.

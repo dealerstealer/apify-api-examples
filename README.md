@@ -49,6 +49,50 @@ for row in client.dataset(run["defaultDatasetId"]).iterate_items():
 
 - Jobs API with curl, Python and Node.js: https://github.com/dealerstealer/greenhouse-lever-ashby-jobs-api
 
+## More examples
+
+- [ai-image-upscaler](actors/ai-image-upscaler/README.md)
+- [app-store-keyword-rank-tracker](actors/app-store-keyword-rank-tracker/README.md)
+- [app-store-reviews-scraper](actors/app-store-reviews-scraper/README.md)
+- [app-store-top-charts-tracker](actors/app-store-top-charts-tracker/README.md)
+- [apple-podcasts-search-episodes-charts](actors/apple-podcasts-search-episodes-charts/README.md)
+- [ats-jobs-scraper-company-careers](actors/ats-jobs-scraper-company-careers/README.md)
+- [barcode-isbn-validator-and-converter-upc-ean-gtin](actors/barcode-isbn-validator-and-converter-upc-ean-gtin/README.md)
+- [bluesky-posts-monitor](actors/bluesky-posts-monitor/README.md)
+- [business-days-public-holidays-calculator-200-countries](actors/business-days-public-holidays-calculator-200-countries/README.md)
+- [car-shipping-cost-estimator-us-zip-to-zip](actors/car-shipping-cost-estimator-us-zip-to-zip/README.md)
+- [crypto-prices-market-cap-api](actors/crypto-prices-market-cap-api/README.md)
+- [federal-register-watch-new-us-rules-notices-by-keyword](actors/federal-register-watch-new-us-rules-notices-by-keyword/README.md)
+- [google-news-monitor](actors/google-news-monitor/README.md)
+- [greenhouse-lever-ashby-jobs](actors/greenhouse-lever-ashby-jobs/README.md)
+- [hacker-news-monitor](actors/hacker-news-monitor/README.md)
+- [hail-storm-history-by-address-and-date-noaa](actors/hail-storm-history-by-address-and-date-noaa/README.md)
+- [html-to-markdown](actors/html-to-markdown/README.md)
+- [image-ocr-text-extractor](actors/image-ocr-text-extractor/README.md)
+- [kalshi-prediction-markets-odds](actors/kalshi-prediction-markets-odds/README.md)
+- [keyword-suggest-expander](actors/keyword-suggest-expander/README.md)
+- [mastodon-hashtag-posts-monitor](actors/mastodon-hashtag-posts-monitor/README.md)
+- [nhtsa-recall-feed-new-us-vehicle-tire-child-seat-recalls](actors/nhtsa-recall-feed-new-us-vehicle-tire-child-seat-recalls/README.md)
+- [obd2-trouble-code-lookup](actors/obd2-trouble-code-lookup/README.md)
+- [office-to-markdown](actors/office-to-markdown/README.md)
+- [page-metadata-extractor](actors/page-metadata-extractor/README.md)
+- [pdf-to-text-extractor](actors/pdf-to-text-extractor/README.md)
+- [phone-number-validator-formatter-e-164-240-countries](actors/phone-number-validator-formatter-e-164-240-countries/README.md)
+- [product-recalls-search-cpsc-fda-food-drugs-devices](actors/product-recalls-search-cpsc-fda-food-drugs-devices/README.md)
+- [remote-jobs-feed-5-boards](actors/remote-jobs-feed-5-boards/README.md)
+- [rss-atom-feed-reader](actors/rss-atom-feed-reader/README.md)
+- [sec-company-report-insider-trades-8-k-events-financials](actors/sec-company-report-insider-trades-8-k-events-financials/README.md)
+- [seo-audit-on-page-ai-readiness-checker](actors/seo-audit-on-page-ai-readiness-checker/README.md)
+- [shopify-store-products-scraper](actors/shopify-store-products-scraper/README.md)
+- [sitemap-url-extractor](actors/sitemap-url-extractor/README.md)
+- [smb-ats-jobs-workable-recruitee-smartrecruiters](actors/smb-ats-jobs-workable-recruitee-smartrecruiters/README.md)
+- [substack-new-posts-monitor](actors/substack-new-posts-monitor/README.md)
+- [tax-id-validator](actors/tax-id-validator/README.md)
+- [url-status-redirect-checker](actors/url-status-redirect-checker/README.md)
+- [vin-report-specs-recalls-complaints-nhtsa](actors/vin-report-specs-recalls-complaints-nhtsa/README.md)
+- [website-screenshot-html-to-image](actors/website-screenshot-html-to-image/README.md)
+- [website-tech-stack-detector](actors/website-tech-stack-detector/README.md)
+
 ## Use with AI agents
 
 Add the Apify MCP server to Claude, Cursor or any MCP client and ask for the actor by name, for example `dealerstealer/greenhouse-lever-ashby-jobs`. The agent reads the input schema and calls it for you.
