@@ -20,8 +20,8 @@ Small, cheap, pay-per-result data APIs. No subscriptions, no API keys for the da
 | [Federal Register Watch - New US Rules & Notices by Keyword](https://apify.com/dealerstealer/federal-register-watch-new-us-rules-notices-by-keyword) | Track new US Federal Register rules, proposed rules and notices by keyword, agency or CFR part, with comment deadline and effective date. Clean JSON, no API keys, built for LLM agents and automations. Pay per new document. For compliance teams, lawyers and importers. | $1.00 per 1,000 (New document delivered) |
 | [URL Status & Redirect Checker: Bulk HTTP Codes, Chains](https://apify.com/dealerstealer/url-status-redirect-checker) | Bulk-check URLs: HTTP status, every redirect hop, loops, 404s, DNS/TLS errors, response time. Verify old->new redirect maps for migrations. $0.30 per 1,000, no start fee. | $0.30 per 1,000 (URL checked) |
 | [Website Tech Stack Detector: BuiltWith & Wappalyzer Alternative](https://apify.com/dealerstealer/website-tech-stack-detector) | BuiltWith & Wappalyzer alternative: find what any list of websites is built with: CMS, ecommerce platform, analytics, CDN, frameworks, email provider. 7,700 fingerprints, no browser. $1 per 1,000 sites, failed sites free. | $1.00 per 1,000 (Website analyzed) |
-| [OBD-II Trouble Code Lookup: Causes, Symptoms, Repair Cost](https://apify.com/dealerstealer/obd2-trouble-code-lookup) | Bulk OBD-II DTC lookup: P0420, P0171, U0100 → meaning, likely causes, symptoms, repair difficulty, cost and labor hours. 9,533 generic codes, EN/DE, keyword search, PID decoding. Offline. | $1.00 per 1,000 (Code, search match or PID found) |
-| [Tax ID & VAT Number Validator (110+ countries)](https://apify.com/dealerstealer/tax-id-validator) | Validate tax, VAT, company and national ID numbers offline in bulk: 220+ ID types in 110+ countries. Valid flag, detected type, official format, VIES-ready VAT ID. Pay only for valid numbers. | $0.30 per 1,000 (Valid ID number) |
+| [ATS Jobs Scraper: Company Career Pages, 13 ATS](https://apify.com/dealerstealer/obd2-trouble-code-lookup) | Company names or career page URLs → all open jobs with full descriptions from 13 ATS (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Workday and more). ATS auto-detect, one schema, only-new mode. | $1.00 per 1,000 (job) |
+| [App Store Top Charts Tracker: Ranks & Daily Changes](https://apify.com/dealerstealer/tax-id-validator) | Apple App Store top free, paid and grossing charts for any country and category, with rank change since your last run, new entries and drop-outs. Official Apple RSS. | $0.30 per 1,000 (chart row) |
 | [Sitemap URL Extractor: All Page URLs, lastmod, Only New](https://apify.com/dealerstealer/sitemap-url-extractor) | Website domain or sitemap URL → every page URL with lastmod, images and hreflang, found via robots.txt, sitemap indexes and .gz files. Use it to list all pages of a site before crawling, catch newly published pages (only-new mode) or run SEO audits. $0.20 per 1,000 URLs. | $0.20 per 1,000 (URL extracted) |
 
 ## Run any of them with one call
@@ -73,7 +73,7 @@ for row in client.dataset(run["defaultDatasetId"]).iterate_items():
 - [keyword-suggest-expander](actors/keyword-suggest-expander/README.md)
 - [mastodon-hashtag-posts-monitor](actors/mastodon-hashtag-posts-monitor/README.md)
 - [nhtsa-recall-feed-new-us-vehicle-tire-child-seat-recalls](actors/nhtsa-recall-feed-new-us-vehicle-tire-child-seat-recalls/README.md)
-- [obd2-trouble-code-lookup](actors/obd2-trouble-code-lookup/README.md)
+- [obd2-trouble-code-lookup](actors/obd2-trouble-code-lookup/README.md) (now: ATS jobs scraper)
 - [office-to-markdown](actors/office-to-markdown/README.md)
 - [page-metadata-extractor](actors/page-metadata-extractor/README.md)
 - [pdf-to-text-extractor](actors/pdf-to-text-extractor/README.md)
@@ -87,7 +87,7 @@ for row in client.dataset(run["defaultDatasetId"]).iterate_items():
 - [sitemap-url-extractor](actors/sitemap-url-extractor/README.md)
 - [smb-ats-jobs-workable-recruitee-smartrecruiters](actors/smb-ats-jobs-workable-recruitee-smartrecruiters/README.md)
 - [substack-new-posts-monitor](actors/substack-new-posts-monitor/README.md)
-- [tax-id-validator](actors/tax-id-validator/README.md)
+- [tax-id-validator](actors/tax-id-validator/README.md) (now: App Store top charts tracker)
 - [url-status-redirect-checker](actors/url-status-redirect-checker/README.md)
 - [vin-report-specs-recalls-complaints-nhtsa](actors/vin-report-specs-recalls-complaints-nhtsa/README.md)
 - [website-screenshot-html-to-image](actors/website-screenshot-html-to-image/README.md)
