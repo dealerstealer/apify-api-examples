@@ -1,10 +1,11 @@
 # Mastodon Scraper: Hashtag & Account Monitor, $0.49/1K Posts
 
-**Run it on Apify:** https://apify.com/dealerstealer/mastodon-hashtag-posts-monitor  
-**Price:** $0.00049 per post returned ($0.49 per 1,000), plus Apify's standard start event ($0.00005 per GB of run memory, once per run).
+**$0.49 per 1,000 posts · already-seen posts, filtered posts and errors are free · no login, no API key · press Start: the prefilled example returns fresh #opensource posts and the official Mastodon account's posts in a few seconds.**
 
 **What it does:** watches Mastodon hashtags, accounts and trending posts and returns only the posts you have not seen yet.
+
 **What you get:** one JSON row per public post with text, date, author, favourites, boosts, replies, hashtags, links, media URLs and the post link.
+
 **What it costs: $0.49 per 1,000 posts ($0.00049 per post).** Posts already returned in earlier runs, filtered-out posts and errors are free.
 
 Data comes from the official public Mastodon API of each server. No login, no API key, no proxy, no browser.
@@ -108,18 +109,18 @@ for post in client.dataset(run["defaultDatasetId"]).iterate_items():
     print(post.get("createdAt"), post.get("authorHandle"), post.get("text", "")[:80])
 ```
 
-Node.js (`npm install apify-client`):
-```javascript
-import { ApifyClient } from 'apify-client';
+## Use with AI agents / MCP
+Add this Actor as a tool to Claude, Cursor or any MCP client:
 
-const client = new ApifyClient({ token: process.env.APIFY_TOKEN });
-const run = await client.actor('dealerstealer/mastodon-hashtag-posts-monitor').call({"hashtags":["opensource"],"accounts":["Mastodon@mastodon.social"]});
-const { items } = await client.dataset(run.defaultDatasetId).listItems();
-console.log(items);
+```
+https://mcp.apify.com?tools=dealerstealer/mastodon-hashtag-posts-monitor
 ```
 
-## Use with AI agents / MCP
-MCP server URL with this actor preselected: `https://mcp.apify.com?tools=dealerstealer/mastodon-hashtag-posts-monitor`.
+Example tool input for "What are people on Mastodon saying about #kubernetes today?":
+
+```json
+{ "hashtags": ["kubernetes"], "extraInstances": ["hachyderm.io"], "sinceHours": 24, "maxPostsPerSource": 30, "onlyNew": false }
+```
 
 Add this actor as a tool in the Apify MCP server (`https://mcp.apify.com`) or call it from LangChain, n8n, Make or Zapier. Good agent prompts: "What are people on Mastodon saying about #kubernetes in the last 24 hours?" or "Collect new #journorequest posts in English". The output is flat JSON with short field names, so an agent can read it without post-processing. Keep `maxPostsPerSource` small (20-50) for chat use.
 
@@ -129,7 +130,69 @@ Add this actor as a tool in the Apify MCP server (`https://mcp.apify.com`) or ca
 - Apify's standard start event ($0.00005 per GB of run memory, once per run) also applies.
 - Example: hourly monitor of 3 hashtags that finds 40 new posts per hour costs about $0.47 per day.
 
+## How much does it cost to monitor Mastodon?
+
+You pay $0.00049 per post returned, plus Apify's start fee of $0.00005 per GB of memory, once per run. With only-new mode on (the default), posts you already received cost nothing on the next run.
+
+| Example run | Posts | Cost |
+|---|---|---|
+| Quick test (prefilled input) | about 100 | about $0.05 |
+| Hourly monitor of 3 hashtags, one day | about 1,000 | about $0.50 |
+| One-off research pull, 10 hashtags on 3 servers | 10,000 | $4.90 |
+
+Add `maxTotalChargeUsd` to any API call to cap what one run can cost.
+
+## Pay per request from AI agents
+
+AI agents can run this Actor and pay per request **without an Apify account**. The agent buys a prepaid Apify token from [Apify AGI](https://agi.apify.com) using **x402** (USDC on Base or Solana), MPP, Skyfire or a US card (minimum $1, hard spend cap, valid 14 days), then calls this Actor like any HTTP API.
+
+```bash
+curl -X POST "https://api.apify.com/v2/acts/dealerstealer~mastodon-hashtag-posts-monitor/run-sync-get-dataset-items?maxTotalChargeUsd=0.10" \
+  -H "Authorization: Bearer $APIFY_PREPAID_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"hashtags":["opensource"],"maxPostsPerSource":20,"onlyNew":false}'
+```
+
+Guide: [Apify agentic payments](https://docs.apify.com/agents/payments) and [x402 on Apify](https://docs.apify.com/integrations/x402).
+
 ## Notes
 - Public posts only. Each Mastodon server decides what it shows without login; if one blocks it, the error row tells you and other servers still work.
 - Keyword search over all of Mastodon needs a signed-in account, so this actor filters hashtag, account and trending posts by your `keywords` instead.
 - Mentions are Mastodon handles shown publicly in the post; no emails or phone numbers are collected.
+
+## FAQ
+
+**Do I need a Mastodon account or API key?** No. The Actor reads the public API that every Mastodon server offers without login.
+
+**Can I search all of Mastodon by keyword?** Not without signing in, Mastodon does not allow it. Use hashtags, accounts or trending posts and narrow them with `keywords`.
+
+**Why did my second run return nothing?** Only-new mode is on by default: posts from earlier runs are skipped (and free). Set `onlyNew: false` or use a new `stateKey` to get everything again.
+
+**Which servers can I read?** Any public Mastodon-compatible server, e.g. mastodon.social, fosstodon.org, hachyderm.io. If a server blocks public timelines you get a free error row and the others continue.
+
+**How do I get alerts?** Schedule the Actor (for example hourly) and connect the dataset to Slack, email, Make, n8n or Zapier via Apify integrations.
+
+## More tools from us
+- [RSS & Atom Feed Reader to JSON](https://apify.com/dealerstealer/rss-atom-feed-reader) – $1 per 1,000 feeds
+- [URL & HTML to Markdown for LLMs](https://apify.com/dealerstealer/html-to-markdown) – $0.30 per 1,000 pages
+- [Page Metadata Extractor](https://apify.com/dealerstealer/page-metadata-extractor) – $0.50 per 1,000 pages
+
+## Repository layout
+
+```
+.actor/actor.json          Actor name, title, SEO texts, schemas
+.actor/input_schema.json   Input form (every field has title, description, editor)
+.actor/dataset_schema.json Output fields
+.actor/output_schema.json  Run output links
+.actor/pay_per_event.json  Event "post" ($0.00049)
+src/main.js                Sources, only-new state, filters, charging
+src/core.js                Mastodon API client and post mapping
+Dockerfile, package.json   apify/actor-node:20, apify ^3.4.0
+```
+
+## Run locally
+
+```bash
+npm install -g apify-cli
+apify run --input '{"hashtags":["opensource"],"maxPostsPerSource":10,"onlyNew":false}'
+```

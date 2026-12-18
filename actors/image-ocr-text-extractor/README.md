@@ -4,45 +4,111 @@ Image OCR API: image URLs → extracted text in 100+ languages, with lines, conf
 
 **Run it on Apify:** https://apify.com/dealerstealer/image-ocr-text-extractor
 
-## Price
-**$0.90 per 1,000** (Image with text read: $0.0009 each). Apify's standard start event ($0.00005 per GB of run memory, once per run) also applies. Pay per result, no subscription.
+[![image-ocr-text-extractor actor](https://apify.com/actor-badge?actor=dealerstealer/image-ocr-text-extractor)](https://apify.com/dealerstealer/image-ocr-text-extractor)
+
+**$0.90 per 1,000 images · images without text, broken links and duplicates are free · no API key · nothing required: press Start and the prefilled image is read in seconds.**
+
+Call this when you need the text inside images: screenshots, scanned pages, receipts, invoices, product labels, signs. Input: image links (or another Actor's dataset). Output: one JSON item per image with the full text, lines with confidence and position. Cost: $0.0009 per image with readable text; images without text, broken links and duplicates are free.
+
+Give it image links. It downloads each image, cleans it up (turns phone photos upright, removes transparency, enlarges small screenshots) and reads it with **Tesseract 5**, the open-source OCR engine. You get the text, and for every line its confidence and its position in the image.
+
+- **Formats:** JPEG, PNG, WebP, AVIF, TIFF, GIF (first frame), SVG, `data:image/...;base64` URIs
+- **Languages:** 12 built in — English, German, French, Spanish, Italian, Portuguese, Dutch, Polish, Russian, Ukrainian, Chinese (simplified), Japanese — plus 100+ more (Arabic, Hindi, Korean, Turkish, Greek, Hebrew, Thai, Vietnamese…) downloaded once per run. Up to 5 languages at once.
+- **Layout:** automatic page layout reads tables and receipts line by line; a "sparse" mode for screenshots and labels.
+- **Positions:** line (and optionally word) boxes in original image pixels — useful for highlighting, redaction or cropping.
+- **Fair billing:** you pay only when text was actually found. Blank images, photos without text, 404s, HTML pages, PDFs, damaged files and duplicate links cost nothing.
+- **No external API, no API key.** Everything runs inside the Actor.
+
+## Input
+
+| Field | What it is | Default |
+|---|---|---|
+| `imageUrls` | List of image links | — |
+| `imageUrlsText` | Same, one link per line (for people using the form) | — |
+| `datasetId` + `datasetField` | Read links from another run's dataset, e.g. a scraper's `imageUrl` / `images` field | `imageUrl` |
+| `languages` | Language codes, e.g. `["eng"]`, `["eng","deu"]`, `["zh"]` | `["eng"]` |
+| `pageLayout` | `auto`, `sparse`, `singleBlock`, `singleColumn`, `singleLine` | `auto` |
+| `includeLines` / `includeWords` | Add line / word details with confidence and boxes | `true` / `false` |
+| `minWordConfidence` | Drop words below this confidence (0–99) | `0` |
+| `onlyWithText` | Output only images where text was found | `false` |
+| `maxImages`, `maxFileSizeMb`, `maxMegapixels`, `timeoutSecs`, `maxConcurrency` | Limits | 1000, 20, 60, 30, auto |
+
+Example:
+
+```json
+{
+  "imageUrls": [
+    "https://raw.githubusercontent.com/naptha/tesseract.js/master/benchmarks/data/testocr.png",
+    "https://example.com/receipt.jpg"
+  ],
+  "languages": ["eng"]
+}
+```
+
+## Output
+
+One row per image:
+
+```json
+{
+  "inputIndex": 0,
+  "url": "https://raw.githubusercontent.com/naptha/tesseract.js/master/benchmarks/data/testocr.png",
+  "finalUrl": "https://raw.githubusercontent.com/naptha/tesseract.js/master/benchmarks/data/testocr.png",
+  "ok": true,
+  "hasText": true,
+  "error": null,
+  "httpStatus": 200,
+  "text": "This is a lot of 12 point text to test the\nocr code and see if it works on all types\nof file format.\n\nThe quick brown dog jumped over the\nlazy fox. ...",
+  "lineCount": 8,
+  "wordCount": 60,
+  "charCount": 220,
+  "meanConfidence": 95.2,
+  "lines": [
+    { "text": "This is a lot of 12 point text to test the", "confidence": 95.2, "bbox": { "x0": 36, "y0": 92, "x1": 581, "y1": 123 } }
+  ],
+  "languages": "eng",
+  "imageFormat": "png",
+  "imageWidth": 640,
+  "imageHeight": 480,
+  "rotatedByExif": false,
+  "ocrMs": 1076
+}
+```
+
+A failed image looks like `{"ok": false, "error": "HTTP 404", "text": null, ...}` and is not charged. An image without text gives `{"ok": true, "hasText": false, "text": ""}` and is not charged either.
+
+Run totals (images with text, without text, failed, duplicates, charged) are saved in the `OUTPUT` record of the run's key-value store.
+
+## Pricing
+
+**$0.0009 per image where text was found** ($0.90 per 1,000). Apify's standard start event ($0.00005 per GB of run memory, once per run) also applies. Free: images without text, download errors, HTTP errors, non-images, PDFs, HEIC, damaged files, too-large files, duplicates. The run respects your "max cost per run" limit and stops cleanly when it is reached.
 
 ## Who uses it
 - Back-office automation reading receipts, invoices and scanned forms
 - Developers and AI agents that need the text of a screenshot or photo
 - E-commerce and data teams extracting text from labels and product images
 
-## Input
-| Field | Type | Description |
+## How much does it cost to extract text from images?
+
+You pay $0.0009 for each image that contained readable text, plus Apify's start fee of $0.00005 per run (1 GB memory). There is no separate fee for images that were checked but had no text.
+
+| Example run | Images | Cost |
 |---|---|---|
-| `imageUrls` | array | Links to images to read (JPEG, PNG, WebP, AVIF, GIF first frame, TIFF, SVG). data:image/...;base64 URIs also work. Example: ["https://raw.githubusercontent.com/naptha/tesseract.js/master/benchmarks/data/testocr.png"] |
-| `imageUrlsText` | string | Alternative for humans: paste links, one per line. Added to imageUrls. Example: https://example.com/receipt.jpg |
-| `datasetId` | string | Read image links from another run's dataset (e.g. a scraper's output). Example: "aBcD1234xyz". Pick it from your Apify storages or paste its ID; the run gets read-only access to just this dataset. |
-| `datasetField` | string | Field holding the image URL in each dataset item. Dot paths, lists (first link) and {url} objects work. Default "imageUrl". Example: "images" or "photo.url". |
-| `languages` | array | Language(s) of the text, up to 5. Tesseract codes (eng, deu, fra, spa, ita, por, nld, pol, rus, ukr, chi_sim, jpn are built in; 100+ others like ara, hin, kor, tur are downloaded once per run) or short codes (en, de, zh, ja).… |
-| `pageLayout` | string | How text is laid out. "auto" fits most images; try "sparse" for UI screenshots, signs and product labels. Default "auto". Example: "sparse". |
-| `includeLines` | boolean | Add "lines": each text line with its confidence and position (x0,y0,x1,y1 in original image pixels). Default true. Example: false for text only. |
-| `includeWords` | boolean | Add per-word text, confidence and position inside each line (bigger output). Default false. Example: true for highlighting or redaction. |
-| `minWordConfidence` | integer | Drop words Tesseract is less sure about (0-99). 0 keeps everything. Default 0. Example: 50 to remove noise from photos. |
-| `onlyWithText` | boolean | Skip rows for failed images and images without text (they are free either way). Default false. Example: true. |
-| `dedupe` | boolean | Process each link once (duplicates are free and not output). Default true. Example: false. |
-| `maxImages` | integer | Stop after this many links. Default 1000. Example: 50. |
-| `maxFileSizeMb` | integer | Larger files are skipped (free). Default 20. Example: 10. |
-| `maxMegapixels` | integer | Larger images are skipped (free). Default 60. Example: 100. |
-| `timeoutSecs` | integer | Max seconds to download one image link; slow or stuck links are skipped (free). Default 30. Example: 60. |
-| `maxConcurrency` | integer | Images read at the same time. Default: automatic from memory and CPU (about 1 per 300 MB). Example: 4. |
+| Quick test (prefilled input) | 1 | about $0.001 |
+| A batch of receipts | 1,000 | $0.90 |
+| A product-label archive | 20,000 | $18.00 |
 
-## Quick start
-Get a free API token at https://console.apify.com/account/integrations and replace `YOUR_APIFY_TOKEN`.
+Add `maxTotalChargeUsd` to cap one run.
 
-### curl
+## Run it from code
+curl (returns the result rows directly):
 ```bash
 curl -X POST "https://api.apify.com/v2/acts/dealerstealer~image-ocr-text-extractor/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"imageUrls":["https://raw.githubusercontent.com/naptha/tesseract.js/master/benchmarks/data/testocr.png"]}'
 ```
 
-### Python
+Python (`pip install apify-client`):
 ```python
 from apify_client import ApifyClient
 
@@ -52,18 +118,53 @@ for item in client.dataset(run["defaultDatasetId"]).iterate_items():
     print(item)
 ```
 
-### Node.js
-```javascript
-import { ApifyClient } from 'apify-client';
+## Use with AI agents (MCP)
 
-const client = new ApifyClient({ token: 'YOUR_APIFY_TOKEN' });
-const run = await client.actor('dealerstealer/image-ocr-text-extractor').call({"imageUrls":["https://raw.githubusercontent.com/naptha/tesseract.js/master/benchmarks/data/testocr.png"]});
-const { items } = await client.dataset(run.defaultDatasetId).listItems();
-console.log(items);
+Add this Actor as a tool in any MCP client (Claude, Cursor, etc.):
+
+```
+https://mcp.apify.com?tools=dealerstealer/image-ocr-text-extractor
 ```
 
-## Use with AI agents (MCP)
-Add `https://mcp.apify.com?tools=dealerstealer/image-ocr-text-extractor` to any MCP client (Claude, Cursor, ChatGPT) and the agent can call this actor as a tool.
+Example tool input an agent can send:
 
-## Full documentation
-Input details, output fields and limits: https://apify.com/dealerstealer/image-ocr-text-extractor
+```json
+{ "imageUrls": ["https://example.com/screenshot.png"], "languages": ["eng"], "includeLines": false }
+```
+
+Set `includeLines: false` to get just the text and keep responses small.
+
+## How accurate is it? (honest limits)
+
+Tested on clean scans, screenshots, receipts, tables, a German invoice, Russian and Chinese text, and the classic Tesseract test images: clean printed text comes out almost perfectly (mean confidence 90–96).
+
+- **Best for printed text.** Handwriting is mostly not readable. Captchas are not supported.
+- Blurry, dark, skewed or low-resolution phone photos lose words. Check `meanConfidence`: above ~85 is usually clean, below ~60 expect mistakes.
+- Tables come out as text lines (columns separated by spaces), not as structured cells.
+- Text rotated 90° inside the image is not detected; phone photos with EXIF orientation are turned upright automatically.
+- **HEIC (iPhone), BMP and PDF files are not supported** yet — they fail for free. For PDFs with a text layer use a PDF-to-text Actor.
+- Each extra language makes OCR slower. Choose only the languages that are really in the images.
+- Speed: about 1 second of CPU per typical image; a run with 1 GB memory handles roughly 15–60 images per minute depending on size. Use 2–4 GB memory for big batches.
+
+## Privacy
+
+Images are processed in memory and are not stored; only the text you see in the dataset is saved.
+
+## FAQ
+
+**Which languages?** English by default; add any of 100+ Tesseract languages (e.g. deu, fra, spa, rus, ukr, chi_sim). Choose only the languages really in the images: each one slows OCR down.
+
+**Do I pay for images without text?** No. Images with no confident words, download errors and non-images are free.
+
+**Can it read receipts and invoices?** It returns their text line by line with positions; it does not split them into fields.
+
+**HEIC or PDF files?** Not supported yet; they fail for free.
+
+**Are my images stored?** No. They are processed in memory; only the text is saved to your dataset.
+
+## More tools from us
+- [URL & HTML to Markdown for LLMs and RAG](https://apify.com/dealerstealer/html-to-markdown) – $0.30 per 1,000 pages
+- [PDF to Text Extractor for bulk PDF links](https://apify.com/dealerstealer/pdf-to-text-extractor) – $2 per 1,000 PDFs
+- [Website Screenshot API & HTML to Image](https://apify.com/dealerstealer/website-screenshot-html-to-image) – $0.50 per 1,000
+- [Greenhouse, Lever & Ashby jobs scraper](https://apify.com/dealerstealer/greenhouse-lever-ashby-jobs)
+- [VIN report: specs, recalls, complaints (NHTSA)](https://apify.com/dealerstealer/vin-report-specs-recalls-complaints-nhtsa)

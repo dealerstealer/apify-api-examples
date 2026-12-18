@@ -1,13 +1,8 @@
 # Website Tech Stack Detector: BuiltWith & Wappalyzer Alternative
 
-**Run it on Apify:** https://apify.com/dealerstealer/website-tech-stack-detector  
-**Price:** $0.001 per website analyzed ($1.00 per 1,000), plus Apify's standard start event ($0.00005 per GB of run memory, once per run).
+**$1 per 1,000 websites · invalid URLs, duplicates, sites that fail to load or show a bot challenge, and sites with nothing detected are free · no login, no API key · press Start: the prefilled example checks 3 sites (WordPress, Shopify, Next.js) in seconds.**
 
-**What it does:** finds out what a list of websites is built with: CMS, ecommerce platform, analytics, ad pixels, CDN, hosting, JavaScript frameworks, payment and chat widgets, and the company's email provider.
-
-**What you get:** one JSON row per website with `technologies` (name, version, confidence, categories) and `byCategory`, from ~7,700 open Wappalyzer-style fingerprints plus an optional DNS check.
-
-**What it costs: $1 per 1,000 websites ($0.001 per website analyzed), plus Apify's $0.00005 start charge per run.** Invalid URLs, duplicates, sites that fail to load or show a bot challenge, and sites with nothing detected are free.
+Call this to find out what a list of websites is built with: CMS, ecommerce platform, analytics, ad pixels, CDN, hosting, JavaScript frameworks, payment and chat widgets, and the company's email provider. Input: domains or URLs (or another Actor's dataset). Output: one JSON row per website with `technologies` (name, version, confidence, categories) and `byCategory`, from ~7,700 open Wappalyzer-style fingerprints plus an optional DNS check. Cost: **$0.001 per website analyzed** ($1 per 1,000) plus Apify's start fee of $0.00005 per GB of memory, once per run.
 
 ## Who uses it
 - Sales and lead-gen teams building lists of Shopify, WordPress or HubSpot users
@@ -81,6 +76,18 @@ Rows that are not charged have `ok: false` (or `technologiesCount: 0`) and a pla
 
 Apify adds a $0.00005 start charge per run. The actor respects your "Max cost per run": it reserves budget before loading sites, so it never returns more paid rows than you allowed.
 
+## How much does it cost to detect the tech stack of websites?
+
+You pay $0.001 for each unique website that loaded and had at least one technology detected, plus Apify's start fee ($0.00005 per GB of memory, once per run). Everything else is free.
+
+| Example run | Websites | Cost |
+|---|---|---|
+| Quick test (prefilled input) | 3 | about $0.003 |
+| A lead list from a directory scrape | 1,000 | $1.00 |
+| Market research across many domains | 10,000 | $10.00 |
+
+Add `maxTotalChargeUsd` to any API call to cap what one run can cost.
+
 ## Honest limits
 
 - **No browser.** Technologies that can only be seen by running JavaScript (some single-page apps, tags injected later by a tag manager) may be missed. Most popular CMS, shop platforms, analytics, CDNs and servers are found from HTML, headers and script URLs. In exchange it is fast and cheap.
@@ -107,26 +114,73 @@ for row in client.dataset(run["defaultDatasetId"]).iterate_items():
     print(row.get("url"), [t["name"] for t in row.get("technologies", [])][:10])
 ```
 
-Node.js (`npm install apify-client`):
-```javascript
-import { ApifyClient } from 'apify-client';
-
-const client = new ApifyClient({ token: process.env.APIFY_TOKEN });
-const run = await client.actor('dealerstealer/website-tech-stack-detector').call({"urls":["wordpress.org/news","www.allbirds.com","vercel.com"]});
-const { items } = await client.dataset(run.defaultDatasetId).listItems();
-console.log(items);
-```
-
 ## Use with AI agents (MCP)
 
 Add the actor as a tool: `https://mcp.apify.com?tools=dealerstealer/website-tech-stack-detector`
 
 Example input for one site: `{"urls": ["stripe.com"], "checkDns": false}` → one item with `byCategory` you can read directly.
 
+## Pay per request from AI agents
+
+AI agents can run this Actor and pay per request **without an Apify account**. The agent buys a prepaid Apify token from [Apify AGI](https://agi.apify.com) using **x402** (USDC on Base or Solana), MPP, Skyfire or a US card (minimum $1, hard spend cap, valid 14 days), then calls this Actor like any HTTP API. This Actor runs with limited permissions, so prepaid tokens work.
+
+The agent pays only the per-event price shown in Pricing ($0.001 per website analyzed) plus a $0.00005 start fee. Add `maxTotalChargeUsd` to cap one run.
+
+```bash
+curl -X POST "https://api.apify.com/v2/acts/dealerstealer~website-tech-stack-detector/run-sync-get-dataset-items?maxTotalChargeUsd=0.10" \
+  -H "Authorization: Bearer $APIFY_PREPAID_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"urls":["wordpress.org/news","www.allbirds.com","vercel.com"]}'
+```
+
+Guide: [Apify agentic payments](https://docs.apify.com/agents/payments) and [x402 on Apify](https://docs.apify.com/integrations/x402).
+
 ## Categories you can filter on
 
 CMS, Ecommerce, Analytics, Tag managers, Advertising, Retargeting, Marketing automation, CRM, Live chat, Payment processors, Buy now pay later, JavaScript frameworks, JavaScript libraries, UI frameworks, Web frameworks, Static site generator, Page builders, Programming languages, Web servers, Reverse proxies, CDN, Caching, PaaS, IaaS, Hosting, Security, Cookie compliance, Email, Webmail, Font scripts, A/B Testing, Reviews, SEO, Shopify apps, Shopify themes, WordPress plugins, WordPress themes, Form builders, Search engines, Video players, Maps, Customer data platform, Personalisation, Feature management, Authentication, Accessibility, Translation, Artificial Intelligence, and ~60 more (109 total, same names as Wappalyzer).
 
+## FAQ
+
+**Which sites are free?** Invalid URLs, duplicates, sites that time out, do not resolve, return an HTTP error or a bot challenge, and sites where nothing known was detected. You get a row with a plain-English `error`, but no charge.
+
+**Does it run JavaScript?** No. It reads HTML, headers, cookies, script URLs and DNS. That keeps it fast and cheap; tags injected only by JavaScript can be missed.
+
+**Can I get only Shopify (or WordPress) sites?** Yes: set `categories` to `["Ecommerce"]` or `["CMS"]` and filter the `byCategory` field. Sites with nothing in those categories are free.
+
+**How do I enrich a list I already scraped?** Pass that run's dataset with `datasetId` and the field that holds the website in `urlField`. Emails work too: the domain is checked.
+
+**Is this the paid Wappalyzer service?** No. It uses the open community fingerprint set in the same rule format, pinned at build time.
+
 ## Data source and license
 
 Fingerprints: [enthec/webappanalyzer](https://github.com/enthec/webappanalyzer) (GPL-3.0), pinned to a fixed commit and downloaded when the actor is built. This actor only fetches public pages and public DNS records; it does not collect personal data.
+
+## More tools from us
+- [Domain pack: RDAP/WHOIS, DNS and SSL in one row](https://apify.com/dealerstealer/domain-pack-rdap-dns-ssl) – $3 per 1,000 domains
+- [Page Metadata Extractor: Open Graph, Twitter Card, JSON-LD](https://apify.com/dealerstealer/page-metadata-extractor) – $0.50 per 1,000 pages
+- [Website Screenshot & HTML to Image](https://apify.com/dealerstealer/website-screenshot-html-to-image) – $0.50 per 1,000 screenshots
+- [URL Status & Redirect Checker](https://apify.com/dealerstealer/url-status-redirect-checker) – $0.30 per 1,000 URLs
+
+
+## Repository layout
+
+```
+.actor/actor.json          Actor metadata (title, SEO, storages)
+.actor/input_schema.json   Input form and validation
+.actor/dataset_schema.json Output fields
+.actor/output_schema.json  Output links
+.actor/pay_per_event.json  Pay-per-event pricing
+src/main.js                Actor entry point
+src/core.js                Fetching and parsing logic
+Dockerfile, package.json   Build
+```
+
+## Run locally
+
+```bash
+npm install -g apify-cli
+npm install
+apify run --input='{"urls":["wordpress.org/news","www.allbirds.com","vercel.com"]}'
+```
+
+Published on Apify Store: https://apify.com/dealerstealer/website-tech-stack-detector

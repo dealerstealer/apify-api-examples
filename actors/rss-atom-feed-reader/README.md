@@ -1,7 +1,6 @@
 # RSS Feed Reader & Scraper: RSS/Atom to JSON — $1 per 1K Feeds
 
-**Run it on Apify:** https://apify.com/dealerstealer/rss-atom-feed-reader  
-**Price:** $0.001 per feed parsed ($1.00 per 1,000), plus Apify's standard start event ($0.00005 per GB of run memory, once per run).
+**$1 per 1,000 feeds, all items included, no per-item fee · failed, empty and duplicate feeds are free · no login, no API key · press Start: the prefilled example returns the latest Hacker News and GitHub Blog items in a few seconds.**
 
 Call this to turn RSS, Atom, RDF or JSON feeds — or just website URLs, the feed is found for you — into clean JSON items: title, link, ISO date, author, summary, image, podcast audio. $0.001 per feed with all its items; failed and empty feeds are free.
 
@@ -72,6 +71,35 @@ Example item (illustrative values):
 { "feedUrls": ["https://hnrss.org/frontpage", "github.blog"], "publishedAfter": "24 hours", "keywords": ["AI"] }
 ```
 
+## Pricing: you pay only for feeds that returned items
+
+| What | Price |
+|---|---|
+| Feed parsed, with all its returned items | **$0.001** |
+| Run start (Apify's standard start event) | $0.00005 per GB of memory, once per run |
+| Download error, timeout, HTTP 403/404/5xx | free |
+| Web page without a feed, broken XML | free |
+| Empty feed, or your filters leave no items | free |
+| Duplicate URL in the same run | free |
+
+A failed feed looks like this and is not charged:
+
+```json
+{ "inputIndex": 2, "inputUrl": "https://example.com/", "ok": false, "error": "Web page without an RSS/Atom/JSON feed (none advertised, none at /feed, /rss.xml, /atom.xml...).", "httpStatus": 200, "title": null, "link": null }
+```
+
+## How much does it cost to read RSS feeds?
+
+You pay $0.001 per feed that returned items, whether it has 5 or 500 items, plus Apify's start fee of $0.00005 per run (256 MB memory is enough).
+
+| Example run | Feeds | Cost |
+|---|---|---|
+| Quick test (prefilled input) | 2 | about $0.002 |
+| Hourly news monitor, 50 feeds, one day | 1,200 | $1.20 |
+| Podcast catalog refresh | 10,000 | $10.00 |
+
+Add `maxTotalChargeUsd` to any API call to cap what one run can cost.
+
 ## How it works and honest limits
 
 - Plain HTTP download, **no browser and no proxy** — fast and cheap (300 feeds / 7,000 items in about 3 seconds in our tests).
@@ -120,16 +148,6 @@ for item in client.dataset(run["defaultDatasetId"]).iterate_items():
     print(item)
 ```
 
-Node.js (`npm install apify-client`):
-```javascript
-import { ApifyClient } from 'apify-client';
-
-const client = new ApifyClient({ token: process.env.APIFY_TOKEN });
-const run = await client.actor('dealerstealer/rss-atom-feed-reader').call({"feedUrls":["https://hnrss.org/frontpage","https://github.blog/feed/"]});
-const { items } = await client.dataset(run.defaultDatasetId).listItems();
-console.log(items);
-```
-
 ## Use with AI agents (MCP)
 
 This Actor works as a tool in Claude, Cursor and other MCP clients via the Apify MCP server:
@@ -138,7 +156,28 @@ This Actor works as a tool in Claude, Cursor and other MCP clients via the Apify
 https://mcp.apify.com?tools=dealerstealer/rss-atom-feed-reader
 ```
 
-Example tool input: `{ "feedUrls": ["https://news.ycombinator.com/rss"], "maxItemsPerFeed": 10 }`. Rows are self-describing (see the dataset schema), dates are ISO, and failed feeds explain why in `error`.
+Then ask, for example: *"What did the GitHub Blog publish this week?"* The agent calls the Actor with:
+
+```json
+{ "feedUrls": ["github.blog"], "publishedAfter": "7 days", "maxItemsPerFeed": 20 }
+```
+
+Rows are self-describing (see the dataset schema), dates are ISO, and failed feeds explain why in `error` (free).
+
+## Pay per request from AI agents
+
+AI agents can run this Actor and pay per request **without an Apify account**. The agent buys a prepaid Apify token from [Apify AGI](https://agi.apify.com) using **x402** (USDC on Base or Solana), MPP, Skyfire or a US card (minimum $1, hard spend cap, valid 14 days), then calls this Actor like any HTTP API.
+
+The agent pays only the per-event price ($0.001 per feed parsed) plus the start fee. Add `maxTotalChargeUsd` to cap one run.
+
+```bash
+curl -X POST "https://api.apify.com/v2/acts/dealerstealer~rss-atom-feed-reader/run-sync-get-dataset-items?maxTotalChargeUsd=0.10" \
+  -H "Authorization: Bearer $APIFY_PREPAID_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"feedUrls":["https://hnrss.org/frontpage"],"maxItemsPerFeed":10}'
+```
+
+Guide: [Apify agentic payments](https://docs.apify.com/agents/payments) and [x402 on Apify](https://docs.apify.com/integrations/x402).
 
 ## Typical uses
 
@@ -146,3 +185,41 @@ Example tool input: `{ "feedUrls": ["https://news.ycombinator.com/rss"], "maxIte
 - Podcast catalogs: episodes, audio URLs, durations, artwork.
 - Content for AI / RAG pipelines: fresh articles with clean text.
 - Check which sites publish a feed and what is in it.
+
+## FAQ
+
+**Do I need the exact feed URL?** No. Give a homepage or a bare domain like `theverge.com` and the feed is found automatically.
+
+**Am I charged per item?** No. One feed costs $0.001 with all its items (up to `maxItemsPerFeed`, default 50).
+
+**How do I get only new items on a schedule?** Set `publishedAfter` to the schedule interval, e.g. `"1 hour"` for an hourly run, optionally with `keywords`.
+
+**Can I get the full article text?** Feeds often include the body: set `contentFormat` to `text` or `html`. If a feed only has a summary, use our HTML to Markdown Actor on the `link`.
+
+**Can I send it a feed I already downloaded?** Yes, paste it into `feedXml` (with `feedXmlBaseUrl` for relative links).
+
+## More tools from us
+- [URL & HTML to Markdown for LLMs](https://apify.com/dealerstealer/html-to-markdown) – $0.30 per 1,000 pages
+- [Mastodon Scraper: hashtag & account monitor](https://apify.com/dealerstealer/mastodon-hashtag-posts-monitor) – $0.49 per 1,000 posts
+- [Sitemap URL Extractor](https://apify.com/dealerstealer/sitemap-url-extractor) – $0.20 per 1,000 URLs
+- [Page Metadata Extractor](https://apify.com/dealerstealer/page-metadata-extractor) – $0.50 per 1,000 pages
+
+## Repository layout
+
+```
+.actor/actor.json          Actor name, title, SEO texts, schemas
+.actor/input_schema.json   Input form (every field has title, description, editor)
+.actor/dataset_schema.json Output fields and dataset views
+.actor/output_schema.json  Run output links
+.actor/pay_per_event.json  Event "feed-parsed" ($0.001)
+src/main.js                Input, feed discovery, downloads, budget-safe charging
+src/core.js                RSS/Atom/RDF/JSON Feed parser (pure functions)
+Dockerfile, package.json   apify/actor-node:20, apify ^3.4.0
+```
+
+## Run locally
+
+```bash
+npm install -g apify-cli
+apify run --input '{"feedUrls":["https://hnrss.org/frontpage"],"maxItemsPerFeed":10}'
+```

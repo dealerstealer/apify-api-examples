@@ -1,5 +1,13 @@
 # App Store Reviews Scraper: iOS Reviews by Country, Filter by Stars
 
+App Store reviews scraper: app ID or URL → recent or most helpful iOS reviews with rating, title, text, app version, author and date. Many countries in one run, filter low ratings to find pain points. $0.09 per 1,000 reviews.
+
+**Run it on Apify:** https://apify.com/datatools_lab/app-store-reviews-scraper
+
+[![app-store-reviews-scraper actor](https://apify.com/actor-badge?actor=datatools_lab/app-store-reviews-scraper)](https://apify.com/datatools_lab/app-store-reviews-scraper)
+
+**$0.09 per 1,000 reviews · no login, no Apple developer account · press Start and the prefilled app returns its latest reviews in a few seconds.**
+
 **What it does:** give it App Store app URLs or numeric app IDs, get the app's customer reviews: star rating, review title, full text, app version, reviewer nickname, date and helpful votes. Many countries in one run, most recent or most helpful first, and a star filter to pull only 1-2 star complaints.
 
 **What it costs:** **$0.09 per 1,000 reviews** ($0.00009 per review) plus Apify's start fee of $0.00005 per run. Reviews filtered out by `maxRating` are not billed. If a run finds nothing, you get one row with `valid: false` and the reason (billed as one row).
@@ -51,6 +59,16 @@ One row per review:
 }
 ```
 
+## How much does it cost to scrape App Store reviews?
+
+You pay $0.00009 per review returned, plus Apify's start fee of $0.00005 per run (256 MB memory). Reviews filtered out by `maxRating` are not billed.
+
+| Example run | Reviews | Cost |
+|---|---|---|
+| Quick test (prefilled app, 3 pages) | 150 | about $0.014 |
+| One app, 500 reviews in 5 countries | 2,500 | about $0.23 |
+| 20 competitor apps, US + UK | 20,000 | about $1.80 |
+
 ## API: curl
 ```bash
 curl -X POST "https://api.apify.com/v2/acts/datatools_lab~app-store-reviews-scraper/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
@@ -90,3 +108,13 @@ Typical prompt: "Get the last 200 one- and two-star reviews of app 284882215 in 
 **Where do I find the app ID?** It is the number after `id` in the App Store link, e.g. `id284882215`.
 **Google Play reviews?** Not in this actor; it covers the Apple App Store only.
 **Do I need an Apple developer account?** No, any public app works.
+**Can I get only negative reviews?** Yes, set `maxRating: 2` to get 1-2 star reviews only (the rest are skipped for free).
+**How many reviews per app?** Apple's feed gives up to 500 per app, country and sort order; add countries or use both sort orders for more.
+**Can AI agents use it?** Yes, through the Apify MCP server; rows have stable fields for sentiment and topic grouping.
+
+## More tools from us
+- [Google News Scraper & Monitor (only new articles)](https://apify.com/datatools_lab/google-news-monitor) – $1.50 per 1,000 articles
+- [Google, YouTube & Amazon Autocomplete keywords](https://apify.com/datatools_lab/keyword-suggest-expander) – $0.30 per 1,000
+- [Shopify Products Scraper](https://apify.com/datatools_lab/shopify-store-products-scraper) – $0.40 per 1,000 products
+- [Hacker News Monitor](https://apify.com/datatools_lab/hacker-news-monitor)
+- [Bluesky Posts Monitor](https://apify.com/datatools_lab/bluesky-posts-monitor)

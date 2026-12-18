@@ -1,7 +1,6 @@
 # Page Metadata Extractor: Open Graph, Twitter Card, JSON-LD
 
-**Run it on Apify:** https://apify.com/dealerstealer/page-metadata-extractor  
-**Price:** $0.0005 per page metadata extracted ($0.50 per 1,000), plus Apify's standard start event ($0.00005 per GB of run memory, once per run).
+**$0.50 per 1,000 pages · failed pages, errors and duplicates are free · no login, no API key · press Start: the prefilled example returns metadata for 2 pages in a few seconds.**
 
 **What it does:** reads web pages (URLs, bare domains, raw HTML or another actor's dataset) and pulls out all their metadata.
 
@@ -72,6 +71,37 @@ Example output (shortened):
 - The Actor reads only what the page publishes for search engines and link previews. It does not collect personal data.
 - Your "maximum cost per run" is respected exactly: the run stops before it would go over.
 
+## Pricing: you pay only for pages with metadata
+
+| What | Price |
+|---|---|
+| Page with metadata extracted (URL, raw HTML or dataset item) | **$0.0005** |
+| Run start (Apify's standard start event) | $0.00005 per GB of memory, once per run |
+| Download error, timeout, HTTP 403/404/429/5xx | free |
+| Not an HTML page (PDF, image, JSON) | free |
+| Empty page or bot-challenge page | free |
+| Duplicate URL in the same run | free |
+
+Set a maximum cost per run in Apify and the Actor stops before going over it.
+
+A failed page looks like this and is not charged:
+
+```json
+{ "inputIndex": 1, "url": "https://example.com/missing", "finalUrl": "https://example.com/missing", "ok": false, "error": "HTTP 404", "httpStatus": 404, "title": null, "description": null }
+```
+
+## How much does it cost to extract page metadata?
+
+You pay $0.0005 for each page that returned metadata, plus Apify's start fee of $0.00005 per run (256 MB memory is enough, so usually one start event). Failed downloads, HTTP errors, non-HTML files and duplicate URLs cost nothing.
+
+| Example run | Pages | Cost |
+|---|---|---|
+| Quick test (prefilled input) | 2 | about $0.001 |
+| Link previews for a newsletter archive | 1,000 | $0.50 |
+| SEO audit of a large site | 20,000 | $10.00 |
+
+Add `maxTotalChargeUsd` to any API call to cap what one run can cost.
+
 ## Run it from code
 curl (returns the rows directly):
 ```bash
@@ -90,16 +120,6 @@ for row in client.dataset(run["defaultDatasetId"]).iterate_items():
     print(row.get("url"), row.get("title"), row.get("image"))
 ```
 
-Node.js (`npm install apify-client`):
-```javascript
-import { ApifyClient } from 'apify-client';
-
-const client = new ApifyClient({ token: process.env.APIFY_TOKEN });
-const run = await client.actor('dealerstealer/page-metadata-extractor').call({"urls":["https://www.theguardian.com/international","https://apify.com"]});
-const { items } = await client.dataset(run.defaultDatasetId).listItems();
-console.log(items);
-```
-
 ## Use with AI agents (MCP)
 
 This Actor works as a tool in Claude, Cursor and other MCP clients via the Apify MCP server:
@@ -108,7 +128,28 @@ This Actor works as a tool in Claude, Cursor and other MCP clients via the Apify
 https://mcp.apify.com?tools=dealerstealer/page-metadata-extractor
 ```
 
-Example tool input: `{ "urls": ["https://example.com/article"], "includeJsonLd": false }`. Each result row is self-describing (see the dataset schema), and failed pages explain why in `error`.
+Then ask, for example: *"Get the title, description and preview image for these 20 links."* The agent calls the Actor with:
+
+```json
+{ "urls": ["https://example.com/article"], "includeJsonLd": false }
+```
+
+Tips for agents: `includeJsonLd: false` keeps rows small; `issues` is a ready-made SEO checklist; if `ok` is false, `error` says why (free).
+
+## Pay per request from AI agents
+
+AI agents can run this Actor and pay per request **without an Apify account**. The agent buys a prepaid Apify token from [Apify AGI](https://agi.apify.com) using **x402** (USDC on Base or Solana), MPP, Skyfire or a US card (minimum $1, hard spend cap, valid 14 days), then calls this Actor like any HTTP API. This Actor runs with limited permissions, so prepaid tokens work.
+
+The agent pays only the per-event price shown in Pricing ($0.0005 per page metadata extracted) plus a $0.00005 start fee. Add `maxTotalChargeUsd` to cap one run.
+
+```bash
+curl -X POST "https://api.apify.com/v2/acts/dealerstealer~page-metadata-extractor/run-sync-get-dataset-items?maxTotalChargeUsd=0.10" \
+  -H "Authorization: Bearer $APIFY_PREPAID_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"urls":["https://www.theguardian.com/international","https://apify.com"]}'
+```
+
+Guide: [Apify agentic payments](https://docs.apify.com/agents/payments) and [x402 on Apify](https://docs.apify.com/integrations/x402).
 
 ## Typical uses
 
@@ -116,3 +157,42 @@ Example tool input: `{ "urls": ["https://example.com/article"], "includeJsonLd":
 - SEO audits at scale: missing titles, descriptions, canonicals, og:image, invalid structured data.
 - Enrich a list of URLs from another scraper with titles, images and publish dates.
 - Find which schema.org types (Product, Recipe, JobPosting, Event…) a site publishes.
+
+## FAQ
+
+**Does it run JavaScript?** No. Pages are fetched with a plain HTTP request, which is why it is fast and cheap. Most sites put their metadata in the HTML for search engines and link previews, so this covers the large majority of pages.
+
+**Can I use HTML I already have?** Yes. Put it in `html` (and `htmlBaseUrl` so relative links become absolute), or point `datasetId` at another Actor's dataset with an `html` field. Nothing is downloaded then.
+
+**What does the `issues` field check?** Missing title or description, titles over 60 characters, no og:image, no twitter:card, no canonical, `noindex` and invalid JSON-LD.
+
+**Are dates normalized?** No. `publishedAt` and `modifiedAt` are returned exactly as the page writes them.
+
+**How do I cap the cost?** Set a maximum cost per run in Apify, or add `maxTotalChargeUsd` to the API call. The run stops before it would go over.
+
+## More tools from us
+- [URL & HTML to Markdown for LLMs](https://apify.com/dealerstealer/html-to-markdown) – $0.30 per 1,000 pages
+- [Website Screenshot: URL or HTML to image](https://apify.com/dealerstealer/website-screenshot-html-to-image) – $0.50 per 1,000 screenshots
+- [Sitemap URL Extractor](https://apify.com/dealerstealer/sitemap-url-extractor) – $0.20 per 1,000 URLs
+- [URL Status & Redirect Checker](https://apify.com/dealerstealer/url-status-redirect-checker) – $0.30 per 1,000 URLs
+- [Website Tech Stack Detector](https://apify.com/dealerstealer/website-tech-stack-detector) – $1 per 1,000 sites
+
+## Repository layout
+
+```
+.actor/actor.json          Actor name, title, SEO texts, schemas
+.actor/input_schema.json   Input form (every field has title, description, editor)
+.actor/dataset_schema.json Output fields and dataset views
+.actor/output_schema.json  Run output links
+.actor/pay_per_event.json  Event "page-metadata" ($0.0005)
+src/main.js                Input handling, downloads, budget-safe charging
+src/core.js                HTML -> metadata extraction (pure functions)
+Dockerfile, package.json   apify/actor-node:20, apify ^3.4.0
+```
+
+## Run locally
+
+```bash
+npm install -g apify-cli
+apify run --input '{"urls":["https://apify.com"]}'
+```

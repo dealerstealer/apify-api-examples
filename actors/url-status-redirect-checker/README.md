@@ -1,13 +1,8 @@
 # URL Status & Redirect Checker: Bulk HTTP Codes, Chains, Migrations
 
-**Run it on Apify:** https://apify.com/dealerstealer/url-status-redirect-checker  
-**Price:** $0.0003 per url checked ($0.30 per 1,000), plus Apify's standard start event ($0.00005 per GB of run memory, once per run).
+**$0.30 per 1,000 URLs · invalid input and duplicate URLs are free · no login, no API key · press Start: the prefilled example checks 4 URLs (a 200, a redirect, a 404 and a 3-hop chain) in seconds.**
 
-**What it does:** checks a list of URLs (or an old URL -> new URL redirect map after a site migration) and tells you what each one really returns.
-
-**What you get:** one JSON row per unique URL: final `statusCode`, simple `result` (ok, client_error, redirect_loop...), every redirect hop, `finalUrl`, response time and a plain-English `issues` list.
-
-**What it costs: $0.30 per 1,000 URLs ($0.0003 per URL checked), plus Apify's $0.00005 start charge per run.** Invalid input and duplicate URLs are free.
+Call this to find out what a list of URLs really returns, or to verify an old URL -> new URL redirect map after a site migration. Input: URLs (or redirect-map lines, or another Actor's dataset). Output: one JSON row per unique URL with the final `statusCode`, a simple `result` (ok, client_error, redirect_loop...), every redirect hop, `finalUrl`, response time and a plain-English `issues` list. Cost: **$0.0003 per URL checked** ($0.30 per 1,000) plus Apify's $0.00005 start charge per run.
 
 ## Who uses it
 - SEO teams verifying 301 maps after a site migration
@@ -109,6 +104,12 @@ With `onlyProblems: true` you only get (and pay for) the redirects that are wron
 }
 ```
 
+An invalid input line is returned free, like this:
+
+```json
+{ "inputIndex": 2, "input": "https://example.com/old-page", "result": "invalid", "note": "Redirect map line must look like \"old URL -> new URL\". Not charged." }
+```
+
 ## Run it from code
 curl (returns the rows directly):
 ```bash
@@ -127,16 +128,6 @@ for row in client.dataset(run["defaultDatasetId"]).iterate_items():
     print(row.get("url"), row.get("statusCode"), row.get("result"), row.get("finalUrl"))
 ```
 
-Node.js (`npm install apify-client`):
-```javascript
-import { ApifyClient } from 'apify-client';
-
-const client = new ApifyClient({ token: process.env.APIFY_TOKEN });
-const run = await client.actor('dealerstealer/url-status-redirect-checker').call({"urls":["https://apify.com","http://github.com","https://www.wikipedia.org/this-page-does-not-exist","https://httpbin.org/redirect/3"]});
-const { items } = await client.dataset(run.defaultDatasetId).listItems();
-console.log(items);
-```
-
 ## Use with AI agents (MCP)
 
 Add this Actor as a tool in any MCP client: `https://mcp.apify.com?tools=dealerstealer/url-status-redirect-checker`
@@ -144,6 +135,33 @@ Add this Actor as a tool in any MCP client: `https://mcp.apify.com?tools=dealers
 Example input an agent can send: `{"urls": ["https://example.com/old-page", "example.com/pricing"], "onlyProblems": true}`
 
 Runs are light (512 MB by default), make no browser calls and usually finish in seconds, so they fit synchronous calls (`run-sync-get-dataset-items`). The Actor runs with limited permissions.
+
+## How much does it cost to check URLs in bulk?
+
+You pay $0.0003 for each unique, well-formed URL that got a definite answer (200, redirect, 404, 5xx, DNS/TLS error, timeout), plus Apify's start fee of $0.00005 per run. Invalid lines and duplicates are free; with `onlyProblems: true` clean URLs are left out and free.
+
+| Example run | URLs | Cost |
+|---|---|---|
+| Quick test (prefilled input) | 4 | about $0.0013 |
+| Redirect map after a site migration | 2,000 | $0.60 |
+| Weekly check of every URL in a sitemap | 50,000 | $15.00 |
+
+Add `maxTotalChargeUsd` to any API call to cap what one run can cost.
+
+## Pay per request from AI agents
+
+AI agents can run this Actor and pay per request **without an Apify account**. The agent buys a prepaid Apify token from [Apify AGI](https://agi.apify.com) using **x402** (USDC on Base or Solana), MPP, Skyfire or a US card (minimum $1, hard spend cap, valid 14 days), then calls this Actor like any HTTP API. This Actor runs with limited permissions, so prepaid tokens work.
+
+The agent pays only the per-event price shown in Pricing ($0.0003 per URL checked) plus a $0.00005 start fee. Add `maxTotalChargeUsd` to cap one run.
+
+```bash
+curl -X POST "https://api.apify.com/v2/acts/dealerstealer~url-status-redirect-checker/run-sync-get-dataset-items?maxTotalChargeUsd=0.10" \
+  -H "Authorization: Bearer $APIFY_PREPAID_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"urls":["https://apify.com","http://github.com"]}'
+```
+
+Guide: [Apify agentic payments](https://docs.apify.com/agents/payments) and [x402 on Apify](https://docs.apify.com/integrations/x402).
 
 ## Honest limits
 
@@ -160,3 +178,37 @@ Runs are light (512 MB by default), make no browser calls and usually finish in 
 **Is a 404 charged?** Yes: a well-formed URL with a definite answer (including 404, 5xx, DNS and TLS errors) is charged. Only invalid input and duplicates are free, or clean URLs when `onlyProblems` is on.
 
 **Does it follow redirects to other domains?** Yes, every hop is followed and recorded, up to `maxRedirects`.
+
+**Can I check every URL of a website?** Yes: run [Sitemap URL Extractor](https://apify.com/dealerstealer/sitemap-url-extractor) first and pass its dataset here with `datasetId` (field `url`).
+
+**Can I cap the cost of a run?** Yes. Set "Max cost per run" (`maxTotalChargeUsd` in the API); the Actor stops cleanly when it is reached.
+
+## More tools from us
+- [Sitemap URL Extractor: every page URL of a site](https://apify.com/dealerstealer/sitemap-url-extractor) – $0.20 per 1,000 URLs
+- [Page Metadata Extractor: Open Graph, Twitter Card, JSON-LD](https://apify.com/dealerstealer/page-metadata-extractor) – $0.50 per 1,000 pages
+- [Website Screenshot & HTML to Image](https://apify.com/dealerstealer/website-screenshot-html-to-image) – $0.50 per 1,000 screenshots
+- [Domain pack: RDAP/WHOIS, DNS and SSL in one row](https://apify.com/dealerstealer/domain-pack-rdap-dns-ssl) – $3 per 1,000 domains
+
+
+## Repository layout
+
+```
+.actor/actor.json          Actor metadata (title, SEO, storages)
+.actor/input_schema.json   Input form and validation
+.actor/dataset_schema.json Output fields
+.actor/output_schema.json  Output links
+.actor/pay_per_event.json  Pay-per-event pricing
+src/main.js                Actor entry point
+src/core.js                Fetching and parsing logic
+Dockerfile, package.json   Build
+```
+
+## Run locally
+
+```bash
+npm install -g apify-cli
+npm install
+apify run --input='{"urls":["https://apify.com","http://github.com","https://www.wikipedia.org/this-page-does-not-exist","https://httpbin.org/redirect/3"]}'
+```
+
+Published on Apify Store: https://apify.com/dealerstealer/url-status-redirect-checker

@@ -4,15 +4,85 @@ Website screenshot API: page URLs or HTML snippets → PNG, JPEG or WebP images.
 
 **Run it on Apify:** https://apify.com/dealerstealer/website-screenshot-html-to-image
 
-## Price
-**$0.50 per 1,000** (Screenshot created: $0.0005 each). Apify's standard start event ($0.00005 per GB of run memory, once per run) also applies. Pay per result, no subscription.
+[![website-screenshot-html-to-image actor](https://apify.com/actor-badge?actor=dealerstealer/website-screenshot-html-to-image)](https://apify.com/dealerstealer/website-screenshot-html-to-image)
+
+**$0.50 per 1,000 screenshots · failed pages, timeouts and duplicates are free · no login · nothing required: press Start and the prefilled page comes back as an image link in seconds.**
+
+Call this when you need images of web pages or of HTML: a screenshot of a site (first screen, full page or one element), a mobile or retina view, or an HTML snippet turned into a picture (social cards, order badges, charts, email previews). Input: a list of links and/or HTML, or a dataset. Output: one row per item with a direct link to the image, its pixel size and the page status. Cost: $0.0005 per image ($0.50 per 1,000); bad input, pages that fail to load and duplicates are free.
+
+## What it does
+
+- **Links and HTML, mixed freely**: `https://example.com`, bare domains like `example.com`, and HTML snippets or full HTML documents. Plain strings are detected automatically.
+- **Real Chrome rendering** (headless Chromium): CSS, web fonts, SVG, JavaScript charts and lazy-loaded images all work.
+- **Viewport, full page or one element**: `fullPage: true` for the whole scrolling page (it scrolls first so lazy images load; very long pages are cut at `maxFullPageHeight` with a note), or `selector: "#pricing"` for one part of the page.
+- **HTML snippets are cut to their own size**: `<div class="card">...</div>` gives an image of just the card — handy for social images, badges, receipts and charts made from templates. Full HTML documents use the viewport (use `device: "og-image"` for 1200×630 social previews).
+- **Devices**: desktop, laptop, desktop-hd, tablet, mobile (iPhone size and user agent), og-image; or your own `width`/`height`. Retina with `deviceScaleFactor: 2` or `3`.
+- **Clean shots**: common cookie/consent banners and chat bubbles are hidden with CSS (nothing is clicked or accepted); hide more with `hideSelectors`, add your own `css`, dark mode with `darkMode: true`, transparent background for PNG/WebP.
+- **Bulk**: up to 10,000 items per run from a list or another Actor's dataset (e.g. one screenshot per website found by a scraper), several pages in parallel. Your own file names via `fileName` or `datasetFileNameField`. Identical items are captured once.
+- **Images are stored for you** in the run's key-value store; every row has a ready `imageUrl`. Small images can also be returned inline as base64 (`inlineBase64MaxKb`) for AI agents that cannot open links.
+- **Runs inside the Actor** — no outside screenshot service. Pages may load images and fonts from the public web, but never local files or private network addresses.
+- **Honest billing**: you pay only for images actually delivered. Empty items, 404s, file downloads, JSON/API links, missing elements, timeouts and blocked links are free rows with a plain-English `error`. Your "max cost per run" is respected: money is reserved before each shot, so the Actor never delivers more than you allowed.
+
+## Input example
+
+```json
+{
+  "items": [
+    "https://example.com",
+    { "url": "https://example.com/pricing", "selector": "main", "fileName": "pricing" },
+    { "html": "<div style='width:600px;padding:32px;background:#1d3557;color:#fff;font:32px sans-serif'>Order #42 has shipped</div>", "fileName": "order-42" }
+  ],
+  "format": "webp",
+  "device": "mobile",
+  "fullPage": true
+}
+```
+
+One screenshot per dataset item (e.g. websites from a Google Maps scrape): `{"datasetId": "<id>", "datasetField": "website", "datasetFileNameField": "title"}`.
+
+## Output example
+
+One row per item:
+
+```json
+{
+  "inputIndex": 0,
+  "source": "url",
+  "url": "https://example.com",
+  "finalUrl": "https://example.com/",
+  "httpStatus": 200,
+  "fileName": "example.com.webp",
+  "ok": true,
+  "error": null,
+  "imageUrl": "https://api.apify.com/v2/key-value-stores/<storeId>/records/example.com-0.webp",
+  "key": "example.com-0.webp",
+  "format": "webp",
+  "width": 1170,
+  "height": 2532,
+  "sizeBytes": 48211,
+  "title": "Example Domain",
+  "base64": null
+}
+```
+
+A failed item is one row with `ok: false`, e.g. `"error": "HTTP 404. Not charged."`, `"error": "Element \"#pricing\" not found or not visible on the page. Not charged."` or `"error": "The link is a file download (PDF, ZIP, ...), not a web page. Not charged."` (free; hide these with `onlyOk: true`). `width`/`height` are real pixels (viewport × pixel density). Run totals are saved in the key-value store as `OUTPUT`.
+
+Images stay in the run's default key-value store for your account's data-retention period; download them or copy them to your own storage if you need them longer.
+
+## Pricing
+
+| Event | Price | When |
+|---|---|---|
+| Screenshot created | $0.0005 | One image made and saved |
+
+Apify's standard start event ($0.00005 per GB of run memory, once per run) also applies. 1,000 images = $0.50. Typical speed: ~0.2 s per HTML snippet or simple page in our tests (240 mobile @3x images in 52 s); real websites take as long as they take to load.
 
 ## Who uses it
 - Developers rendering HTML snippets into images (order cards, social cards, receipts)
 - Marketing and QA teams capturing pages as PNG, JPEG or WebP
 - Automation builders who need a picture of a page inside a workflow or an AI agent
 
-## Input
+## All input fields
 | Field | Type | Description |
 |---|---|---|
 | `items` | array | Main input. Each item becomes one image. An item is a string (an http(s) link, a bare domain like "example.com", or HTML — detected automatically) or an object: {"url": "https://example.com", "fileName": "home", "selector":… |
@@ -51,17 +121,27 @@ Website screenshot API: page URLs or HTML snippets → PNG, JPEG or WebP images.
 | `dedupe` | boolean | The same link/HTML (with the same element) is captured once and charged once. Example: false to capture repeats. Default true. |
 | `onlyOk` | boolean | Leave failed items out of the dataset (they are free anyway). Example: true. Default false. |
 
-## Quick start
-Get a free API token at https://console.apify.com/account/integrations and replace `YOUR_APIFY_TOKEN`.
+## How much does it cost to take website screenshots?
 
-### curl
+You pay $0.0005 for each image saved, plus Apify's start fee of $0.0001 per run (2 GB memory for headless Chrome). Pages that fail to load, blocked links, missing elements, timeouts and duplicates cost nothing.
+
+| Example run | Screenshots | Cost |
+|---|---|---|
+| Quick test (prefilled input) | 1 | about $0.0006 |
+| Weekly check of a site | 1,000 | $0.50 |
+| Thumbnails for a directory | 10,000 | $5.00 |
+
+Add `maxTotalChargeUsd` to cap one run.
+
+## Run it from code
+curl (returns the result rows directly):
 ```bash
 curl -X POST "https://api.apify.com/v2/acts/dealerstealer~website-screenshot-html-to-image/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"items":["https://example.com"]}'
 ```
 
-### Python
+Python (`pip install apify-client`):
 ```python
 from apify_client import ApifyClient
 
@@ -71,18 +151,39 @@ for item in client.dataset(run["defaultDatasetId"]).iterate_items():
     print(item)
 ```
 
-### Node.js
-```javascript
-import { ApifyClient } from 'apify-client';
+## Use with AI agents (MCP)
 
-const client = new ApifyClient({ token: 'YOUR_APIFY_TOKEN' });
-const run = await client.actor('dealerstealer/website-screenshot-html-to-image').call({"items":["https://example.com"]});
-const { items } = await client.dataset(run.defaultDatasetId).listItems();
-console.log(items);
+Add the tool to any MCP client (Claude, ChatGPT, Cursor, ...) with `https://mcp.apify.com?tools=dealerstealer/website-screenshot-html-to-image`. Example input an agent can send:
+
+```json
+{ "items": ["https://example.com"], "format": "jpeg", "quality": 70, "inlineBase64MaxKb": 300 }
 ```
 
-## Use with AI agents (MCP)
-Add `https://mcp.apify.com?tools=dealerstealer/website-screenshot-html-to-image` to any MCP client (Claude, Cursor, ChatGPT) and the agent can call this actor as a tool.
+The row's `base64` field holds the image directly, so a vision model can look at it without downloading anything.
 
-## Full documentation
-Input details, output fields and limits: https://apify.com/dealerstealer/website-screenshot-html-to-image
+## Limits — please read
+
+- Sites that block automated browsers (strong bot protection, logins, CAPTCHAs) give a free error row or a picture of their block page. This Actor uses no proxies and does not log in.
+- Cookie banners are hidden by a list of known banner selectors; an unknown banner may still show — add it to `hideSelectors`.
+- Full-page images are capped at 16,000 real pixels per side (a browser limit) and at `maxFullPageHeight`.
+- Only public web pages: links to `localhost`, private IP ranges and cloud metadata addresses are refused.
+- You are responsible for having the right to capture and use the pages you screenshot.
+
+## FAQ
+
+**Full page or just the first screen?** Both; choose full page, viewport or one CSS element.
+
+**Mobile screenshots?** Yes, pick a mobile device size; retina (2x) and dark mode are options too.
+
+**Can I turn HTML into an image?** Yes. Put the HTML in the input, e.g. for social cards, badges or email previews.
+
+**Where is the image?** Each dataset row has a direct link to the file in the run's key-value store, plus width, height and page status.
+
+**Sites behind login or strong bot protection?** Not supported. They give a free error row or a picture of the block page; no proxies or logins are used.
+
+## More tools from us
+- [URL & HTML to Markdown for LLMs and RAG](https://apify.com/dealerstealer/html-to-markdown) – $0.30 per 1,000 pages
+- [PDF to Text Extractor for bulk PDF links](https://apify.com/dealerstealer/pdf-to-text-extractor) – $2 per 1,000 PDFs
+- [Image OCR: image to text in 100+ languages](https://apify.com/dealerstealer/image-ocr-text-extractor) – $0.90 per 1,000 images
+- [Greenhouse, Lever & Ashby jobs scraper](https://apify.com/dealerstealer/greenhouse-lever-ashby-jobs)
+- [VIN report: specs, recalls, complaints (NHTSA)](https://apify.com/dealerstealer/vin-report-specs-recalls-complaints-nhtsa)

@@ -1,7 +1,12 @@
 # Shopify Products Scraper: Prices, Variants & Stock, $0.40/1K
 
-**Run it on Apify:** https://apify.com/datatools_lab/shopify-store-products-scraper  
-**Price:** $0.0004 per product row ($0.40 per 1,000), plus Apify's standard start event ($0.00005 per GB of run memory, once per run).
+Shopify store URLs → the full product catalog as JSON: title, price, compare-at price, on-sale flag, variants with SKU and stock status, vendor, tags, images and description. Whole store or one collection. No API key, no proxy, respects robots.txt. $0.40 per 1,000 products.
+
+**Run it on Apify:** https://apify.com/datatools_lab/shopify-store-products-scraper
+
+[![shopify-store-products-scraper actor](https://apify.com/actor-badge?actor=datatools_lab/shopify-store-products-scraper)](https://apify.com/datatools_lab/shopify-store-products-scraper)
+
+**$0.40 per 1,000 products · errors, non-Shopify stores and empty results are free · no login, no API key · press Start and the prefilled store returns its catalog in seconds.**
 
 Shopify products scraper for any public Shopify store: give store URLs and get the whole product catalog as clean JSON - title, price, compare-at price, on-sale flag, variants with SKU and stock status, vendor, product type, tags, images and plain-text description. Works with a whole store or one collection. No API key, no login, no browser, no proxy: it reads the store's public `/products.json` catalog and respects each store's robots.txt.
 
@@ -40,6 +45,16 @@ Prices are in the store's default currency (the catalog endpoint does not name t
 ## Stores that return nothing
 A store that is not on Shopify, is password-protected, has closed its public catalog or disallows it in robots.txt gives one free row with `valid: false` and the reason. You are never charged for these rows.
 
+## How much does it cost to scrape a Shopify store?
+
+You pay $0.0004 per product row, plus Apify's start fee of $0.00005 per run (256 MB memory). Error rows, non-Shopify stores and empty results are free.
+
+| Example run | Products | Cost |
+|---|---|---|
+| Quick test (prefilled store, 250 products) | 250 | about $0.10 |
+| A mid-size store | 2,000 | $0.80 |
+| 10 competitor stores | 25,000 | $10.00 |
+
 ## Run it from code
 curl (returns the result rows directly):
 ```bash
@@ -58,16 +73,6 @@ for item in client.dataset(run["defaultDatasetId"]).iterate_items():
     print(item)
 ```
 
-Node.js (`npm install apify-client`):
-```javascript
-import { ApifyClient } from 'apify-client';
-
-const client = new ApifyClient({ token: process.env.APIFY_TOKEN });
-const run = await client.actor('datatools_lab/shopify-store-products-scraper').call({"stores":["allbirds.com"],"maxProductsPerStore":5});
-const { items } = await client.dataset(run.defaultDatasetId).listItems();
-console.log(items);
-```
-
 ## Use with AI agents / MCP
 MCP server URL with this actor preselected: `https://mcp.apify.com?tools=datatools_lab/shopify-store-products-scraper`.
 
@@ -77,3 +82,22 @@ Flat input and predictable rows, so an agent can call it as a tool through the A
 Pay per result: **$0.0004 per row** ($0.40 per 1,000 products, or per 1,000 variant rows with `rowPerVariant`). Error rows, non-Shopify stores and empty results are free. Example: a 2,000-product catalog = $0.80. Apify's standard start event ($0.00005 per GB of run memory, once per run) also applies.
 
 The actor paces itself (about one request per second per store, 250 products per request) and stops politely if a store rate-limits it, keeping what it already collected.
+
+## FAQ
+
+**Do I need the store's API key?** No. It reads the public `/products.json` catalog that Shopify stores publish.
+
+**Can I scrape only one collection?** Yes, give a collection URL or set `collection`, e.g. `sale`.
+
+**One row per size or color?** Turn on `rowPerVariant`; each variant becomes its own row with SKU, price and stock.
+
+**How do I monitor prices daily?** Save the input as a task, add a daily schedule and compare `price`, `compareAtPrice` and `available`.
+
+**What if a store is not on Shopify or blocks it?** You get a free row with `valid: false` and the reason.
+
+## More tools from us
+- [Google News Scraper & Monitor (only new articles)](https://apify.com/datatools_lab/google-news-monitor) – $1.50 per 1,000 articles
+- [App Store Reviews Scraper](https://apify.com/datatools_lab/app-store-reviews-scraper) – $0.09 per 1,000 reviews
+- [Google, YouTube & Amazon Autocomplete keywords](https://apify.com/datatools_lab/keyword-suggest-expander) – $0.30 per 1,000
+- [Hacker News Monitor](https://apify.com/datatools_lab/hacker-news-monitor)
+- [Bluesky Posts Monitor](https://apify.com/datatools_lab/bluesky-posts-monitor)

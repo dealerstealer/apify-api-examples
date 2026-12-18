@@ -1,6 +1,14 @@
 # Google News Scraper & Monitor: Keyword Alerts, Only New Articles
 
-**What it does:** give it keywords, get Google News articles that match them: headline, news outlet, outlet website, article link and publish time, for any language and country. Run it on a schedule and it returns **only articles you have not received before**, so it works as a news alert feed.
+Google News scraper: keywords → news articles with headline, source, link and publish time, in any language or country. Run it on a schedule and get only articles you have not seen before. Uses the public Google News RSS, no browser. $1.50 per 1,000 articles.
+
+**Run it on Apify:** https://apify.com/datatools_lab/google-news-monitor
+
+[![google-news-monitor actor](https://apify.com/actor-badge?actor=datatools_lab/google-news-monitor)](https://apify.com/datatools_lab/google-news-monitor)
+
+**$1.50 per 1,000 articles · no start fee beyond Apify's $0.00005 · no login, no API key, no browser · press Start and the prefilled keyword returns the latest articles in a few seconds.**
+
+**What it does:** give it keywords, get Google News articles that match them: headline, news outlet, outlet website, article link and publish time, for any language and country. Run it on a schedule with `onlyNew: true` and it returns **only articles you have not received before**, so it works as a news alert feed.
 
 **What it costs:** **$1.50 per 1,000 articles** ($0.0015 per article) plus Apify's start fee of $0.00005 per run. Articles already returned in earlier runs (only-new mode) are skipped and not billed. If a run finds nothing at all, you get one row with `valid: false` and the reason (billed as one row).
 
@@ -17,7 +25,7 @@
 |---|---|---|---|
 | `queries` | array of strings | required | Google News searches, up to 100. Quotes and `OR` work: `"Tesla" recall`, `openai OR anthropic` |
 | `when` | `1h`, `1d`, `7d`, `30d` | `1d` | Only articles from this time window |
-| `onlyNew` | boolean | `true` | Skip articles returned in earlier runs (per keyword, language and country) |
+| `onlyNew` | boolean | `false` | Skip articles returned in earlier runs (per keyword, language and country) |
 | `language` | string | `en-US` | Google News language, e.g. `en-US`, `en-GB`, `de`, `fr`, `es-419`, `pt-BR` |
 | `country` | string | `US` | Google News edition, e.g. `US`, `GB`, `DE`, `IN`, `MX` |
 
@@ -51,8 +59,18 @@ One row per article:
 ## How to run it on a schedule (news alerts)
 1. Save your input as a task.
 2. Add an Apify schedule, e.g. every hour with `when: "1h"` or every morning with `when: "1d"`.
-3. Keep `onlyNew: true`. Each run returns only new articles, and you pay only for those.
+3. Set `onlyNew: true`. Each run returns only new articles, and you pay only for those.
 4. Connect the run to Slack, email, Google Sheets or a webhook with Apify integrations.
+
+## How much does it cost to scrape Google News?
+
+You pay $0.0015 per article returned, plus Apify's start fee of $0.00005 per run (256 MB memory). With `onlyNew: true`, articles you already received are skipped and not billed.
+
+| Example run | Articles | Cost |
+|---|---|---|
+| Quick test (prefilled keyword, last 24 h) | ~30 | about $0.05 |
+| One keyword checked hourly for a month (only new) | ~600 | about $0.90 |
+| 100 keywords, one week back | ~10,000 | about $15 |
 
 ## API: curl
 ```bash
@@ -92,4 +110,14 @@ The agent passes keywords and gets clean JSON back. Rows have stable fields (`ti
 ## FAQ
 **Do I need a Google account or API key?** No.
 **Which languages work?** Any language Google News supports; set `language` and `country` together, e.g. `de` + `DE`.
-**How do I get only new articles each day?** Keep `onlyNew: true` and run the same task on a schedule.
+**How do I get only new articles each day?** Set `onlyNew: true` and run the same task on a schedule.
+**Is the first run empty if I turn on onlyNew?** No. The first run returns everything in the time window; later runs return only articles that are new since the previous run.
+**Can I get the full article text?** No, this actor returns headline, outlet, link and time. Pipe the links into a Markdown/text extractor if you need the body.
+**How many articles per keyword?** Up to about 100 per search (a Google News limit); split a broad keyword into narrower ones for more.
+
+## More tools from us
+- [App Store Reviews Scraper](https://apify.com/datatools_lab/app-store-reviews-scraper) – $0.09 per 1,000 reviews
+- [Google, YouTube & Amazon Autocomplete keywords](https://apify.com/datatools_lab/keyword-suggest-expander) – $0.30 per 1,000
+- [Shopify Products Scraper](https://apify.com/datatools_lab/shopify-store-products-scraper) – $0.40 per 1,000 products
+- [Hacker News Monitor](https://apify.com/datatools_lab/hacker-news-monitor)
+- [Bluesky Posts Monitor](https://apify.com/datatools_lab/bluesky-posts-monitor)

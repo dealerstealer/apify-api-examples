@@ -1,18 +1,74 @@
 # Sitemap URL Extractor: All Page URLs, lastmod, Only New
 
-Website domain or sitemap URL → every page URL with lastmod, images and hreflang, found via robots.txt, sitemap indexes and .gz files. Use it to list all pages of a site before crawling, catch newly published pages (only-new mode) or run SEO audits. $0.20 per 1,000 URLs.
+**$0.20 per 1,000 URLs · duplicates, filtered-out URLs, already-seen URLs and failed sitemaps are free · no login, no API key · only one field needed: press Start and the prefilled example (apify.com) lists its sitemap URLs.**
 
-**Run it on Apify:** https://apify.com/dealerstealer/sitemap-url-extractor
+Call this when you need every page URL of a website before crawling, for an SEO audit, or to catch new pages. Input: a website or a sitemap URL (sitemaps are found via robots.txt, nested indexes and .gz files are followed). Output: one JSON row per page URL with `lastmod`, `changefreq`, `priority`, image URLs and hreflang alternates. Cost: **$0.0002 per URL** ($0.20 per 1,000) plus Apify's start fee of $0.00005 per GB of memory, once per run. Turn on **Only new URLs** and schedule it daily to be told about every new page, product or article a site publishes.
 
-## Price
-**$0.20 per 1,000** (URL extracted: $0.0002 each). Apify's standard start event ($0.00005 per GB of run memory, once per run) also applies. Pay per result, no subscription.
+## What it does
+
+- **Finds the sitemaps for you.** Reads `Sitemap:` lines from `robots.txt`; if there are none, tries `/sitemap.xml`, `/sitemap_index.xml`, `/sitemap-index.xml`, `/wp-sitemap.xml` and `/sitemap.txt`. Or give a sitemap URL directly. Give a section (`https://site.com/blog/`) and you get only the URLs under `/blog/` (sitemaps inside that folder are tried first).
+- **Follows the whole tree.** Sitemap indexes inside indexes (up to 5 levels), gzip files (`.xml.gz`, with or without the right headers), plain-text sitemaps, and RSS/Atom feeds used as sitemaps.
+- **Reads the extra tags.** Google image (`<image:image>`), news (`<news:title>`, publication date), video (count) and `xhtml:link` hreflang alternates.
+- **Filters before you pay.** Include/exclude patterns (`*/blog/*` or `/regex/`), "changed after" a date or "7 days", same host only. Child sitemaps whose own lastmod is older than your date are not even downloaded.
+- **Only new URLs.** Remembers the URLs of earlier runs (per site, per memory name). Next runs return only what is new. URLs already seen are free. Option: first run only remembers (free baseline).
+- **Pure HTTP, no browser, no proxy needed.** Fast and cheap: 100,000 URLs in a few minutes.
+
+## Input example
+
+```json
+{
+  "startUrls": ["https://apify.com", "https://example.com/sitemap_index.xml"],
+  "excludePatterns": ["*/tag/*", "*/page/*"],
+  "lastmodAfter": "30 days",
+  "maxUrls": 50000
+}
+```
+
+Daily monitoring of new pages:
+
+```json
+{
+  "startUrls": ["https://shop.example.com"],
+  "onlyNew": true,
+  "skipFirstRun": true,
+  "memoryName": "shop-new-products"
+}
+```
+
+## Output example
+
+```json
+{
+  "url": "https://www.example.com/blog/how-to-x",
+  "lastmod": "2026-11-20T08:00:00.000Z",
+  "changefreq": "weekly",
+  "priority": 0.8,
+  "imageCount": 1,
+  "images": ["https://www.example.com/img/x.jpg"],
+  "alternates": [{ "hreflang": "de", "url": "https://www.example.com/de/blog/how-to-x" }],
+  "videoCount": 0,
+  "newsTitle": null,
+  "sitemapUrl": "https://www.example.com/post-sitemap.xml",
+  "sitemapType": "urlset",
+  "site": "https://www.example.com",
+  "input": "https://www.example.com/"
+}
+```
+
+If a site gives no URLs at all (no sitemap, blocked, 404), you get one free row with `url: null` and an `error` explaining why. A per-site report (how sitemaps were found, files read, files that failed and why) is saved in the `SUMMARY` record of the run's key-value store.
+
+## Pricing
+
+Pay per event: **$0.0002 per extracted URL** ($0.20 per 1,000). You pay only for unique URLs written to the dataset after your filters.
+
+Free: duplicate URLs, filtered-out URLs, URLs already seen ("only new" mode), the first baseline run with "First run: only remember", failed sitemap files, sites without a sitemap, and invalid input. Apify's standard start event ($0.00005 per GB of run memory, once per run) also applies. The Actor respects your "Max cost per run": it stops cleanly when the limit is reached, and in "only new" mode the URLs it could not return come back in the next run.
 
 ## Who uses it
 - SEO specialists listing every indexable URL of a site for an audit
 - Crawler and scraper developers who need the URL list before crawling
 - Content and competitor monitoring: only-new mode returns pages published since the last run
 
-## Input
+## All input fields
 | Field | Type | Description |
 |---|---|---|
 | `startUrls` | array | A website (https://www.example.com – sitemaps are found via robots.txt and common paths) or a direct sitemap URL (.xml, .xml.gz, .txt, RSS/Atom). Up to 500 per run. |
@@ -33,38 +89,108 @@ Website domain or sitemap URL → every page URL with lastmod, images and hrefla
 | `useRobotsTxt` | boolean | Read Sitemap: lines from robots.txt before guessing /sitemap.xml, /sitemap_index.xml, /wp-sitemap.xml, /sitemap.txt. |
 | `timeoutSecs` | integer | Download timeout for one sitemap file. |
 
-## Quick start
-Get a free API token at https://console.apify.com/account/integrations and replace `YOUR_APIFY_TOKEN`.
-
-### curl
+## Run it from code
+curl (returns the result rows directly):
 ```bash
 curl -X POST "https://api.apify.com/v2/acts/dealerstealer~sitemap-url-extractor/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"startUrls":["https://www.python.org"]}'
+  -d '{"startUrls":["https://apify.com"]}'
 ```
 
-### Python
+Python (`pip install apify-client`):
 ```python
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
-run = client.actor("dealerstealer/sitemap-url-extractor").call(run_input={"startUrls": ["https://www.python.org"]})
+run = client.actor("dealerstealer/sitemap-url-extractor").call(run_input={"startUrls": ["https://apify.com"]})
 for item in client.dataset(run["defaultDatasetId"]).iterate_items():
     print(item)
 ```
 
-### Node.js
-```javascript
-import { ApifyClient } from 'apify-client';
+## Use with AI agents (MCP)
 
-const client = new ApifyClient({ token: 'YOUR_APIFY_TOKEN' });
-const run = await client.actor('dealerstealer/sitemap-url-extractor').call({"startUrls":["https://www.python.org"]});
-const { items } = await client.dataset(run.defaultDatasetId).listItems();
-console.log(items);
+Add it as a tool to Claude, Cursor or any MCP client:
+
+```
+https://mcp.apify.com?tools=dealerstealer/sitemap-url-extractor
 ```
 
-## Use with AI agents (MCP)
-Add `https://mcp.apify.com?tools=dealerstealer/sitemap-url-extractor` to any MCP client (Claude, Cursor, ChatGPT) and the agent can call this actor as a tool.
+Example tool input: `{"startUrls": ["https://docs.example.com"], "includePatterns": ["*/docs/*"], "maxUrls": 500}`. Good for: "list all docs pages of this site", "what did this site publish this week", or seeding a crawler with the right URLs.
 
-## Full documentation
-Input details, output fields and limits: https://apify.com/dealerstealer/sitemap-url-extractor
+## How much does it cost to extract all URLs from a sitemap?
+
+You pay $0.0002 for each unique URL written to your dataset after your filters, plus Apify's start fee ($0.00005 per GB of memory, once per run). Sites without a sitemap, failed files, duplicates and filtered-out URLs cost nothing.
+
+| Example run | URLs returned | Cost |
+|---|---|---|
+| Quick test (prefilled input, `maxUrls: 20`) | 20 | about $0.004 |
+| A blog or docs site | 2,000 | $0.40 |
+| A large online shop | 50,000 | $10.00 |
+| Daily "only new" monitoring of one site, ~30 new pages a day | ~900 a month | about $0.18 a month + start fees |
+
+Add `maxTotalChargeUsd` to any API call (or set "Max cost per run" in the Console) to cap what one run can cost.
+
+## Pay per request from AI agents
+
+AI agents can run this Actor and pay per request **without an Apify account**. The agent buys a prepaid Apify token from [Apify AGI](https://agi.apify.com) using **x402** (USDC on Base or Solana), MPP, Skyfire or a US card (minimum $1, hard spend cap, valid 14 days), then calls this Actor like any HTTP API. This Actor runs with limited permissions, so prepaid tokens work.
+
+The agent pays only the per-event price shown in Pricing ($0.0002 per URL extracted) plus a $0.00005 start fee. Add `maxTotalChargeUsd` to cap one run.
+
+```bash
+curl -X POST "https://api.apify.com/v2/acts/dealerstealer~sitemap-url-extractor/run-sync-get-dataset-items?maxTotalChargeUsd=0.10" \
+  -H "Authorization: Bearer $APIFY_PREPAID_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"startUrls":["https://apify.com"],"maxUrls":100}'
+```
+
+Guide: [Apify agentic payments](https://docs.apify.com/agents/payments) and [x402 on Apify](https://docs.apify.com/integrations/x402).
+
+## Good to know (honest limits)
+
+- It reads sitemaps only. It does not crawl links on pages, so pages missing from the sitemap are not found. Use it as a fast first step, then crawl only the URLs you need.
+- `lastmod` is whatever the site writes. Many sites omit it or set every page to today. "Keep URLs without lastmod" is on by default for that reason.
+- The Actor identifies itself honestly as a bot. Sites that refuse bots (HTTP 403, Cloudflare bot check) are not worked around: they appear as failed in `SUMMARY` and are free.
+- Limits per run: 500 start URLs, 1,000 sitemap files per site (configurable up to 10,000), 60 MB per sitemap file, 2,000,000 URLs. "Only new" memory keeps the last 500,000 URLs per site.
+- Only public sitemaps are read. No login, no personal data.
+
+## FAQ
+
+**Does it check if each URL is alive?** No, it only lists them (that keeps it at $0.20/1,000). Pass the result to an HTTP status checker if you need status codes.
+
+**Can I give it a sitemap index directly?** Yes, any sitemap URL works: index, urlset, .gz, .txt or an RSS/Atom feed.
+
+**How do I monitor several sites separately?** Use one run with many start URLs (memory is kept per site), or use different `memoryName` values for different tasks.
+
+**Am I charged when a site has no sitemap?** No. You get one free row with `url: null` and an `error` that says why (no sitemap found, HTTP 403, 404...).
+
+**Can I cap the cost of a run?** Yes. Set `maxUrls`, and "Max cost per run" (`maxTotalChargeUsd` in the API). The Actor stops cleanly at the limit; in "only new" mode the URLs it could not return come back next run.
+
+## More tools from us
+- [URL Status & Redirect Checker](https://apify.com/dealerstealer/url-status-redirect-checker) – $0.30 per 1,000 URLs
+- [Page Metadata Extractor: Open Graph, Twitter Card, JSON-LD](https://apify.com/dealerstealer/page-metadata-extractor) – $0.50 per 1,000 pages
+- [URL & HTML to Markdown for LLMs and RAG](https://apify.com/dealerstealer/html-to-markdown) – $0.30 per 1,000 pages
+- [Website Tech Stack Detector](https://apify.com/dealerstealer/website-tech-stack-detector) – $1 per 1,000 sites
+
+
+## Repository layout
+
+```
+.actor/actor.json          Actor metadata (title, SEO, storages)
+.actor/input_schema.json   Input form and validation
+.actor/dataset_schema.json Output fields
+.actor/output_schema.json  Output links
+.actor/pay_per_event.json  Pay-per-event pricing
+src/main.js                Actor entry point
+src/core.js                Fetching and parsing logic
+Dockerfile, package.json   Build
+```
+
+## Run locally
+
+```bash
+npm install -g apify-cli
+npm install
+apify run --input='{"startUrls":["https://apify.com"]}'
+```
+
+Published on Apify Store: https://apify.com/dealerstealer/sitemap-url-extractor
