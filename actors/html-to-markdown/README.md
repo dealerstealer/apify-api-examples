@@ -6,7 +6,7 @@ Convert URLs, raw HTML or another Actor's dataset into clean, LLM-ready Markdown
 
 [![html-to-markdown actor](https://apify.com/actor-badge?actor=dealerstealer/html-to-markdown)](https://apify.com/dealerstealer/html-to-markdown)
 
-**$0.30 per 1,000 pages · failed pages, errors and duplicates are free · no login, no API key · nothing required: press Start and the prefilled example returns Markdown in a few seconds.**
+**$0.30 per 1,000 pages · failed pages, errors and duplicates are free · no logins or third-party keys (an Apify token is needed only for API calls) · nothing required: press Start and the prefilled example returns Markdown in a few seconds.**
 
 Call this when you need web pages as clean Markdown for an LLM, a RAG index or search. Input: page URLs, a piece of raw HTML, or another Actor's dataset that already contains HTML. Output: one JSON item per page with the main content as Markdown (headings, lists, real tables, absolute links), plus title, description, language, author, date and optional RAG chunks. Cost: **$0.0003 per page** ($0.30 per 1,000); failed pages and bad inputs are free.
 
@@ -126,9 +126,12 @@ You pay $0.0003 for each page that gave readable text, plus Apify's start fee of
 Add `maxTotalChargeUsd` to any API call to cap what one run can cost.
 
 ## Run it from code
+Replace `YOUR_APIFY_TOKEN` with your token from Apify Console → Settings → API & Integrations.
+
 curl (returns the result rows directly):
 ```bash
-curl -X POST "https://api.apify.com/v2/acts/dealerstealer~html-to-markdown/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
+curl -X POST "https://api.apify.com/v2/acts/dealerstealer~html-to-markdown/run-sync-get-dataset-items" \
+  -H "Authorization: Bearer YOUR_APIFY_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"urls":["https://en.wikipedia.org/wiki/Markdown","https://example.com/"]}'
 ```

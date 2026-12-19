@@ -1,6 +1,6 @@
 # SEC Company Report: Insider Trades, 8-K Events, Financials
 
-One clean report per ticker or CIK from SEC EDGAR: recent Form 4 insider trades, 8-K events in plain words, key financials (revenue, net income, cash, debt, TTM). Clean JSON, no API keys, built for LLM agents. Bad tickers are free. For investors and analysts.
+One clean report per ticker or CIK from SEC EDGAR: recent Form 4 insider trades, 8-K events in plain words, key financials (revenue, net income, cash, debt, TTM). Clean JSON, no third-party API keys, built for LLM agents. Bad tickers are free. For investors and analysts.
 
 **Run it on Apify:** https://apify.com/dealerstealer/sec-company-report-insider-trades-8-k-events-financials
 
@@ -45,7 +45,8 @@ Get a free API token at https://console.apify.com/account/integrations and repla
 
 ### curl
 ```bash
-curl -X POST "https://api.apify.com/v2/acts/dealerstealer~sec-company-report-insider-trades-8-k-events-financials/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
+curl -X POST "https://api.apify.com/v2/acts/dealerstealer~sec-company-report-insider-trades-8-k-events-financials/run-sync-get-dataset-items" \
+  -H "Authorization: Bearer YOUR_APIFY_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"companies":["AAPL"]}'
 ```

@@ -1,6 +1,6 @@
 # Greenhouse Jobs Scraper + Lever & Ashby: Only New, No Login
 
-**$1.29 per 1,000 jobs · unknown boards, errors and empty boards are free · no login, no API key · press Start: the prefilled example returns the open jobs of Stripe (Greenhouse), Palantir (Lever) and Notion (Ashby) in seconds.**
+**$1.29 per 1,000 jobs · unknown boards, errors and empty boards are free · no logins or third-party keys (an Apify token is needed only for API calls) · press Start: the prefilled example returns the open jobs of Stripe (Greenhouse), Palantir (Lever) and Notion (Ashby) in seconds.**
 
 Call this when you need the open jobs of companies that hire through Greenhouse, Lever or Ashby. Input: career-board URLs or short tokens like `greenhouse:stripe`. Output: one JSON row per open job with title, department, location, remote flag, posted date, salary when the company publishes it, and the apply link, in one schema for all three systems. Cost: **$0.00129 per job** ($1.29 per 1,000) plus Apify's start fee of $0.00005 per run. Turn on only-new mode (default) and schedule it daily to get each job once, the day it appears.
 
@@ -95,9 +95,12 @@ The list of open job IDs per board is kept in the named key-value store `ats-job
 
 ## Run it from code
 
+Replace `YOUR_APIFY_TOKEN` with your token from Apify Console → Settings → API & Integrations.
+
 curl (returns the result rows directly):
 ```bash
-curl -X POST "https://api.apify.com/v2/acts/dealerstealer~greenhouse-lever-ashby-jobs/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
+curl -X POST "https://api.apify.com/v2/acts/dealerstealer~greenhouse-lever-ashby-jobs/run-sync-get-dataset-items" \
+  -H "Authorization: Bearer YOUR_APIFY_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"boards":["greenhouse:stripe","lever:palantir"],"onlyNew":false,"maxJobsPerBoard":50}'
 ```
