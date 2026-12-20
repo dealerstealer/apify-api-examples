@@ -61,6 +61,7 @@ for row in client.dataset(run["defaultDatasetId"]).iterate_items():
 - [bluesky-posts-monitor](actors/bluesky-posts-monitor/README.md)
 - [business-days-public-holidays-calculator-200-countries](actors/business-days-public-holidays-calculator-200-countries/README.md)
 - [car-shipping-cost-estimator-us-zip-to-zip](actors/car-shipping-cost-estimator-us-zip-to-zip/README.md)
+- [chrome-web-store-extension-tracker](actors/chrome-web-store-extension-tracker/README.md)
 - [crypto-prices-market-cap-api](actors/crypto-prices-market-cap-api/README.md)
 - [federal-register-watch-new-us-rules-notices-by-keyword](actors/federal-register-watch-new-us-rules-notices-by-keyword/README.md)
 - [google-news-monitor](actors/google-news-monitor/README.md)
