@@ -1,6 +1,6 @@
 # ATS Jobs Scraper: company career pages from 13 ATS
 
-> Run it on Apify: https://apify.com/datatools_lab/ats-jobs-scraper-company-careers (pay per result, no subscription). This repository holds usage examples and the output format.
+> Run it on Apify: https://apify.com/dealerstealer/obd2-trouble-code-lookup (pay per result, no subscription). This repository holds usage examples and the output format.
 
 **What it does:** you give company names or career page URLs, it returns every open job from the company's applicant tracking system (ATS) — Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Personio, BambooHR, Breezy HR, Teamtailor, Rippling, Pinpoint and Workday — in one clean schema, with the full job description.
 
@@ -86,7 +86,7 @@ Fields an ATS does not publish are `null` (for example Greenhouse has no employm
 **curl**
 
 ```bash
-curl -X POST "https://api.apify.com/v2/acts/datatools_lab~ats-jobs-scraper-company-careers/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
+curl -X POST "https://api.apify.com/v2/acts/dealerstealer~obd2-trouble-code-lookup/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"companies":["stripe","ashby:notion"],"titleKeywords":["engineer"],"maxJobsPerCompany":50}'
 ```

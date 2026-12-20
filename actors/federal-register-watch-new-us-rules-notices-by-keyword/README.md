@@ -1,67 +1,150 @@
-# Federal Register Watch - New US Rules & Notices by Keyword
+# Shopify App Store Tracker: ratings, reviews, pricing plans and category ranks
 
-Track new US Federal Register rules, proposed rules and notices by keyword, agency or CFR part, with comment deadline and effective date. Clean JSON, no API keys, built for LLM agents and automations. Pay per new document. For compliance teams, lawyers and importers.
+**Run it on Apify (no setup, pay per result):** https://apify.com/dealerstealer/federal-register-watch-new-us-rules-notices-by-keyword
 
-**Run it on Apify:** https://apify.com/dealerstealer/federal-register-watch-new-us-rules-notices-by-keyword
+> The Apify store address keeps an older slug (`federal-register-watch-new-us-rules-notices-by-keyword`) from a previous version of this actor. It is the Shopify App Store Tracker; the slug does not change what it does.
 
-## Price
-**$1 per 1,000** (New document delivered: $0.001 each). Apify's standard start event ($0.00005 per GB of run memory, once per run) also applies. Pay per result, no subscription.
+**What it does:** give it Shopify App Store app URLs or category pages. It returns one clean row per app: rating, review count, **star breakdown (how many 5★, 4★ … 1★ reviews)**, pricing plans with prices and features, free trial, *Built for Shopify* badge, developer, launch date, languages, integrations, categories and **category rank**.
+**Change tracking:** every row says what changed since your last run (rating, review count, reviews gained, pricing, badge, rank). Turn on *Only changed apps* and schedule it daily for a competitor watch list.
+**Price:** **$1.00 per 1,000 apps** ($0.001 per app row) plus Apify's standard actor start charge ($0.00005 per run). Errors, empty results and unchanged apps in only-changed mode are free. On the pricing card the per-row event still carries its older title "New document delivered"; it is charged once per app row.
+
+Data comes from the public, logged-out pages of apps.shopify.com. The actor reads robots.txt first and only opens pages it allows. No login, no proxies.
 
 ## Who uses it
-- **Compliance and legal teams**: new rules and proposed rules for your industry (e.g. `PFAS`, `lithium battery`, `49 CFR 571`).
-- **Comment deadlines**: `daysLeftToComment` and `openForComment` for every proposed rule, plus the regulations.gov comment link.
-- **Trade associations, lobbyists, consultants**: one watch per client, each with its own `watchName`.
-- **AI agents**: compact items (`includeAbstract: false`), errors as data, cents per call.
+
+- **Shopify app developers:** watch competitors' ratings, review velocity, pricing changes and Built for Shopify badges.
+- **Agencies and merchants:** shortlist apps in a category by rating, review count and price.
+- **Investors and analysts:** review counts and star breakdowns as a growth signal; launch dates and category ranks.
+- **AI agents:** one call returns structured app facts instead of a page of HTML.
 
 ## Input
-| Field | Type | Description |
+
+| Field | Type | What it does |
 |---|---|---|
-| `keywords` | array | Words or phrases searched in the full text of Federal Register documents; any match counts (OR). Phrases with spaces are searched as exact phrases, e.g. ["safety", "PFAS", "lithium battery", "autonomous vehicle"]. Max 20. Give… |
-| `matchIn` | string | anywhere (default) = full-text search, may include documents that mention the word once deep inside. titleOrAbstract = keep only documents whose title, action line or summary contains the keyword (plurals count). Use… |
-| `agencies` | array | Optional. Agency slugs or full names as used on federalregister.gov/agencies, e.g. ["environmental-protection-agency", "National Highway Traffic Safety Administration"]. Any match counts. Default: all agencies. |
-| `documentTypes` | array | Optional. Any of RULE (final rule), PRORULE (proposed rule), NOTICE, PRESDOCU (presidential document), e.g. ["RULE", "PRORULE"]. Default: all types. |
-| `cfrTitle` | integer | Optional. Code of Federal Regulations title the document changes, e.g. 49 (Transportation) or 40 (Environment). |
-| `cfrPart` | string | Optional, needs cfrTitle. CFR part number, e.g. 571 (motor vehicle safety standards with cfrTitle 49). |
-| `significantOnly` | boolean | Only documents marked significant under Executive Order 12866. Default: false. |
-| `openForCommentOnly` | boolean | Only documents whose comment period is still open today. Default: false. |
-| `onlyNew` | boolean | true (default): remembers what was already delivered for these same filters (in a named key-value store in your account) and returns only new documents; schedule it daily for alerts. false: return everything since `since` every… |
-| `watchName` | string | Optional name for the onlyNew memory, e.g. "pfas-alerts". Use it to keep the memory when you later change filters. Default: derived from the filters. |
-| `since` | string | Earliest publication date, YYYY-MM-DD, e.g. 2026-11-01. Default: 7 days ago. With onlyNew, later runs automatically start 3 days before the previous run. |
-| `includeAbstract` | boolean | Include the official summary paragraph. Set false for compact output (AI agents). Default: true. |
-| `maxItems` | integer | Maximum documents per run (caps the cost: 100 = max $0.10). Default: 100. |
+| `appUrls` | list | App pages, e.g. `https://apps.shopify.com/judgeme` |
+| `appHandles` | list | Just the handle, e.g. `klaviyo-email-marketing` |
+| `categoryUrls` | list | Category pages or slugs, e.g. `marketing-and-conversion-social-trust-product-reviews` |
+| `maxPagesPerCategory` | number | Category pages to read, 24 apps each (default 1) |
+| `includeDetails` | checkbox | On: full app page (plans, star breakdown, languages). Off: faster category-card data. Same price |
+| `onlyChanged` | checkbox | Return only apps that changed since the last run with the same `stateKey` |
+| `stateKey` | text | Name of the saved state for change tracking (one per watch list) |
+| `maxApps` | number | Stop after this many app rows (default 50) |
 
-## Quick start
-Get a free API token at https://console.apify.com/account/integrations and replace `YOUR_APIFY_TOKEN`.
+### Example input
 
-### curl
-```bash
-curl -X POST "https://api.apify.com/v2/acts/dealerstealer~federal-register-watch-new-us-rules-notices-by-keyword/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"keywords":["safety"],"maxItems":10}'
+```json
+{
+  "appUrls": ["https://apps.shopify.com/judgeme"],
+  "categoryUrls": ["https://apps.shopify.com/categories/marketing-and-conversion-social-trust-product-reviews/all"],
+  "maxPagesPerCategory": 1,
+  "maxApps": 25
+}
 ```
 
-### Python
+## Example output
+
+Real values from the Judge.me page (December 2026), features shortened:
+
+```json
+{
+  "valid": true,
+  "source": "app",
+  "handle": "judgeme",
+  "url": "https://apps.shopify.com/judgeme",
+  "name": "Judge.me Product Reviews App",
+  "developer": "Judge.me",
+  "developerUrl": "https://apps.shopify.com/partners/judge-me",
+  "rating": 5,
+  "reviewCount": 51729,
+  "ratingBreakdown": { "1": 160, "2": 41, "3": 81, "4": 842, "5": 50605 },
+  "pricingSummary": "Free plan available. Free trial available.",
+  "plans": [
+    { "name": "Forever Free", "price": "Free", "freeTrial": null, "features": ["Unlimited product and store reviews", "..."] },
+    { "name": "Awesome", "price": "$15/month", "freeTrial": "15-day free trial", "features": ["AI (replies, summary, translations)", "..."] }
+  ],
+  "builtForShopify": true,
+  "launchedAt": "2015-06-25",
+  "languages": ["English", "Spanish", "French", "..."],
+  "worksWith": ["Checkout", "Shopify Flow", "Klaviyo: Email Marketing", "..."],
+  "categories": ["marketing-and-conversion-social-trust-product-reviews", "store-design-site-optimization-seo"],
+  "isNew": true,
+  "changed": true,
+  "changes": {},
+  "checkedAt": "2026-12-20T09:00:00.000Z"
+}
+```
+
+On later runs `changes` lists only what moved, in the form `{"reviewCount": {"from": <old>, "to": <new>}, "reviewsGained": <difference>}`; `isNew` is true the first time an app is seen.
+
+Rows from a category also carry `category`, `categoryRank` (organic position, ads not counted), `sponsored` and `categoryPage`. A failed app gives a free row like `{"valid": false, "input": "...", "error": "HTTP 404: not found on the Shopify App Store"}`.
+
+## What it costs
+
+| Run | Rows | Cost |
+|---|---|---|
+| 1 competitor app, daily for a month | 30 | $0.03 |
+| Top 24 apps of one category, daily for a month | 720 | $0.72 |
+| 10 category pages (240 apps) once | 240 | $0.24 |
+
+With *Only changed apps* on, days without changes cost nothing for those apps.
+
+## Run it by API
+
+```bash
+curl -X POST "https://api.apify.com/v2/acts/dealerstealer~federal-register-watch-new-us-rules-notices-by-keyword/run-sync-get-dataset-items?token=YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"appUrls":["https://apps.shopify.com/judgeme"]}'
+```
+
 ```python
 from apify_client import ApifyClient
 
-client = ApifyClient("YOUR_APIFY_TOKEN")
-run = client.actor("dealerstealer/federal-register-watch-new-us-rules-notices-by-keyword").call(run_input={"keywords": ["safety"], "maxItems": 10})
-for item in client.dataset(run["defaultDatasetId"]).iterate_items():
-    print(item)
+client = ApifyClient("YOUR_TOKEN")
+run = client.actor("dealerstealer/federal-register-watch-new-us-rules-notices-by-keyword").call(run_input={
+    "categoryUrls": ["marketing-and-conversion-social-trust-product-reviews"],
+    "onlyChanged": True,
+    "stateKey": "reviews-competitors",
+})
+for app in client.dataset(run["defaultDatasetId"]).iterate_items():
+    print(app.get("name"), app.get("rating"), app.get("reviewCount"), app.get("changes"))
 ```
 
 ### Node.js
-```javascript
+
+```bash
+npm install apify-client
+```
+
+```js
 import { ApifyClient } from 'apify-client';
 
-const client = new ApifyClient({ token: 'YOUR_APIFY_TOKEN' });
-const run = await client.actor('dealerstealer/federal-register-watch-new-us-rules-notices-by-keyword').call({"keywords":["safety"],"maxItems":10});
+const client = new ApifyClient({ token: process.env.APIFY_TOKEN });
+const run = await client.actor('dealerstealer/federal-register-watch-new-us-rules-notices-by-keyword').call({
+  "appUrls": ["https://apps.shopify.com/judgeme"],
+  "categoryUrls": ["https://apps.shopify.com/categories/marketing-and-conversion-social-trust-product-reviews/all"],
+  "maxPagesPerCategory": 1,
+  "maxApps": 25
+});
 const { items } = await client.dataset(run.defaultDatasetId).listItems();
 console.log(items);
 ```
 
-## Use with AI agents (MCP)
-Add `https://mcp.apify.com?tools=dealerstealer/federal-register-watch-new-us-rules-notices-by-keyword` to any MCP client (Claude, Cursor, ChatGPT) and the agent can call this actor as a tool.
+## Use with AI agents / MCP
 
-## Full documentation
-Input details, output fields and limits: https://apify.com/dealerstealer/federal-register-watch-new-us-rules-notices-by-keyword
+Add the actor to any MCP client through the Apify MCP server:
+
+```
+https://mcp.apify.com?tools=dealerstealer/federal-register-watch-new-us-rules-notices-by-keyword
+```
+
+Then ask your agent things like "Compare pricing plans of the top 10 Shopify review apps" or "Which apps in the SEO category gained the most reviews this week?". Each row is flat JSON with stable field names, so agents can sort and compare without parsing HTML.
+
+## FAQ
+
+**How often can I run it?** As often as you like. For monitoring, a daily schedule with *Only changed apps* is the cheapest setup.
+
+**Why is `rating` sometimes 5 and not 4.96?** The store shows one decimal. Use `ratingBreakdown` for exact counts per star.
+
+**Does it scrape individual reviews?** No. It returns review counts, star breakdown and review growth; it does not collect reviewer data.
+
+**What if Shopify changes the page?** The row comes back with `valid: false` or a `detailError` and is not charged. Tell us in the Issues tab and we fix it.

@@ -1,6 +1,6 @@
 # Chrome Web Store extension tracker (users, rating, version changes)
 
-Apify actor: https://apify.com/datatools_lab/chrome-web-store-extension-tracker
+Apify actor: https://apify.com/datatools_lab/kalshi-prediction-markets-odds
 
 Track any list of Chrome extensions straight from the public Chrome Web Store page: **users, rating, ratings count, version, last update date, size, publisher and category** as clean JSON, plus **what changed since your previous run**. Paste extension IDs or store URLs, schedule it daily, and get only the extensions that changed.
 
@@ -101,7 +101,7 @@ Connect the dataset to Slack, email, Google Sheets or a webhook through Apify in
 ## Run it from the API
 
 ```bash
-curl -X POST "https://api.apify.com/v2/acts/datatools_lab~chrome-web-store-extension-tracker/run-sync-get-dataset-items" \
+curl -X POST "https://api.apify.com/v2/acts/datatools_lab~kalshi-prediction-markets-odds/run-sync-get-dataset-items" \
   -H "Authorization: Bearer $APIFY_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"extensions":["ddkjiahejlhfcafbddmgiahcphecmpfh","nngceckbapebfimnlniiiahkandclblb"]}'

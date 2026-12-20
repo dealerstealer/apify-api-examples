@@ -2,7 +2,7 @@
 
 Scrape public Telegram channel posts without login, phone number or bot token. Only-new mode for monitoring.
 
-**Run it on Apify:** https://apify.com/datatools_lab/telegram-channel-posts-scraper
+**Run it on Apify:** https://apify.com/datatools_lab/bluesky-posts-monitor
 
 
 **Give public Telegram channel usernames or t.me links → get their posts as clean JSON: text, date, views, photo and video URLs, links, forwarded-from, channel title and subscriber count. Only-new mode returns just the posts you have not seen yet. No login, no API key, no phone number, no bot token.**
@@ -64,7 +64,7 @@ One row per post (values show the shape):
 
 ## Run from code
 ```bash
-curl -X POST "https://api.apify.com/v2/acts/datatools_lab~telegram-channel-posts-scraper/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
+curl -X POST "https://api.apify.com/v2/acts/datatools_lab~bluesky-posts-monitor/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"channels":["telegram"],"maxPostsPerChannel":20}'
 ```

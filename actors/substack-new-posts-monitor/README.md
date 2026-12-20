@@ -2,7 +2,7 @@
 
 Watch a list of Substack newsletters and get **only the posts you have not seen yet** as JSON: title, subtitle, author, date, link, free/paid flag, word count, reading time and the full plain text of free posts. Reads each newsletter's public RSS feed - no login, no API key, no proxy.
 
-**Run it here:** https://apify.com/datatools_lab/substack-new-posts-monitor
+**Run it here:** https://apify.com/datatools_lab/hacker-news-monitor
 
 **Price:** $0.29 per 1,000 posts ($0.00029 per post). Already-seen posts, newsletters that are not found and errors are free.
 
@@ -41,7 +41,7 @@ Paid posts return only the public preview (`textIsFull: false`).
 
 ## curl
 ```bash
-curl -X POST "https://api.apify.com/v2/acts/datatools_lab~substack-new-posts-monitor/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
+curl -X POST "https://api.apify.com/v2/acts/datatools_lab~hacker-news-monitor/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"publications":["https://www.lennysnewsletter.com"],"onlyNew":false,"maxPostsPerPublication":5}'
 ```

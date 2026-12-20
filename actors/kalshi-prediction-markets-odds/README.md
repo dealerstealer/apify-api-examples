@@ -1,83 +1,158 @@
-# Kalshi Prediction Market Odds (Apify actor)
+# Chrome Web Store extension tracker (users, rating, version changes)
 
-Get Kalshi prediction markets by category, keyword or ticker as clean JSON: implied probability, yes/no bid and ask, last price, 24h move, volume, open interest, close time and result. Uses Kalshi's official public market-data API - no API key, no login.
+Apify actor: https://apify.com/datatools_lab/kalshi-prediction-markets-odds
 
-**Run it on Apify:** https://apify.com/datatools_lab/kalshi-prediction-markets-odds
+> The Store URL keeps an older slug (`kalshi-prediction-markets-odds`); the actor is the Chrome Web Store tracker described here.
 
-**Price:** $0.50 per 1,000 markets ($0.0005 per market). Errors and empty results are free.
+Track any list of Chrome extensions straight from the public Chrome Web Store page: **users, rating, ratings count, version, last update date, size, publisher and category** as clean JSON, plus **what changed since your previous run**. Paste extension IDs or store URLs, schedule it daily, and get only the extensions that changed.
+
+**Price: $0.50 per 1,000 extensions** (plus Apify's tiny per-run start charge). Errors, not-found IDs and unchanged extensions in only-changed mode are free.
 
 ## Who uses it
-- Traders and researchers taking daily snapshots of implied probabilities
-- Newsletter and dashboard authors tracking election, Fed, crypto and sports odds
-- Developers giving live event odds to AI agents; backtests on settled markets
+
+- Extension developers watching competitors' user growth, ratings and release cadence
+- Product and market researchers comparing extensions in a category
+- Security and IT teams alerted when an extension installed in the company ships a new version
+- Newsletter writers and investors tracking fast-growing extensions
+
+## What you get
+
+| Field | Meaning |
+|---|---|
+| extensionId | 32-letter Chrome Web Store ID |
+| name | Extension name |
+| url | Store page link |
+| type | Extension or Theme |
+| category | Store category, e.g. Privacy & Security |
+| summary | Short description from the store |
+| rating | Average rating (0-5) |
+| ratingsCount / ratingsCountText | Number of ratings (number and store text, e.g. 4K) |
+| users / usersText | Users (number and store text, e.g. 23M) |
+| version | Current version |
+| updated | Last update date (YYYY-MM-DD) |
+| offeredBy | Publisher shown in "Offered by" (null when the page has none) |
+| size | Package size, e.g. 8.98MiB |
+| languagesCount | Number of supported languages |
+| featured | Has the Featured badge |
+| icon | Extension icon URL |
+| isNew | First time this tracker sees the extension |
+| changedFields | Fields that changed since the last run |
+| changes | `{field: {from, to}}` for each change |
+| previousCheckedAt / checkedAt | Time of the previous and current check |
+
+Tracked for changes: version, users, rating, ratingsCount, updated, name, category.
 
 ## Input
-| Field | Notes |
-|---|---|
-| `categories` | Words matched against the event category: Economics, Politics, Sports, Crypto, Climate. Empty = all |
-| `keywords` | Words matched against title, outcome and tickers: Fed, Bitcoin, election |
-| `seriesTickers` | Kalshi series, e.g. `KXFED`, `KXBTC`, `KXHIGHNY` - the fastest way to get one market family |
-| `eventTickers` | Exact event tickers, returned with all their markets |
-| `marketTickers` | Exact market tickers |
-| `status` | `open` (default, live odds), `closed`, `settled` or `all` |
-| `minVolume` | Skip markets with fewer contracts traded. 0 = no limit |
-| `onlyPriced` | Skip markets with no bid/ask and no last trade |
-| `sortBy` | `volume24h` (default), `volume`, `openInterest`, `closeTime` |
-| `maxMarkets` | Limit of rows returned. Default 100, max 20,000 |
-| `maxPages` | Pages of 200 events to scan. Default 40; raise it for a full scan |
-| `failIfEmpty` | Fail the run instead of returning a free error row (for pipelines) |
 
-## Examples
-```bash
-curl -X POST "https://api.apify.com/v2/acts/datatools_lab~kalshi-prediction-markets-odds/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"seriesTickers":["KXFED"],"maxMarkets":20}'
-```
-```python
-from apify_client import ApifyClient
-client = ApifyClient("YOUR_APIFY_TOKEN")
-run = client.actor("datatools_lab/kalshi-prediction-markets-odds").call(run_input={"seriesTickers": ["KXFED"], "maxMarkets": 20})
-for m in client.dataset(run["defaultDatasetId"]).iterate_items():
-    print(m["ticker"], m["outcome"], m["impliedProbability"], m["volume24h"])
-```
-```javascript
-import { ApifyClient } from 'apify-client';
-const client = new ApifyClient({ token: 'YOUR_APIFY_TOKEN' });
-const run = await client.actor('datatools_lab/kalshi-prediction-markets-odds').call({"seriesTickers": ["KXFED"], "maxMarkets": 20});
-const { items } = await client.dataset(run.defaultDatasetId).listItems();
-console.log(items);
-```
+| Field | Type | Description |
+|---|---|---|
+| extensions | array of strings (required) | Extension IDs or detail URLs like `https://chromewebstore.google.com/detail/ublock-origin-lite/ddkjiahejlhfcafbddmgiahcphecmpfh`. Up to 1,000 per run. |
+| onlyChanged | boolean (default false) | Return and pay only for extensions that are new to the tracker or changed since the previous run. |
 
-## Output
+## Example input
+
 ```json
 {
-  "ticker": "KXFED-27JAN-T4.25",
-  "eventTicker": "KXFED-27JAN",
-  "seriesTicker": "KXFED",
-  "category": "Economics",
-  "eventTitle": "Fed decision in January?",
-  "title": "Will the Fed cut rates in January?",
-  "outcome": "Cut 25bps",
-  "status": "active",
-  "impliedProbability": 0.57,
-  "yesBid": 0.56,
-  "yesAsk": 0.58,
-  "noBid": 0.42,
-  "noAsk": 0.44,
-  "lastPrice": 0.57,
-  "change24h": 0.07,
-  "volume": 1200,
-  "volume24h": 300,
-  "openInterest": 900,
-  "liquidityUsd": 15000,
-  "openTime": "2026-12-01T15:00:00Z",
-  "closeTime": "2027-01-27T19:00:00Z",
-  "expirationTime": "2027-01-27T19:00:00Z",
-  "result": null,
-  "rules": "...",
-  "url": "https://kalshi.com/markets/kxfed"
+  "extensions": ["ddkjiahejlhfcafbddmgiahcphecmpfh", "nngceckbapebfimnlniiiahkandclblb"],
+  "onlyChanged": false
 }
 ```
-Values above illustrate the shape. Prices are in dollars from 0 to 1, so `0.57` = 57 cents = 57% implied. `impliedProbability` is the bid/ask midpoint when the spread is 10 cents or less, otherwise the last traded price. `change24h` is last price minus the previous price. When nothing matches, the actor returns one free row with `valid: false` and the reason.
 
-Get an Apify token at https://console.apify.com/account/integrations. Not affiliated with Kalshi; not financial advice.
+## Example output
+
+```json
+{
+  "valid": true,
+  "extensionId": "ddkjiahejlhfcafbddmgiahcphecmpfh",
+  "name": "uBlock Origin Lite",
+  "url": "https://chromewebstore.google.com/detail/ddkjiahejlhfcafbddmgiahcphecmpfh",
+  "type": "Extension",
+  "category": "Privacy & Security",
+  "summary": "An efficient content blocker. Blocks ads, trackers, miners, and more immediately upon installation.",
+  "rating": 4.5,
+  "ratingsCount": 4000,
+  "ratingsCountText": "4K",
+  "users": 23000000,
+  "usersText": "23M",
+  "version": "2026.1218.1630",
+  "updated": "2026-12-18",
+  "offeredBy": "Raymond Hill (gorhill)",
+  "size": "8.98MiB",
+  "languagesCount": 60,
+  "featured": false,
+  "isNew": false,
+  "changedFields": ["version"],
+  "changes": { "version": { "from": "2026.1216.1200", "to": "2026.1218.1630" } },
+  "previousCheckedAt": "2026-12-18T12:00:00.000Z",
+  "checkedAt": "2026-12-19T12:00:00.000Z"
+}
+```
+
+Store values are from the uBlock Origin Lite page on 19 Dec 2026; the `changes` part is illustrative.
+
+Bad IDs, removed extensions and HTTP errors come back as free rows: `{"valid": false, "extensionId": "...", "error": "..."}`.
+
+## Track changes on a schedule
+
+1. Run once with your list (every extension is `isNew: true`).
+2. Turn on `onlyChanged` and create an Apify Schedule (for example daily at 08:00).
+3. Each run returns only extensions whose version, users, rating, ratings count, update date, name or category changed. Unchanged extensions cost nothing.
+
+Connect the dataset to Slack, email, Google Sheets or a webhook through Apify integrations to get alerts.
+
+## Run it from the API
+
+```bash
+curl -X POST "https://api.apify.com/v2/acts/datatools_lab~kalshi-prediction-markets-odds/run-sync-get-dataset-items" \
+  -H "Authorization: Bearer $APIFY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"extensions":["ddkjiahejlhfcafbddmgiahcphecmpfh","nngceckbapebfimnlniiiahkandclblb"]}'
+```
+
+```python
+from apify_client import ApifyClient
+
+client = ApifyClient("YOUR_APIFY_TOKEN")
+run = client.actor("datatools_lab/kalshi-prediction-markets-odds").call(
+    run_input={"extensions": ["ddkjiahejlhfcafbddmgiahcphecmpfh"], "onlyChanged": False}
+)
+for item in client.dataset(run["defaultDatasetId"]).iterate_items():
+    print(item["name"], item.get("users"), item.get("version"), item.get("changedFields"))
+```
+
+```javascript
+import { ApifyClient } from 'apify-client';
+
+const client = new ApifyClient({ token: process.env.APIFY_TOKEN });
+const run = await client.actor('datatools_lab/kalshi-prediction-markets-odds').call({
+  extensions: ['ddkjiahejlhfcafbddmgiahcphecmpfh', 'nngceckbapebfimnlniiiahkandclblb'],
+});
+const { items } = await client.dataset(run.defaultDatasetId).listItems();
+console.log(items.map((i) => [i.name, i.users, i.version]));
+```
+
+## Use with AI agents / MCP
+
+Add this actor to the Apify MCP server (`https://mcp.apify.com`) as `datatools_lab/kalshi-prediction-markets-odds`, and an agent in Claude, Cursor or any MCP client can ask "what changed in these extensions since yesterday?" and get structured JSON back.
+
+## Pricing
+
+| Event | Price |
+|---|---|
+| Extension checked (one row returned) | $0.0005 |
+
+That is **$0.50 per 1,000 extensions**. Example: 50 extensions checked daily for 30 days = 1,500 rows = about $0.75, less with `onlyChanged`.
+
+## Limits and notes
+
+- Reads only public, logged-out store detail pages. It does not read review pages or store search, which the store's robots.txt disallows.
+- For large extensions the store shows rounded numbers (23M users, 4K ratings); `usersText` and `ratingsCountText` keep the exact store text. Small extensions show exact numbers.
+- No login, no proxy, no developer e-mails.
+
+## FAQ
+
+**Where do I find an extension ID?** It is the 32-letter part at the end of the store URL. You can also paste the whole URL.
+
+**Why did a row come back with `valid: false`?** The ID is wrong, the extension was removed or unlisted, or the store returned an error. These rows are free.
+
+**Does only-changed mode work across runs?** Yes. The tracker stores the last seen values in a named key-value store in your account, so scheduled runs compare against the previous run.

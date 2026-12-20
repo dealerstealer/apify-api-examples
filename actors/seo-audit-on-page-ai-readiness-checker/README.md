@@ -2,7 +2,7 @@
 
 SEO audit for any page or small site: 0–100 SEO score, prioritized issues with fixes (title, meta, H1, canonical, noindex, schema, images, speed), plus AI-readiness: which AI crawlers (GPTBot, ClaudeBot, PerplexityBot) robots.txt blocks, llms.txt, sitemap. $1.90 per 1,000 pages.
 
-**Run it on Apify:** https://apify.com/datatools_lab/seo-audit-on-page-ai-readiness-checker
+**Run it on Apify:** https://apify.com/dealerstealer/fda-food-recalls
 
 ## Price
 **$1.90 per 1,000** (Page audited: $0.0019 each). Apify's standard start event ($0.00005 per GB of run memory, once per run) also applies. Pay per result, no subscription.
@@ -28,7 +28,7 @@ Get a free API token at https://console.apify.com/account/integrations and repla
 
 ### curl
 ```bash
-curl -X POST "https://api.apify.com/v2/acts/datatools_lab~seo-audit-on-page-ai-readiness-checker/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
+curl -X POST "https://api.apify.com/v2/acts/dealerstealer~fda-food-recalls/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"urls":["https://apify.com","https://example.com"]}'
 ```
@@ -57,4 +57,4 @@ console.log(items);
 Add `https://mcp.apify.com?tools=datatools_lab/seo-audit-on-page-ai-readiness-checker` to any MCP client (Claude, Cursor, ChatGPT) and the agent can call this actor as a tool.
 
 ## Full documentation
-Input details, output fields and limits: https://apify.com/datatools_lab/seo-audit-on-page-ai-readiness-checker
+Input details, output fields and limits: https://apify.com/dealerstealer/fda-food-recalls
