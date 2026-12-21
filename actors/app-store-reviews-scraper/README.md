@@ -116,5 +116,5 @@ Typical prompt: "Get the last 200 one- and two-star reviews of app 284882215 in 
 - [Google News Scraper & Monitor (only new articles)](https://apify.com/datatools_lab/google-news-monitor) – $1.50 per 1,000 articles
 - [Google, YouTube & Amazon Autocomplete keywords](https://apify.com/datatools_lab/keyword-suggest-expander) – $0.30 per 1,000
 - [Shopify Products Scraper](https://apify.com/datatools_lab/shopify-store-products-scraper) – $0.40 per 1,000 products
-- [Hacker News Monitor](https://apify.com/datatools_lab/hacker-news-monitor)
-- [Bluesky Posts Monitor](https://apify.com/datatools_lab/bluesky-posts-monitor)
+- [Substack New Posts Monitor](https://apify.com/datatools_lab/hacker-news-monitor)
+- [Telegram Channel Scraper](https://apify.com/datatools_lab/bluesky-posts-monitor)

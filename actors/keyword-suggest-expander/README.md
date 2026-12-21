@@ -117,5 +117,5 @@ Typical prompt: "Find long-tail keywords for 'coffee grinder' on Google and YouT
 - [Google News Scraper & Monitor (only new articles)](https://apify.com/datatools_lab/google-news-monitor) – $1.50 per 1,000 articles
 - [App Store Reviews Scraper](https://apify.com/datatools_lab/app-store-reviews-scraper) – $0.09 per 1,000 reviews
 - [Shopify Products Scraper](https://apify.com/datatools_lab/shopify-store-products-scraper) – $0.40 per 1,000 products
-- [Hacker News Monitor](https://apify.com/datatools_lab/hacker-news-monitor)
-- [Bluesky Posts Monitor](https://apify.com/datatools_lab/bluesky-posts-monitor)
+- [Substack New Posts Monitor](https://apify.com/datatools_lab/hacker-news-monitor)
+- [Telegram Channel Scraper](https://apify.com/datatools_lab/bluesky-posts-monitor)

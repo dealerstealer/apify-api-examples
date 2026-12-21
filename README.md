@@ -65,6 +65,9 @@ for row in client.dataset(run["defaultDatasetId"]).iterate_items():
 - [car-shipping-cost-estimator-us-zip-to-zip](actors/car-shipping-cost-estimator-us-zip-to-zip/README.md)
 - [chrome-web-store-extension-tracker](actors/chrome-web-store-extension-tracker/README.md)
 - [crypto-prices-market-cap-api](actors/crypto-prices-market-cap-api/README.md)
+- [dataset-cleaner-converter](actors/dataset-cleaner-converter/README.md)
+- [email-validator-mx-check](actors/email-validator-mx-check/README.md)
+- [fda-food-recalls](actors/fda-food-recalls/README.md)
 - [federal-register-watch-new-us-rules-notices-by-keyword](actors/federal-register-watch-new-us-rules-notices-by-keyword/README.md)
 - [google-news-monitor](actors/google-news-monitor/README.md)
 - [greenhouse-lever-ashby-jobs](actors/greenhouse-lever-ashby-jobs/README.md)
@@ -97,6 +100,8 @@ for row in client.dataset(run["defaultDatasetId"]).iterate_items():
 - [vin-report-specs-recalls-complaints-nhtsa](actors/vin-report-specs-recalls-complaints-nhtsa/README.md)
 - [website-screenshot-html-to-image](actors/website-screenshot-html-to-image/README.md)
 - [website-tech-stack-detector](actors/website-tech-stack-detector/README.md)
+- [workday-jobs-scraper](actors/workday-jobs-scraper/README.md)
+- [youtube-channel-new-videos-monitor](actors/youtube-channel-new-videos-monitor/README.md)
 
 ## Use with AI agents
 

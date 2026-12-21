@@ -131,9 +131,11 @@ Then ask: *"Which engineering jobs did Stripe and Notion open this week?"* The a
 | Teamtailor | slug or URL | yes | yes |
 | Rippling | slug or URL | no | no |
 | Pinpoint | slug or URL | yes | yes |
-| Workday | full site URL only | yes | yes |
+| Workday | full site URL only | best effort (see note) | best effort (see note) |
 
 Auto-detect uses the first ATS in this order that has open jobs for the slug. If two different companies share a slug on different ATS, force the right one with `ats:slug` or paste the URL. Workday sites are read only when the site's `robots.txt` allows it; otherwise the company returns a free error row.
+
+**Workday note:** many Workday career sites sit behind Cloudflare and answer HTTP 429 (too many requests) to cloud servers after a few calls. When that happens the company returns a free `valid:false` row with the error, or some jobs come back without a description and posted date. The actor does not use proxies to get around it. For heavy Workday use, run small batches; all other 12 ATS are not affected.
 
 ## FAQ
 

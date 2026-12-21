@@ -119,5 +119,5 @@ The agent passes keywords and gets clean JSON back. Rows have stable fields (`ti
 - [App Store Reviews Scraper](https://apify.com/datatools_lab/app-store-reviews-scraper) – $0.09 per 1,000 reviews
 - [Google, YouTube & Amazon Autocomplete keywords](https://apify.com/datatools_lab/keyword-suggest-expander) – $0.30 per 1,000
 - [Shopify Products Scraper](https://apify.com/datatools_lab/shopify-store-products-scraper) – $0.40 per 1,000 products
-- [Hacker News Monitor](https://apify.com/datatools_lab/hacker-news-monitor)
-- [Bluesky Posts Monitor](https://apify.com/datatools_lab/bluesky-posts-monitor)
+- [Substack New Posts Monitor](https://apify.com/datatools_lab/hacker-news-monitor)
+- [Telegram Channel Scraper](https://apify.com/datatools_lab/bluesky-posts-monitor)

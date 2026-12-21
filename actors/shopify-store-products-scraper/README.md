@@ -99,5 +99,5 @@ The actor paces itself (about one request per second per store, 250 products per
 - [Google News Scraper & Monitor (only new articles)](https://apify.com/datatools_lab/google-news-monitor) – $1.50 per 1,000 articles
 - [App Store Reviews Scraper](https://apify.com/datatools_lab/app-store-reviews-scraper) – $0.09 per 1,000 reviews
 - [Google, YouTube & Amazon Autocomplete keywords](https://apify.com/datatools_lab/keyword-suggest-expander) – $0.30 per 1,000
-- [Hacker News Monitor](https://apify.com/datatools_lab/hacker-news-monitor)
-- [Bluesky Posts Monitor](https://apify.com/datatools_lab/bluesky-posts-monitor)
+- [Substack New Posts Monitor](https://apify.com/datatools_lab/hacker-news-monitor)
+- [Telegram Channel Scraper](https://apify.com/datatools_lab/bluesky-posts-monitor)

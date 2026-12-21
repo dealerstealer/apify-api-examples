@@ -2,7 +2,7 @@
 
 Was there hail, a tornado or strong wind near this US address or ZIP on this date? Official NOAA Storm Events data with event size, distance and source. For car dealers, insurers and roofers.
 
-**Run it on Apify:** https://apify.com/datatools_lab/sports-scores-multi-league
+**Run it on Apify:** https://apify.com/dealerstealer/hail-storm-history-by-address-and-date-noaa
 
 ## Price
 **$5 per 1,000** (Location checked: $0.005 each). Apify's standard start event ($0.00005 per GB of run memory, once per run) also applies. Pay per result, no subscription.
@@ -29,7 +29,7 @@ Get a free API token at https://console.apify.com/account/integrations and repla
 
 ### curl
 ```bash
-curl -X POST "https://api.apify.com/v2/acts/datatools_lab~sports-scores-multi-league/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
+curl -X POST "https://api.apify.com/v2/acts/dealerstealer~hail-storm-history-by-address-and-date-noaa/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"locations":["1437 Bannock St, Denver, CO 80202","75201"]}'
 ```
@@ -58,4 +58,4 @@ console.log(items);
 Add `https://mcp.apify.com?tools=dealerstealer/hail-storm-history-by-address-and-date-noaa` to any MCP client (Claude, Cursor, ChatGPT) and the agent can call this actor as a tool.
 
 ## Full documentation
-Input details, output fields and limits: https://apify.com/datatools_lab/sports-scores-multi-league
+Input details, output fields and limits: https://apify.com/dealerstealer/hail-storm-history-by-address-and-date-noaa
