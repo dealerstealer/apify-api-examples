@@ -15,6 +15,7 @@ Cheaper alternatives, priced per 1,000 results:
 
 - [URL to Markdown for RAG and LLMs (Jina Reader / Firecrawl alternative, $0.30/1K)](guides/url-to-markdown-for-rag.md)
 - [Bulk email validation as a ZeroBounce / NeverBounce pre-filter ($0.20/1K)](guides/bulk-email-validation-before-zerobounce.md)
+- [n8n templates, import in 1 click: lead list cleanup, web pages to Markdown knowledge base, PDF to RAG chunks](n8n/README.md)
 
 ## The APIs
 

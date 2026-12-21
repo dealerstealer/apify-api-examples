@@ -1,0 +1,177 @@
+{
+  "name": "Keep an AI knowledge base in sync: convert web pages to clean Markdown chunks on a schedule",
+  "nodes": [
+    {
+      "id": "8a23e76a-a9dc-4f60-b9a0-f885befff6f2",
+      "name": "Every morning",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "50219f88-89ab-4e5a-a7e0-0ebd4a18878f",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "57856827-391b-4b12-b96c-99cf3c37349d",
+              "name": "urls",
+              "value": "https://docs.n8n.io/workflows/templates/\nhttps://en.wikipedia.org/wiki/Markdown",
+              "type": "string"
+            },
+            {
+              "id": "a08dbf7b-c81f-4b27-8661-2534bc54df05",
+              "name": "chunkSize",
+              "value": "2000",
+              "type": "number"
+            },
+            {
+              "id": "3ca8a55b-52f0-46c0-a048-322438eee22b",
+              "name": "mode",
+              "value": "article",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4cae211b-bbc4-4fc8-8dde-3de81024a4a8",
+      "name": "Convert pages to Markdown",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "executeOnce": true,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/dealerstealer~html-to-markdown/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "280"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ urls: $json.urls.split(/[\\n,]+/).map(u => u.trim()).filter(Boolean), mode: $json.mode, outputFormat: 'markdown', chunkSize: Number($json.chunkSize), chunkOverlap: Math.floor(Number($json.chunkSize) / 10), dedupe: true }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      }
+    },
+    {
+      "id": "96720f39-9e57-45fe-b53c-73c9110ff836",
+      "name": "One item per chunk",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const out = [];\nfor (const p of $input.all().map(i => i.json)) {\n  if (!p.ok) { out.push({ json: { url: p.url, error: p.error, httpStatus: p.httpStatus } }); continue; }\n  for (const c of (p.chunks || [])) out.push({ json: {\n    url: p.finalUrl || p.url, title: p.title, publishedAt: p.publishedAt, language: p.language,\n    heading: c.heading, chunkIndex: c.index, text: c.text, fetchedAt: new Date().toISOString() } });\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "7ea882e1-7f4b-4b9d-8049-33706d68c3de",
+      "name": "Note 8ca238",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        0
+      ],
+      "parameters": {
+        "content": "## Keep an AI knowledge base in sync with web pages\n\n**What it does:** every morning fetches your list of pages (docs, help center, competitor pricing, blog posts), keeps only the main content (Mozilla Readability), converts it to clean Markdown with real tables and absolute links, and splits it by headings into chunks for RAG or an AI agent.\n\n**Setup:**\n1. **Credential (once):** create a *Header Auth* credential named e.g. `Apify`: Name = `Authorization`, Value = `Bearer YOUR_APIFY_TOKEN` (Apify Console → Settings → API & Integrations). Select it in every HTTP Request node. Apify free plan gives $5/month credit.\n2. Put one URL per line in **Settings**; `mode` = `article` (main text) or `full` (whole page).\n3. Activate the workflow.\n\n**Cost:** $0.0003 per converted page; errors and duplicates are free.\n\n**Limits:** plain HTTP fetch, no JavaScript rendering — single-page apps that need a browser come back with an error.",
+        "width": 420,
+        "height": 560,
+        "color": 4
+      }
+    },
+    {
+      "id": "fbcc06cf-554b-400b-a636-cad32c97c6c5",
+      "name": "Note b3724d",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        80
+      ],
+      "parameters": {
+        "content": "### Next step\nUpsert chunks into your vector store keyed by `url + chunkIndex`, or post a Slack message when `text` of a page changes.",
+        "width": 300,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "Every morning": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Convert pages to Markdown",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert pages to Markdown": {
+      "main": [
+        [
+          {
+            "node": "One item per chunk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

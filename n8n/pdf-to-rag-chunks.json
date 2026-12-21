@@ -1,0 +1,175 @@
+{
+  "name": "Turn PDF links into RAG-ready text chunks for a vector store",
+  "nodes": [
+    {
+      "id": "d5262819-75fe-4a47-af98-68d386f37ccc",
+      "name": "Run workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "43446f30-8390-4b18-a9c3-22998e240aea",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ec87b788-fbfa-405b-9132-81e00499d4fb",
+              "name": "pdfUrls",
+              "value": "https://arxiv.org/abs/1706.03762\nhttps://arxiv.org/abs/2005.11401",
+              "type": "string"
+            },
+            {
+              "id": "3d8ef867-486c-4f6e-8543-2ba40da0bdd2",
+              "name": "pages",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "95105ea2-4f0f-43c0-8392-9b3d21bfd950",
+              "name": "chunkSize",
+              "value": "2000",
+              "type": "number"
+            },
+            {
+              "id": "f88b0cd2-ac06-4dd8-a1a0-960d52f53659",
+              "name": "chunkOverlap",
+              "value": "200",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c0df0835-e0f7-41e8-9743-f150d4c060a0",
+      "name": "Extract text from PDFs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "executeOnce": true,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/dealerstealer~pdf-to-text-extractor/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "280"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ pdfUrls: $json.pdfUrls.split(/[\\n,]+/).map(u => u.trim()).filter(Boolean), pageRange: $json.pages || undefined, dedupe: true }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      }
+    },
+    {
+      "id": "561caa1e-d81e-4ae1-b3ea-f2ccbfcaee01",
+      "name": "Split text into RAG chunks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst size = Number(s.chunkSize) || 2000, overlap = Math.min(Number(s.chunkOverlap) || 0, Math.floor(size / 2));\nfunction chunk(text) {\n  const paras = text.split(/\\n\\s*\\n/).map(p => p.trim()).filter(Boolean);\n  const out = []; let cur = '';\n  for (const p of paras) {\n    if ((cur + '\\n\\n' + p).length > size && cur) { out.push(cur); cur = overlap ? cur.slice(-overlap) + '\\n\\n' + p : p; }\n    else cur = cur ? cur + '\\n\\n' + p : p;\n    while (cur.length > size) { out.push(cur.slice(0, size)); cur = cur.slice(size - overlap); }\n  }\n  if (cur) out.push(cur);\n  return out;\n}\nconst items = [];\nfor (const d of $input.all().map(i => i.json)) {\n  if (!d.ok) { items.push({ json: { source: d.url, error: d.error, chunkIndex: null, text: null } }); continue; }\n  chunk(d.text || '').forEach((t, i) => items.push({ json: {\n    source: d.resolvedUrl || d.url, title: d.title, author: d.author, pageCount: d.pageCount,\n    chunkIndex: i, text: t, charCount: t.length } }));\n}\nreturn items;"
+      }
+    },
+    {
+      "id": "27eab131-bcb2-46dd-be08-41663e37f014",
+      "name": "Note 5f9ac6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        0
+      ],
+      "parameters": {
+        "content": "## PDF links → clean text → RAG-ready chunks\n\n**What it does:** takes a list of PDF links (direct .pdf, arXiv pages, journal article pages), extracts the text with title/author/page count, and splits it into overlapping chunks ready for a vector store.\n\n**Setup:**\n1. **Credential (once):** create a *Header Auth* credential named e.g. `Apify`: Name = `Authorization`, Value = `Bearer YOUR_APIFY_TOKEN` (Apify Console → Settings → API & Integrations). Select it in every HTTP Request node. Apify free plan gives $5/month credit.\n2. In **Settings** put one PDF link per line, optional page range (e.g. `1-10`) and chunk size in characters.\n3. Execute. Each output item = one chunk with `source`, `title`, `chunkIndex`, `text`.\n\n**Cost:** $0.002 per PDF that returns text. Failed/scanned PDFs are free and come back with an `error` field.\n\n**Limits:** no OCR — scanned PDFs without a text layer are reported, not read. Up to 25 MB per PDF.",
+        "width": 420,
+        "height": 560,
+        "color": 4
+      }
+    },
+    {
+      "id": "a233046a-dc11-43ef-92e8-e1fb9288980e",
+      "name": "Note 8aeb24",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        80
+      ],
+      "parameters": {
+        "content": "### Next step\nConnect a **Default Data Loader + Embeddings + Pinecone / Qdrant / Supabase Vector Store** node after the chunks, or send them to your own database.",
+        "width": 300,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "Run workflow": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Extract text from PDFs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract text from PDFs": {
+      "main": [
+        [
+          {
+            "node": "Split text into RAG chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
