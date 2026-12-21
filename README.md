@@ -11,6 +11,11 @@ Cheaper alternatives, priced per 1,000 results:
 - **VIN decoder with NHTSA recalls and complaints**: $1.10 per 1,000 VINs, invalid VINs free.
 - **Company career page jobs** (Greenhouse, Lever, Ashby, Workday and 10 more ATS): from $1 per 1,000 jobs.
 
+## Guides
+
+- [URL to Markdown for RAG and LLMs (Jina Reader / Firecrawl alternative, $0.30/1K)](guides/url-to-markdown-for-rag.md)
+- [Bulk email validation as a ZeroBounce / NeverBounce pre-filter ($0.20/1K)](guides/bulk-email-validation-before-zerobounce.md)
+
 ## The APIs
 
 | API | What you get | Price |
