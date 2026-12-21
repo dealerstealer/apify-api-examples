@@ -2,6 +2,15 @@
 
 Small, cheap, pay-per-result data APIs. No subscriptions, no API keys for the data sources, errors are free. Each one runs with a single HTTP call and returns clean JSON. Built for developers, automations and AI agents (all work with the Apify MCP server).
 
+**Try free in 30 seconds:** open any actor below and press *Start* with an empty input: email validator, HTML to Markdown and tech stack detector return free demo rows, no setup.
+
+Cheaper alternatives, priced per 1,000 results:
+- **Email validation** (ZeroBounce / NeverBounce pre-filter): $0.20 per 1,000 emails, MX + disposable + typo check, no emails sent.
+- **HTML / web page to Markdown for RAG and LLMs** (Jina Reader / Firecrawl style): $0.30 per 1,000 pages.
+- **Website tech stack lookup** (BuiltWith / Wappalyzer alternative): $1 per 1,000 sites.
+- **VIN decoder with NHTSA recalls and complaints**: $1.10 per 1,000 VINs, invalid VINs free.
+- **Company career page jobs** (Greenhouse, Lever, Ashby, Workday and 10 more ATS): from $1 per 1,000 jobs.
+
 ## The APIs
 
 | API | What you get | Price |
