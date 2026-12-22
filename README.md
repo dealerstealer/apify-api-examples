@@ -92,6 +92,7 @@ for row in client.dataset(run["defaultDatasetId"]).iterate_items():
 - [image-ocr-text-extractor](actors/image-ocr-text-extractor/README.md)
 - [kalshi-prediction-markets-odds](actors/kalshi-prediction-markets-odds/README.md)
 - [keyword-suggest-expander](actors/keyword-suggest-expander/README.md)
+- [mastodon-hashtag-monitor](actors/mastodon-hashtag-monitor/README.md)
 - [mastodon-hashtag-posts-monitor](actors/mastodon-hashtag-posts-monitor/README.md)
 - [nhtsa-recall-feed-new-us-vehicle-tire-child-seat-recalls](actors/nhtsa-recall-feed-new-us-vehicle-tire-child-seat-recalls/README.md)
 - [obd2-trouble-code-lookup](actors/obd2-trouble-code-lookup/README.md) (now: ATS jobs scraper)
