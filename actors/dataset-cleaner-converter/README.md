@@ -1,126 +1,144 @@
-# Dataset Cleaner & Converter (CSV, JSON, Excel)
+# Y Combinator Companies Scraper: YC Startup Directory API
 
-**Run it on Apify:** https://apify.com/dealerstealer/dataset-cleaner-converter  
-**Price:** $0.0002 per clean row returned ($0.20 per 1,000), plus Apify's standard start event ($0.00005 per GB of run memory, once per run).
+Run it on Apify: https://apify.com/dealerstealer/dataset-cleaner-converter
 
-Call this to clean a messy table before you use it: remove duplicates, trim spaces, lowercase emails, flatten nested JSON and convert between CSV, JSON, JSONL and Excel. Input: rows as JSON (`items`), file links (`fileUrls`), Apify dataset IDs or pasted text. Output: one tidy row per item (same columns in every row) plus a free `OUTPUT.csv` (and optional `OUTPUT.xlsx`). Cost: $0.0002 per clean output row ($0.20 per 1,000); duplicates, empty rows and unreadable lines are free.
+**Export Y Combinator startups as clean JSON, CSV or Excel: by batch (W25, S26, "latest"), industry, tag, status, location, team size or hiring.** Each row has the company name, one-liner, website and domain, batch, status, stage, industry, tags, team size, hiring flag, launch date and YC profile link.
 
-## What it does
+**Price: $0.89 per 1,000 companies. No start fee.** Errors and empty searches are free. A whole batch of ~200 companies costs about $0.18.
 
-1. **Loads** rows from any mix of: a JSON array, CSV/TSV/JSON/JSONL/XLSX links, Apify datasets (e.g. a scraper's output) or pasted text. Delimiter and format are detected automatically.
-2. **Flattens** nested JSON: `{"address":{"city":"Kyiv"}}` → `address.city`. Arrays become `tags.0`, `tags.1` or one joined cell (`"a, b"`).
-3. **Cleans** every value: trims and collapses spaces (also non-breaking and zero-width ones), empty text → `null`, lowercases anything that looks like an email and strips `mailto:`. Optional: strip HTML, normalize URLs, convert `"12.50"` → `12.5`.
-4. **Removes duplicates** — by whole row or by the columns you name (`dedupeBy: ["email"]`). Comparison ignores case, extra spaces, `http(s)://`, `www.` and trailing `/`, so `Acme.com/` and `https://www.acme.com` match.
-5. **Shapes** the table: keep/reorder columns, drop columns, rename (`"E-mail=email"`), drop rows missing required fields, drop empty columns.
-6. **Exports**: rows to the dataset (download as JSON, CSV, Excel, XML from Apify), plus `OUTPUT.csv` (formula-safe, opens in Excel with UTF-8) and optional `OUTPUT.xlsx` in the key-value store. A `SUMMARY` record tells you rows in/out, duplicates removed and any file that could not be loaded.
+- 6,400+ YC companies, the public directory mirrored daily (open-source [yc-oss/api](https://github.com/yc-oss/api))
+- No login, no browser, no proxy: a run takes seconds
+- `"latest"` batch shortcut and `launchedWithinDays` for scheduled "new YC launches" alerts
+- Company data only: no founder emails or phone numbers; emails inside descriptions are removed
 
-Pure computation: no proxy, no browser, no API key. Fast and cheap to run.
+## Who uses it
+
+- **VCs and angels**: track every new batch, filter by industry and stage
+- **Sales and partnerships**: lists of YC startups that are hiring, by city or team size
+- **Recruiters and job seekers**: YC companies hiring now, by industry
+- **Market research and AI agents**: "which YC companies do X?" answered from structured data
 
 ## Input
 
-All fields are optional, but give at least one source (`items`, `fileUrls`, `datasetIds` or `text`).
+| Field | Type | Example | What it does |
+|---|---|---|---|
+| `batches` | list | `["W25", "latest"]` | Batches to export. Empty = all companies |
+| `query` | text | `ai agents` | All words must appear in name, one-liner, description or tags |
+| `industries` | list | `["Fintech"]` | YC industry or sub-industry (partial match) |
+| `tags` | list | `["Robotics"]` | YC tags (partial match) |
+| `statuses` | list | `["Active"]` | Active, Acquired, Public, Inactive |
+| `location` | text | `San Francisco` | Text in location or region |
+| `isHiring` | checkbox | `true` | Only companies hiring now |
+| `topCompaniesOnly` | checkbox | `false` | Only YC Top Companies |
+| `excludeNonprofits` | checkbox | `false` | Skip nonprofits |
+| `minTeamSize` / `maxTeamSize` | number | `1` / `10` | Team size range |
+| `launchedWithinDays` | number | `7` | Only companies launched on YC in the last N days |
+| `includeDescription` | checkbox | `true` | Add the long description |
+| `maxResults` | number | `100` | Stop after N companies (newest launch first) |
 
-| Field | What it is |
-|---|---|
-| `items` | Array of objects to clean. Best for API calls and AI agents. |
-| `fileUrls` | Public links to CSV, TSV, JSON, JSONL or XLSX files (max 20 MB each). |
-| `datasetIds` | Apify dataset IDs, e.g. the output of another actor run. |
-| `text` | Pasted CSV/TSV/JSON/JSONL (for manual use). |
-| `dedupeBy` | Columns that define a duplicate, e.g. `["email"]`. Empty = whole row. |
-| `removeDuplicates` | `true` (default). |
-| `columns` | Keep only these columns, in this order. |
-| `dropColumns` | Remove these columns. |
-| `rename` | `["old=new", ...]` |
-| `requireFields` | Drop rows where any of these columns is empty. |
-| `flatten` / `arrayMode` | `true` / `index` (default) or `join`. |
-| `trimWhitespace`, `emptyToNull`, `normalizeEmails` | `true` by default. |
-| `normalizeUrls`, `stripHtml`, `coerceTypes`, `dropEmptyColumns` | `false` by default. |
-| `fileFormat`, `csvDelimiter`, `sheetName` | Override auto-detection. |
-| `exportXlsx` | Also save `OUTPUT.xlsx` (free). |
+### Example input
 
-Example:
 ```json
 {
-  "fileUrls": ["https://example.com/leads.csv"],
-  "dedupeBy": ["email"],
-  "rename": ["E-mail=email"],
-  "requireFields": ["email"],
-  "normalizeUrls": true
+  "batches": ["W25"],
+  "industries": ["Healthcare"],
+  "statuses": ["Active"],
+  "minTeamSize": 2,
+  "maxResults": 50
 }
 ```
 
-## Output
-
-One item per clean row, with your own columns. Every row has the same keys (missing values are `null`), so it imports cleanly into a sheet or database:
+### Example output (one row, real data)
 
 ```json
-{ "name": "Acme Inc", "email": "sales@acme.com", "website": "https://acme.com", "address.city": "Kyiv" }
+{
+  "valid": true,
+  "name": "Valkai",
+  "oneLiner": "Agent systems for life sciences",
+  "website": "https://www.valkai.com/",
+  "websiteDomain": "valkai.com",
+  "ycUrl": "https://www.ycombinator.com/companies/valkai",
+  "batch": "Winter 2025",
+  "batchSeason": "Winter",
+  "batchYear": 2025,
+  "status": "Active",
+  "stage": "Growth",
+  "industry": "Healthcare",
+  "subindustry": "Healthcare",
+  "industries": ["Healthcare"],
+  "tags": ["Medical Devices", "Biotech"],
+  "locations": "New York City, NY, USA",
+  "regions": ["United States of America", "America / Canada"],
+  "teamSize": 17,
+  "isHiring": false,
+  "topCompany": false,
+  "nonprofit": false,
+  "formerNames": [],
+  "launchedAt": "2026-12-09",
+  "daysSinceLaunch": 12,
+  "logoUrl": "https://bookface-images.s3.amazonaws.com/small_logos/121062e55a8bde25b1939ebfcb44d123ec566fa5.png",
+  "slug": "valkai",
+  "ycId": 30280,
+  "description": "Valkai deploys agent systems that accelerate the world's largest pharma, biotech, and medical device companies."
+}
 ```
 
-Key-value store: `OUTPUT.csv` (always), `OUTPUT.xlsx` (if `exportXlsx`), `SUMMARY`:
-```json
-{ "inputRows": 7, "outputRows": 6, "chargedRows": 6, "duplicatesRemoved": 1, "emptyRowsRemoved": 0,
-  "missingRequiredRemoved": 0, "unparseableLinesRemoved": 0, "columns": ["..."], "loadErrors": [], "csvUrl": "..." }
-```
-
-## Pricing (pay per event)
-
-| Event | Price | When |
-|---|---|---|
-| `row-cleaned` | $0.0002 | One clean row written to the output dataset. |
-| — | free | Duplicates, empty rows, rows missing required fields, unreadable JSONL lines, CSV/XLSX export, files that fail to load. |
-
-10,000 clean rows = $2. Apify's standard start event ($0.00005 per GB of run memory, once per run) also applies. You can set a maximum charge per run; the actor then saves only as many rows as the limit allows and stops cleanly.
-
-## Honest limits
-
-- **Max 100,000 rows per run** and 20 MB per file. Up to 100k simple rows fit in the default memory.
-- **Emails are only normalized, not verified.** This actor does not check that a mailbox exists and never sends email.
-- Duplicate detection is exact after normalization; it does not do fuzzy matching ("Acme Inc" vs "Acme Incorporated" are different).
-- Old `.xls` (Excel 97) files are not supported — save as `.xlsx` or CSV.
-- Excel formulas are read as their last saved result; dates come out as ISO strings (`2001-05-01T00:00:00.000Z`).
-- Your data is processed only inside your own run and is not stored by us.
+Rows with `valid: false` explain a problem (unknown batch format, no matches) and are not charged.
 
 ## Run it from code
-curl (returns the result rows directly):
+
+**curl**
+
 ```bash
 curl -X POST "https://api.apify.com/v2/acts/dealerstealer~dataset-cleaner-converter/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"items":[{"name":"  Acme   Inc ","email":"SALES@ACME.COM","website":"acme.com"},{"name":"Acme Inc","email":"sales@acme.com","website":"https://acme.com/"}]}'
+  -d '{"batches":["latest"],"isHiring":true,"maxResults":100}'
 ```
 
-Python (`pip install apify-client`):
+**Python**
+
 ```python
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
-run = client.actor("dealerstealer/dataset-cleaner-converter").call(run_input={"items": [{"name": "  Acme   Inc ", "email": "SALES@ACME.COM", "website": "acme.com"}, {"name": "Acme Inc", "email": "sales@acme.com", "website": "https://acme.com/"}]})
-for item in client.dataset(run["defaultDatasetId"]).iterate_items():
-    print(item)
+run = client.actor("dealerstealer/dataset-cleaner-converter").call(
+    run_input={"batches": ["W25", "S25"], "industries": ["Fintech"], "maxResults": 500}
+)
+for c in client.dataset(run["defaultDatasetId"]).iterate_items():
+    print(c.get("name"), c.get("batch"), c.get("website"))
 ```
 
-Node.js (`npm install apify-client`):
+**Node.js**
+
 ```javascript
 import { ApifyClient } from 'apify-client';
 
 const client = new ApifyClient({ token: process.env.APIFY_TOKEN });
-const run = await client.actor('dealerstealer/dataset-cleaner-converter').call({"items":[{"name":"  Acme   Inc ","email":"SALES@ACME.COM","website":"acme.com"},{"name":"Acme Inc","email":"sales@acme.com","website":"https://acme.com/"}]});
+const run = await client.actor('dealerstealer/dataset-cleaner-converter').call({ batches: ['latest'], maxResults: 300 });
 const { items } = await client.dataset(run.defaultDatasetId).listItems();
-console.log(items);
+console.log(items.map((c) => `${c.name} (${c.batch}) ${c.website}`).join('\n'));
 ```
 
-## Use with AI agents (MCP)
+## Use with AI agents / MCP
 
-Add this actor as a tool through the Apify MCP server:
-`https://mcp.apify.com?tools=dealerstealer/dataset-cleaner-converter`
+Add this actor to Claude, Cursor or any MCP client through the Apify MCP server:
+`https://mcp.apify.com?tools=dealerstealer/dataset-cleaner-converter`.
+Then ask: "List active YC W25 fintech companies with fewer than 10 people."
 
-Example call input: `{"items": [{"email": " SALES@ACME.COM "}, {"email": "sales@acme.com"}], "dedupeBy": ["email"]}` → one row, `sales@acme.com`, cost $0.0002.
+## Scheduled alerts for new YC launches
 
-Runs with limited permissions, no Standby, light memory, so it works with Apify agentic payments and prepaid tokens.
+Create an Apify schedule (daily or weekly) with `{"launchedWithinDays": 7}` and connect it to email, Slack, Google Sheets or a webhook through Apify integrations.
 
-## Typical uses
+## Pricing
 
-- Clean and dedupe leads from several scraper runs before importing them into a CRM.
-- Turn a nested JSON API dump into a flat CSV/Excel file.
-- Merge several CSV/Excel exports into one table with the same columns.
-- Prepare tidy rows for a database, Google Sheets or an LLM pipeline.
+Pay per event: **$0.89 per 1,000 companies** returned ($0.00089 each). No start fee, no monthly rent. Error rows and empty searches are free. You can cap spending with the run's maximum charge.
+
+## FAQ
+
+**Where does the data come from?** From the public Y Combinator company directory, via the open-source yc-oss/api mirror that refreshes it daily. Fields are what YC lists publicly; team size and status can lag YC's own page by a day.
+
+**What is `launchedAt`?** The launch date shown in the YC directory for the company (YC's `launched_at`). `daysSinceLaunch` is computed from it.
+
+**Do you return founder contact details?** No. This actor returns company-level data only.
+
+Not affiliated with Y Combinator.

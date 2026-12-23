@@ -82,6 +82,7 @@ for row in client.dataset(run["defaultDatasetId"]).iterate_items():
 - [chrome-web-store-extension-tracker](actors/chrome-web-store-extension-tracker/README.md)
 - [crypto-prices-market-cap-api](actors/crypto-prices-market-cap-api/README.md)
 - [dataset-cleaner-converter](actors/dataset-cleaner-converter/README.md)
+- [domain-pack-rdap-dns-ssl](actors/domain-pack-rdap-dns-ssl/README.md)
 - [email-validator-mx-check](actors/email-validator-mx-check/README.md)
 - [fda-food-recalls](actors/fda-food-recalls/README.md)
 - [federal-register-watch-new-us-rules-notices-by-keyword](actors/federal-register-watch-new-us-rules-notices-by-keyword/README.md)
