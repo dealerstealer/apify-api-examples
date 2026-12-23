@@ -1,15 +1,17 @@
 # App Store Top Charts Tracker: Ranks & Daily Changes
 
+> Run it on Apify: https://apify.com/dealerstealer/app-store-top-charts-tracker (pay per result, no subscription). This repository holds usage examples and the output format.
+
 **What it does:** reads Apple App Store top charts (top free, top paid, top grossing, new) for any country and category, and tells you what moved since your last run.
 **What you get:** one JSON row per chart position: rank, previous rank, rank change, new entry flag, app name, App Store ID, bundle ID, developer, category, price, icon and app link.
-**What it costs: $0.20 per 1,000 rows ($0.0002 per row). Apify start fee is tiny ($0.00005 per run).** Empty charts, errors and "app not in chart" rows are free.
+**What it costs: $0.30 per 1,000 rows ($0.0003 per row). Apify start fee is tiny ($0.00005 per run).** Empty charts, errors and "app not in chart" rows are free.
 
 Data comes from Apple's official public App Store RSS feeds. No login, no API key, no proxy, no browser.
 
 ## Why this one
 - **Rank changes built in.** Every run remembers the last ranks, so each row has `previousRank`, `rankChange` (+5 = moved up five places) and `isNewEntry`. Turn on `onlyMovers` and you pay only for apps that moved.
 - **Watch your own apps.** Put your app and your competitors in `watchApps` and get their positions across 20 countries and 3 charts in one run, plus a free row when an app drops out of a chart.
-- **Cheap at scale.** Top 100 of 3 charts in 10 countries is 3,000 rows = $0.57.
+- **Cheap at scale.** Top 100 of 3 charts in 10 countries is 3,000 rows = $0.90.
 
 ## Who uses it
 - App marketers and ASO teams checking daily chart positions
@@ -86,7 +88,7 @@ On the first run `previousRank`, `rankChange` and `isNewEntry` are `null` (nothi
 ## Run it from code
 curl (returns rows directly):
 ```bash
-curl -X POST "https://api.apify.com/v2/acts/datatools_lab~app-store-top-charts-tracker/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
+curl -X POST "https://api.apify.com/v2/acts/dealerstealer~app-store-top-charts-tracker/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"countries": ["us"], "charts": ["top-free"], "genres": ["finance"], "limit": 25}'
 ```
@@ -96,7 +98,7 @@ Python:
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
-run = client.actor("datatools_lab/app-store-top-charts-tracker").call(run_input={
+run = client.actor("dealerstealer/app-store-top-charts-tracker").call(run_input={
     "countries": ["us", "gb"],
     "charts": ["top-grossing"],
     "genres": ["games"],
@@ -110,9 +112,9 @@ for row in client.dataset(run["defaultDatasetId"]).iterate_items():
 Add the actor as a tool in the Apify MCP server (`https://mcp.apify.com`) or call it from LangChain, n8n, Make or Zapier. Agent prompts that work well: "Which apps entered the US top 25 free games chart today?", "Where does app 1232780281 rank in productivity in the UK, Germany and Japan?". Keep `limit` at 25-50 for chat use; rows are flat JSON.
 
 ## Pricing
-- **$0.0002 per chart row** ($0.20 per 1,000). Apify start fee is tiny ($0.00005 per run).
+- **$0.0003 per chart row** ($0.30 per 1,000). Apify start fee is tiny ($0.00005 per run).
 - Free: watched apps not in a chart, empty or unavailable charts, error rows.
-- Example: daily top 100 of top free + top grossing in 5 countries = 1,000 rows = $0.20 per day.
+- Example: daily top 100 of top free + top grossing in 5 countries = 1,000 rows = $0.30 per day.
 
 ## Notes
 - Charts are Apple's own public feeds; they update several times a day. Apple's feeds go up to 200 positions per chart.

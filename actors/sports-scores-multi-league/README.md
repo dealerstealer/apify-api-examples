@@ -1,126 +1,115 @@
-# Sports Scores API: NFL, NBA, MLB, NHL & Soccer, $0.80 per 1,000 games
+# Product Hunt Launches Monitor by Category
 
-**What it does:** gives you scores and schedules for 14 leagues for any day or date range, in one flat format for every sport.
-**What you get:** one JSON row per game with both teams, score, status (scheduled / in progress / final), winner, team records, venue, TV channel and the betting line (spread and over/under) when one is published.
-**What it costs: $0.80 per 1,000 games ($0.0008 per game)** plus Apify's run-start charge of $0.00005. A full NBA night (10-15 games) costs about one cent.
+Runs on Apify: https://apify.com/datatools_lab/sports-scores-multi-league
 
-Leagues: **NFL, NCAA Football, NBA, WNBA, NCAA Men's Basketball, MLB, NHL, MLS, Premier League, La Liga, Serie A, Bundesliga, Ligue 1, UEFA Champions League.**
+**Get new Product Hunt launches as clean JSON: product name, tagline, product link, launch date, days since launch and the categories it appeared in. Read many categories in one run, merged without duplicates, and switch on only-new mode for daily alerts.**
 
-Data comes from ESPN's public scoreboard JSON (no login, no API key, no browser, no proxy). The actor checks the source's robots.txt before fetching. Not affiliated with ESPN.
+- **Price: $0.80 per 1,000 launches** ($0.0008 per row; cheaper on Apify paid plans) plus Apify's $0.00005 start fee per run.
+- **Official public feeds only.** Reads Product Hunt's public Atom feeds (`/feed` and `/feed?category=<slug>`). No login, no API key, no proxies, no browser.
+- **Built for monitoring:** only-new mode remembers what it already returned, so a daily schedule gives you just the launches you have not seen.
 
-## Why this one
-- **Cheapest per game among the popular sports actors.** $0.80 per 1,000 games. Comparable actors charge $1.00-$2.56 per 1,000 games.
-- **One format for every league.** NBA, NHL and Premier League rows have the same fields, so one table or one agent prompt works for all sports.
-- **Date ranges and a team filter.** Get a whole week of Lakers games or every Arsenal result of the month in one run.
-- **Small memory (256 MB).** No hidden cost from a big default memory.
+What it does not return: upvote counts, ranks, comments or maker profiles. Those are not in the public feeds, and this actor does not open product pages.
 
 ## Who uses it
-- Sports websites, newsletters, Discord and Telegram bots that post daily results
-- Betting and fantasy tools that need the closing line next to the final score
-- Analysts building a results history across US leagues and European soccer
-- AI agents answering "who won last night?" or "when do the Knicks play next?"
+
+- Founders and marketers watching competitors and new tools in their category.
+- Investors and scouts who want a daily list of new AI or developer-tool launches.
+- Newsletter writers and AI agents that need "what launched this week in X" as data.
 
 ## Input
-| Field | What to put | Default |
-|---|---|---|
-| `leagues` | Any of `nfl`, `ncaaf`, `nba`, `wnba`, `ncaab`, `mlb`, `nhl`, `mls`, `epl`, `laliga`, `seriea`, `bundesliga`, `ligue1`, `ucl` | `["nba"]` |
-| `dates` | Days as `YYYY-MM-DD` | today (US Eastern) |
-| `dateFrom` / `dateTo` | A date range, up to 31 days per run | - |
-| `teams` | Team name, part of a name or abbreviation: `Lakers`, `LAL`, `Arsenal` | all teams |
-| `finishedOnly` | `true` = only completed games | `false` |
-| `maxGames` | Cap on returned (billed) games | `5000` |
 
-## Example input
+| Field | Type | Default | What it does |
+|---|---|---|---|
+| `categories` | list of strings | `artificial-intelligence`, `developer-tools`, `productivity` | Category slugs from `producthunt.com/categories/<slug>` (up to 30). |
+| `includeMainFeed` | boolean | `true` | Also read the main feed (rows get category `featured`). |
+| `keywords` | list of strings | empty | Keep only launches whose name or tagline contains one of the words. |
+| `launchedWithinDays` | integer | `0` | Keep only launches from the last N days (0 = no limit). |
+| `onlyNew` | boolean | `false` | Return only launches not returned before with the same `stateKey`. |
+| `stateKey` | string | `default` | Separate memory per monitor for only-new mode. |
+| `maxResults` | integer | `500` | Upper limit of rows returned and paid per run. |
+
+### Example input
+
 ```json
 {
-  "leagues": ["nba", "epl"],
-  "dateFrom": "2026-12-13",
-  "dateTo": "2026-12-14",
-  "teams": ["Knicks", "Arsenal"],
-  "finishedOnly": true
+  "categories": ["artificial-intelligence", "developer-tools"],
+  "keywords": ["agent", "api"],
+  "launchedWithinDays": 7,
+  "onlyNew": true,
+  "stateKey": "ai-dev-daily"
 }
 ```
 
-## Example output (one row)
+## Output
+
+One row per launch. A launch found in several category feeds is returned once, with all those categories listed.
+
 ```json
 {
   "valid": true,
-  "league": "nba",
-  "leagueName": "NBA",
-  "date": "2026-12-14",
-  "gameId": "401810123",
-  "name": "Boston Celtics at New York Knicks",
-  "shortName": "BOS @ NY",
-  "startTime": "2026-12-15T00:30Z",
-  "status": "final",
-  "statusDetail": "Final",
-  "completed": true,
-  "homeTeam": "New York Knicks",
-  "homeAbbr": "NY",
-  "homeScore": 112,
-  "homeRecord": "18-7",
-  "awayTeam": "Boston Celtics",
-  "awayAbbr": "BOS",
-  "awayScore": 108,
-  "awayRecord": "17-8",
-  "winner": "New York Knicks",
-  "venue": "Madison Square Garden",
-  "city": "New York, NY",
-  "broadcast": "ESPN",
-  "bettingLine": "NY -2.5",
-  "overUnder": 224.5,
-  "oddsProvider": "ESPN BET",
-  "link": "https://www.espn.com/nba/game/_/gameId/401810123",
-  "error": null
+  "postId": "1375252",
+  "name": "tastelab",
+  "tagline": "Pick UI sketches before your coding agent builds them",
+  "productUrl": "https://www.producthunt.com/products/tastelab-2",
+  "productSlug": "tastelab-2",
+  "publishedAt": "2026-12-21T18:08:38.000Z",
+  "updatedAt": "2026-12-23T03:29:52.000Z",
+  "categories": ["developer-tools", "artificial-intelligence"],
+  "daysSinceLaunch": 1,
+  "isNew": true,
+  "scrapedAt": "2026-12-23T05:10:00.000Z"
 }
 ```
-The row above shows the format; team names and numbers in your run come from the live scoreboard. `winner` is `"draw"` for a drawn soccer match and `null` until a game is final. Betting fields are `null` when no line is published (common for finished soccer games).
 
-## What it costs
-| Run | Games | Cost |
+If nothing matches (or nothing is new), the run returns one row `{"valid": false, "error": "..."}` that explains why. Feeds that could not be read are listed in the `PROBLEMS` record of the run's key-value store.
+
+## How much does it cost?
+
+Each feed holds the latest 50 launches. Three categories plus the main feed give up to 200 rows, usually fewer after duplicates are merged.
+
+| Run | Rows | Cost |
 |---|---|---|
-| Tonight's NBA slate | ~12 | ~$0.01 |
-| One Premier League matchday | 10 | $0.008 |
-| A month of one NHL team | ~15 | ~$0.012 |
-| Every NBA + NHL game for 31 days | ~450 | ~$0.36 |
+| 3 categories + main feed, no filters | about 150 | about $0.12 |
+| Daily only-new run, 3 categories | 10-40 | $0.008-$0.032 |
+| 10 categories, keyword filter | 30-100 | $0.024-$0.08 |
 
-Each returned game is one billed event. If no game matches your input (an off day, a team that does not play, a bad date), you get **one** explanation row with `valid: false` and an `error` text instead of an empty result; that row is billed like one game ($0.0008). A run summary with notes per league and day is saved in the key-value store as `SUMMARY` (free).
+Use `keywords`, `launchedWithinDays` and `maxResults` to pay only for rows you want.
 
-## Run it on Apify
-Open [datatools_lab/sports-scores-multi-league](https://apify.com/datatools_lab/sports-scores-multi-league) and press Start, or call it from code.
+## Run it from code
 
-## Call it from code
-curl:
+**curl**
+
 ```bash
-curl -X POST "https://api.apify.com/v2/acts/datatools_lab~sports-scores-multi-league/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"leagues":["nba"],"finishedOnly":true}'
+curl -X POST "https://api.apify.com/v2/acts/datatools_lab~sports-scores-multi-league/run-sync-get-dataset-items" \
+  -H "Authorization: Bearer $APIFY_TOKEN" -H "Content-Type: application/json" \
+  -d '{"categories":["artificial-intelligence"],"launchedWithinDays":3}'
 ```
 
-Python:
+**Python**
+
 ```python
 from apify_client import ApifyClient
 
-client = ApifyClient("YOUR_APIFY_TOKEN")
-run = client.actor("datatools_lab/sports-scores-multi-league").call(run_input={
-    "leagues": ["nfl", "nba"],
-    "dates": ["2026-12-14"],
-    "finishedOnly": True,
-})
-for game in client.dataset(run["defaultDatasetId"]).iterate_items():
-    print(game["awayTeam"], game["awayScore"], "@", game["homeTeam"], game["homeScore"], game["status"])
+client = ApifyClient("<YOUR_APIFY_TOKEN>")
+run = client.actor("datatools_lab/sports-scores-multi-league").call(
+    run_input={"categories": ["developer-tools", "productivity"], "onlyNew": True, "stateKey": "daily"}
+)
+for item in client.dataset(run["defaultDatasetId"]).iterate_items():
+    print(item["name"], "-", item.get("tagline"), item.get("productUrl"))
 ```
 
 ## Use with AI agents / MCP
-Add the actor to the Apify MCP server: `https://mcp.apify.com?tools=datatools_lab/sports-scores-multi-league`. It works in Claude, ChatGPT, Cursor, LangChain, n8n, Make and Zapier. Good prompts: "Who won the NHL games last night?", "List every Lakers game next week with TV channel", "Premier League results this weekend with scores". Rows are flat JSON with short field names, so an agent can read them without post-processing. Agents can also pay per run with Apify's agent payments (x402), no Apify subscription needed.
+
+Add this actor as a tool through the Apify MCP server (`https://mcp.apify.com`) in Claude, Cursor or any MCP client, then ask: "List Product Hunt launches in developer-tools from the last 3 days that mention agents." The input is small and every row is flat JSON, so agents can filter and summarise it without extra parsing.
+
+## Tips
+
+- Schedule it daily with `onlyNew: true` and connect a webhook, Slack or Google Sheets integration for alerts.
+- An unknown category slug returns an empty feed; it is listed in `PROBLEMS` and costs nothing.
+- The Store URL keeps an older name (`sports-scores-multi-league`); this is the Product Hunt launches monitor.
 
 ## FAQ
-**Live scores?** Yes: games in progress have `status: "in_progress"` and the current score. Schedule the actor every few minutes for a live feed.
-**Future games?** Yes, pass future dates to get the schedule with start time, venue, TV and the opening line.
-**Player stats or box scores?** Not in this actor: it returns one row per game.
-**Time zone?** `startTime` is UTC. "Today" means the current US Eastern date, as on ESPN.
 
-## Limits
-- Up to 31 days per run; split longer histories into several runs.
-- Data is what the public scoreboard shows; very old seasons may miss betting lines or records.
-- No personal data is collected.
+**Why are there no upvotes?** The public feeds do not include votes, and this actor only reads the feeds.
+
+**Is this allowed?** It reads Product Hunt's public Atom feeds, which are offered for feed readers and allowed by robots.txt. It does not log in, use proxies or open blocked pages.

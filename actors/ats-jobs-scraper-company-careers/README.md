@@ -1,12 +1,12 @@
 # ATS Jobs Scraper: company career pages from 13 ATS
 
-> Run it on Apify: https://apify.com/datatools_lab/ats-jobs-scraper-company-careers (pay per result, no subscription). This repository holds usage examples and the output format.
+> Run it on Apify: https://apify.com/dealerstealer/ats-jobs-scraper-company-careers (pay per result, no subscription). This repository holds usage examples and the output format.
 
 **What it does:** you give company names or career page URLs, it returns every open job from the company's applicant tracking system (ATS) — Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Personio, BambooHR, Breezy HR, Teamtailor, Rippling, Pinpoint and Workday — in one clean schema, with the full job description.
 
 **What you get per job:** title, company, ATS, department, location, country, remote flag, employment type, salary (when published), posted date, job URL, apply URL, full description text.
 
-**Price:** **$0.99 per 1,000 jobs** ($0.00099 per job), description included. Companies without a board, errors, filtered-out jobs and already-seen jobs in only-new mode are free. Apify adds its standard $0.00005 run-start fee.
+**Price:** **$1.00 per 1,000 jobs** ($0.001 per job), description included. Companies without a board, errors, filtered-out jobs and already-seen jobs in only-new mode are free. Apify adds its standard $0.00005 run-start fee.
 
 Other career-site job APIs on Apify Store charge $2–$12 per 1,000 jobs. This one reads the same public job boards directly, so jobs are live at the moment of the run — not from a crawled index that may be days old.
 
@@ -86,7 +86,7 @@ Fields an ATS does not publish are `null` (for example Greenhouse has no employm
 **curl**
 
 ```bash
-curl -X POST "https://api.apify.com/v2/acts/datatools_lab~ats-jobs-scraper-company-careers/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
+curl -X POST "https://api.apify.com/v2/acts/dealerstealer~ats-jobs-scraper-company-careers/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"companies":["stripe","ashby:notion"],"titleKeywords":["engineer"],"maxJobsPerCompany":50}'
 ```
@@ -97,7 +97,7 @@ curl -X POST "https://api.apify.com/v2/acts/datatools_lab~ats-jobs-scraper-compa
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
-run = client.actor("datatools_lab/ats-jobs-scraper-company-careers").call(run_input={
+run = client.actor("dealerstealer/ats-jobs-scraper-company-careers").call(run_input={
     "companies": ["stripe", "https://jobs.lever.co/palantir"],
     "onlyNew": True,
 })
@@ -110,7 +110,7 @@ for job in client.dataset(run["defaultDatasetId"]).iterate_items():
 Add the actor to any MCP client (Claude, Cursor, ChatGPT agents) through the Apify MCP server:
 
 ```
-https://mcp.apify.com/?tools=datatools_lab/ats-jobs-scraper-company-careers
+https://mcp.apify.com/?tools=dealerstealer/ats-jobs-scraper-company-careers
 ```
 
 Then ask: *"Which engineering jobs did Stripe and Notion open this week?"* The agent passes `companies` and `postedAfter`, and gets structured jobs back. Small, flat JSON rows keep token use low; set `includeDescription: false` when the agent only needs titles and links.

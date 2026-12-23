@@ -4,7 +4,7 @@ Run it on Apify: https://apify.com/dealerstealer/dataset-cleaner-converter
 
 **Export Y Combinator startups as clean JSON, CSV or Excel: by batch (W25, S26, "latest"), industry, tag, status, location, team size or hiring.** Each row has the company name, one-liner, website and domain, batch, status, stage, industry, tags, team size, hiring flag, launch date and YC profile link.
 
-**Price: $0.89 per 1,000 companies. No start fee.** Errors and empty searches are free. A whole batch of ~200 companies costs about $0.18.
+**Price: $0.89 per 1,000 companies**, plus Apify's $0.00005 start charge per run. Errors and empty searches are free. A whole batch of ~200 companies costs about $0.18.
 
 - 6,400+ YC companies, the public directory mirrored daily (open-source [yc-oss/api](https://github.com/yc-oss/api))
 - No login, no browser, no proxy: a run takes seconds
@@ -131,7 +131,7 @@ Create an Apify schedule (daily or weekly) with `{"launchedWithinDays": 7}` and 
 
 ## Pricing
 
-Pay per event: **$0.89 per 1,000 companies** returned ($0.00089 each). No start fee, no monthly rent. Error rows and empty searches are free. You can cap spending with the run's maximum charge.
+Pay per event: **$0.89 per 1,000 companies** returned ($0.00089 each), plus Apify's $0.00005 start charge per run. No monthly rent. Error rows and empty searches are free. You can cap spending with the run's maximum charge.
 
 ## FAQ
 

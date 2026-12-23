@@ -1,121 +1,146 @@
-# Google Autocomplete Scraper: Keyword Suggestions from Google, YouTube, Amazon
+# YC Startup Jobs API (Work at a Startup jobs as JSON)
 
-Seed keywords → long-tail keyword suggestions from Google, YouTube and Amazon autocomplete, with a-z and question expansion, position and source. Deduplicated, any language and country, no login. $0.30 per 1,000 suggestions.
+Open jobs at Y Combinator startups with **salary min/max as numbers, equity %, visa sponsorship, remote flag, skills, YC batch and days since posted**. Runs on Apify: https://apify.com/datatools_lab/keyword-suggest-expander
 
-**Run it on Apify:** https://apify.com/datatools_lab/keyword-suggest-expander
+**Price: $0.30 per 1,000 jobs** ($0.0003 per job) plus a $0.00005 start fee per run; per-company problems go to the log, not the bill. No login, no proxies.
 
-[![keyword-suggest-expander actor](https://apify.com/actor-badge?actor=datatools_lab/keyword-suggest-expander)](https://apify.com/datatools_lab/keyword-suggest-expander)
+## What you get for each job
 
-**$0.30 per 1,000 unique suggestions · duplicates removed before billing · no login, no API key · press Start and the prefilled seed returns ~200 keyword ideas in seconds.**
+| Field | Example |
+|---|---|
+| `title`, `jobUrl`, `applyUrl` | Software Engineer, link to the YC job page |
+| `companyName`, `batch`, `companyOneLiner`, `companyWebsite`, `teamSize`, `industry`, `companyTags` | Novelcare, W23, 12 people |
+| `location`, `remote` | "New York, NY, US / Remote (US)", true |
+| `jobType`, `role`, `roleType`, `minExperience` | Full-time, Engineering, Full stack, 3+ years |
+| `salaryRange`, `salaryMin`, `salaryMax`, `salaryCurrency` | "$150K - $210K", 150000, 210000, USD |
+| `equityRange`, `equityMinPct`, `equityMaxPct` | "0.50% - 1.25%", 0.5, 1.25 |
+| `visa`, `sponsorsVisa` | "Will sponsor", true |
+| `skills` | ["React", "TypeScript", "PostgreSQL"] |
+| `postedAgo`, `postedDaysAgo` | "8 days", 8 |
+| `description` | full job text in Markdown (when `includeDescription` is on) |
 
-**What it does:** give it seed keywords, get long-tail keyword ideas from Google, YouTube and Amazon search autocomplete. Each seed is expanded with a-z letters and question words ("how", "what", "best", "vs"...), so one seed gives up to a few hundred real search phrases. Results are deduplicated and come with the seed, source, query and position.
-
-**What it costs:** **$0.30 per 1,000 suggestions** ($0.0003 per unique suggestion) plus Apify's start fee of $0.00005 per run. Duplicates are removed before billing. If a run finds nothing, you get one row with `valid: false` and the reason (billed as one row).
-
-**Source:** public, logged-out autocomplete endpoints. No login, no API key, no browser, no proxy.
+Salary and equity come as numbers, so you can sort and chart them without parsing strings.
 
 ## Who uses it
-- SEO and content teams: long-tail keywords and article ideas
-- YouTube creators: video topics and titles people actually search for
-- Amazon sellers: listing and PPC keywords from Amazon's own search box
-- AI agents: keyword lists as JSON for content plans and clustering
+
+- **Job seekers and job alert bots:** a daily list of new YC jobs that match your role, salary and visa needs.
+- **Recruiters and talent teams:** see which YC startups hire for which roles right now.
+- **Salary and equity research:** compare pay and equity by role, batch, city or remote.
+- **Job boards and newsletters:** a clean feed of startup jobs with company context.
 
 ## Input
-| Field | Type | Default | Notes |
-|---|---|---|---|
-| `keywords` | array of strings | required | Seed keywords, up to 100 |
-| `sources` | array: `google`, `youtube`, `amazon` | `["google"]` | Which autocomplete to read. Amazon uses the US store |
-| `expand` | `none`, `alphabet`, `questions`, `all` | `alphabet` | `alphabet` = seed + a...z (27 queries per seed), `questions` = how/what/why/... (13), `all` = both (39) |
-| `language` | string | `en` | Language code for Google and YouTube, e.g. `en`, `de`, `es` |
-| `country` | string | `us` | Country code for Google and YouTube, e.g. `us`, `gb`, `de` |
 
-## Example input
+| Field | Type | What it does |
+|---|---|---|
+| `query` | string | Words that must appear in title, role, skills or company one-liner |
+| `roles` | list | eng, design, product, science, sales, marketing, support, operations, recruiting, finance, legal (or sub-types like "backend") |
+| `jobTypes` | list | Full-time, Part-time, Contract, Internship |
+| `remoteOnly` | boolean | Only remote jobs |
+| `location` | string | Location text contains, e.g. "San Francisco" |
+| `minSalary` | integer | Salary range reaches at least this (yearly, job's currency) |
+| `sponsorsVisaOnly` | boolean | Only companies that will sponsor a visa |
+| `postedWithinDays` | integer | Only jobs posted in the last N days |
+| `batches` | list | "W25", "S24", "F25", "X26" or "Winter 2025" |
+| `industries` | list | YC industries or tags, e.g. "Fintech", "AI" |
+| `companies` | list | YC company slugs or URLs; checks only these |
+| `includeDescription` | boolean | Add the full job description (one more page per job, same price) |
+| `maxCompanies` | integer | Hiring companies to check, newest first (default 300) |
+| `maxResults` | integer | Stop after this many jobs (default 200) |
+
+### Example input
+
 ```json
 {
-  "keywords": ["coffee grinder"],
-  "sources": ["google", "youtube"],
-  "expand": "all",
-  "language": "en",
-  "country": "us"
+  "roles": ["eng"],
+  "remoteOnly": true,
+  "minSalary": 150000,
+  "postedWithinDays": 30,
+  "maxResults": 100
 }
 ```
 
-## Example output
-One row per unique suggestion:
+### Example output (one row)
+
 ```json
 {
   "valid": true,
-  "keyword": "coffee grinder for espresso",
-  "seed": "coffee grinder",
-  "source": "google",
-  "query": "coffee grinder f",
-  "modifier": "f",
-  "position": 1,
-  "words": 4,
-  "language": "en",
-  "country": "us"
+  "jobId": "130562",
+  "title": "Software Engineer",
+  "jobUrl": "https://www.ycombinator.com/companies/novelcare/jobs/jaYqk7J-software-engineer",
+  "companyName": "Novelcare",
+  "batch": "W23",
+  "companyOneLiner": "Empowering every doctor and every patient to participate in research",
+  "companyWebsite": "https://www.novelcare.com",
+  "teamSize": 12,
+  "location": "New York, NY, US / Remote (US)",
+  "remote": true,
+  "jobType": "Full-time",
+  "role": "Engineering",
+  "roleType": "Full stack",
+  "salaryRange": "$150K - $210K",
+  "salaryMin": 150000,
+  "salaryMax": 210000,
+  "salaryCurrency": "USD",
+  "equityRange": "0.50% - 1.25%",
+  "equityMinPct": 0.5,
+  "equityMaxPct": 1.25,
+  "minExperience": "3+ years",
+  "visa": "US citizen/visa only",
+  "sponsorsVisa": false,
+  "skills": ["Amazon Web Services (AWS)", "Node.js", "PostgreSQL", "React", "TypeScript", "LLMs"],
+  "postedAgo": "8 days",
+  "postedDaysAgo": 8
 }
 ```
-`position` is the place in the autocomplete list (1 = top), a rough signal of how popular the phrase is. `modifier` shows which letter or question word produced it.
 
-## How many results to expect
-About 10 suggestions per query. With `expand: "alphabet"` one seed and one source gives roughly 150-250 unique keywords (about $0.05-$0.08). With `all` and three sources, up to ~1,000 per seed.
+If nothing matches, or a company page is missing, you get one row with `valid: false` and an `error` text. Such rows are not charged.
 
-## How much does it cost to get keyword suggestions?
+## Run it from your code
 
-You pay $0.0003 per unique suggestion, plus Apify's start fee of $0.00005 per run (256 MB memory). Duplicates are removed before billing.
+**curl**
 
-| Example run | Suggestions | Cost |
-|---|---|---|
-| Quick test (1 seed, Google, a-z) | ~200 | about $0.06 |
-| 1 seed, 3 sources, a-z + questions | ~1,000 | about $0.30 |
-| 50 seeds, Google, a-z | ~10,000 | about $3.00 |
-
-## API: curl
 ```bash
-curl -X POST "https://api.apify.com/v2/acts/datatools_lab~keyword-suggest-expander/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"keywords":["coffee grinder"],"sources":["google"],"expand":"alphabet"}'
+curl -X POST "https://api.apify.com/v2/acts/datatools_lab~keyword-suggest-expander/run-sync-get-dataset-items" \
+  -H "Authorization: Bearer $APIFY_TOKEN" -H "Content-Type: application/json" \
+  -d '{"roles":["eng"],"remoteOnly":true,"minSalary":150000,"maxResults":50}'
 ```
 
-## API: Python
+**Python**
+
 ```python
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
-run = client.actor("datatools_lab/keyword-suggest-expander").call(
-    run_input={"keywords": ["coffee grinder"], "sources": ["google", "youtube"], "expand": "all"}
-)
-keywords = [r["keyword"] for r in client.dataset(run["defaultDatasetId"]).iterate_items() if r.get("valid")]
-print(len(keywords), keywords[:10])
+run = client.actor("datatools_lab/keyword-suggest-expander").call(run_input={
+    "roles": ["eng"], "sponsorsVisaOnly": True, "postedWithinDays": 7, "maxResults": 100,
+})
+for job in client.dataset(run["defaultDatasetId"]).iterate_items():
+    if job.get("valid"):
+        print(job["companyName"], job["title"], job["salaryRange"], job["jobUrl"])
+```
+
+**Node.js**
+
+```js
+import { ApifyClient } from 'apify-client';
+
+const client = new ApifyClient({ token: process.env.APIFY_TOKEN });
+const run = await client.actor('datatools_lab/keyword-suggest-expander').call({
+  roles: ['eng'], remoteOnly: true, minSalary: 150000, maxResults: 100,
+});
+const { items } = await client.dataset(run.defaultDatasetId).listItems();
+console.log(items.filter((j) => j.valid).map((j) => `${j.companyName}: ${j.title} ${j.salaryRange || ''}`));
 ```
 
 ## Use with AI agents / MCP
-Add this actor to Claude, Cursor or any MCP client through the Apify MCP server:
-`https://mcp.apify.com/?actors=datatools_lab/keyword-suggest-expander`
-Typical prompt: "Find long-tail keywords for 'coffee grinder' on Google and YouTube and group them by search intent." Stable fields (`keyword`, `source`, `position`) let the agent cluster and rank without extra parsing.
 
-## Pricing
-- $0.30 per 1,000 unique suggestions ($0.0003 each)
-- Apify start fee: $0.00005 per run
-- Duplicates: removed, free
-- A run with no results: one `valid: false` row explaining why
+Add this actor to Claude, Cursor or any MCP client through the Apify MCP server (`https://mcp.apify.com`) and ask: "find remote YC backend jobs paying over $160K posted this week". The agent gets clean rows with numbers, not HTML.
 
-## Limits and notes
-- Autocomplete shows real searches but no search volume numbers.
-- Amazon suggestions use the US Amazon store regardless of `country`.
-- Errors per seed and source are saved to the key-value store record `ERRORS`.
+## Good to know
 
-## FAQ
-**Is this the same as Google Keyword Planner?** No, it returns phrases people type into the search box, not volumes or CPC.
-**Can I use other languages?** Yes, set `language` and `country`, e.g. `de` + `de`.
-**Can I use it for YouTube titles or Amazon listings?** Yes, add `youtube` or `amazon` to `sources`.
-**Does it give search volume?** No, autocomplete has no volumes; `position` (1 = top) is a rough popularity signal.
-**Can AI agents use it?** Yes, through the Apify MCP server, e.g. for content plans and keyword clustering.
+- Job age comes from YC as text ("8 days", "about 2 months"); `postedDaysAgo` turns it into days (months count as 30 days).
+- `salaryMin`/`salaryMax` are in the job's own currency; check `salaryCurrency` before mixing USD, GBP, EUR or INR.
+- Personal data is not collected: no founder or hiring manager names or emails.
+- Related: [Y Combinator Companies Scraper](https://apify.com/dealerstealer/dataset-cleaner-converter) exports the YC directory by batch, industry and hiring status.
 
-## More tools from us
-- [Google News Scraper & Monitor (only new articles)](https://apify.com/datatools_lab/google-news-monitor) – $1.50 per 1,000 articles
-- [App Store Reviews Scraper](https://apify.com/datatools_lab/app-store-reviews-scraper) – $0.09 per 1,000 reviews
-- [Shopify Products Scraper](https://apify.com/datatools_lab/shopify-store-products-scraper) – $0.40 per 1,000 products
-- [Substack New Posts Monitor](https://apify.com/datatools_lab/hacker-news-monitor)
-- [Telegram Channel Scraper](https://apify.com/datatools_lab/bluesky-posts-monitor)
+Not affiliated with Y Combinator.
