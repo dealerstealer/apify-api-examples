@@ -1,8 +1,8 @@
-# URL Status & Redirect Checker: Bulk HTTP Codes, Chains, Migrations
+# Broken Link Checker & URL Status Checker: Crawl, Sitemap or Bulk
 
 **$0.30 per 1,000 URLs · invalid input and duplicate URLs are free · no login, no API key · press Start: the prefilled example checks 4 URLs (a 200, a redirect, a 404 and a 3-hop chain) in seconds.**
 
-Call this to find out what a list of URLs really returns, or to verify an old URL -> new URL redirect map after a site migration. Input: URLs (or redirect-map lines, or another Actor's dataset). Output: one JSON row per unique URL with the final `statusCode`, a simple `result` (ok, client_error, redirect_loop...), every redirect hop, `finalUrl`, response time and a plain-English `issues` list. Cost: **$0.0003 per URL checked** ($0.30 per 1,000) plus Apify's $0.00005 start charge per run.
+Call this to find broken links on a website, to see what a list of URLs or a sitemap really returns, to verify an old URL -> new URL redirect map after a site migration, or to watch a list and get only what changed. Input: URLs, a website to crawl, a sitemap, redirect-map lines, or another Actor's dataset. Output: one JSON row per unique URL with the final `statusCode`, a simple `result` (ok, client_error, redirect_loop...), every redirect hop, `finalUrl`, response time and a plain-English `issues` list. Cost: **$0.0003 per URL checked** ($0.30 per 1,000) plus Apify's $0.00005 start charge per run.
 
 ## Who uses it
 - SEO teams verifying 301 maps after a site migration
@@ -17,7 +17,9 @@ Call this to find out what a list of URLs really returns, or to verify an old UR
 | Unique, well-formed URL checked (any answer: 200, redirect, 404, 5xx, DNS/TLS error, timeout) | **$0.0003** |
 | Invalid input (not a URL, `ftp://`, `mailto:`, broken redirect-map line) | free |
 | Duplicate URL in the same run | free |
+| Pages opened in a crawl to look for links (`crawlUrl`) | free |
 | With `onlyProblems: true`: clean URLs left out of the output | free |
+| With `onlyChanges: true`: URLs that are the same as in the last run | free |
 | Run start (Apify platform charge, once per run) | $0.00005 |
 
 A run of 20 URLs costs $0.006. Set "Max cost per run" in Apify and the Actor stops cleanly when it is reached.
@@ -37,6 +39,48 @@ A run of 20 URLs costs $0.006. Set "Max cost per run" in Apify and the Actor sto
   - `Slow: 4.2 s total.`
 - `problem: true/false` for easy filtering, plus `responseTimeMs`, `contentType`, `contentLength`, `server`, `X-Robots-Tag` and HSTS.
 - Optional **page signals** (`includePageSignals: true`): title, canonical URL, meta robots and meta-refresh redirects, read from the first 512 KB of the final page.
+
+## Find broken links on a website
+
+Give a homepage in `crawlUrl`. The Actor opens up to `maxCrawlPages` pages of that site, collects every link in them, checks each unique link once (also links to other websites) and tells you where to fix it: `foundOnPage`, `linkText`, `foundOnCount` and up to 10 source pages in `foundOn`.
+
+```json
+{ "crawlUrl": "https://example.com", "maxCrawlPages": 200, "onlyProblems": true }
+```
+
+With `onlyProblems: true` you pay only for the links that have a problem. Part of a result row:
+
+```json
+{
+  "url": "https://example.com/old-guide",
+  "statusCode": 404,
+  "result": "client_error",
+  "issues": ["Broken: 404 Not Found."],
+  "foundOnPage": "https://example.com/blog/start-here",
+  "linkText": "Read the guide",
+  "linkType": "link",
+  "foundOnCount": 3,
+  "foundOn": [{ "page": "https://example.com/blog/start-here", "text": "Read the guide" }]
+}
+```
+
+The site's `robots.txt` is respected: links it disallows on the crawled site are neither opened nor checked. Add `checkAssets: true` to test images, scripts and stylesheets too.
+
+## Check a whole website from its sitemap
+
+Give a homepage or a sitemap URL. For a homepage, the sitemaps listed in `robots.txt` are read (or `/sitemap.xml`). Sitemap indexes and `.xml.gz` files are opened too.
+
+```json
+{ "sitemapUrl": "https://example.com", "maxSitemapUrls": 2000, "onlyProblems": true }
+```
+
+## Watch URLs and get only changes
+
+Put the Actor on a schedule with `onlyChanges: true`. The first run returns every URL (`change: "first_check"`). Later runs return, and charge, only URLs whose status code, result, final URL or error is different, with `previousStatusCode`, `previousResult` and `previousFinalUrl` next to the new values. If nothing changed, the output is empty and only the $0.00005 start charge applies.
+
+```json
+{ "sitemapUrl": "https://example.com", "onlyChanges": true, "monitorName": "my-site" }
+```
 
 ## Verify a redirect map (site migrations)
 
@@ -59,9 +103,16 @@ With `onlyProblems: true` you only get (and pay for) the redirects that are wron
 | Field | What it does |
 |---|---|
 | `urls` | URLs to check. `https://` is added if missing. Up to 50,000 per run. |
+| `sitemapUrl` | A sitemap (`.xml`, `.xml.gz`, index) or a homepage. Every page URL in it is checked. |
+| `maxSitemapUrls` | Max page URLs taken from the sitemap. Default 1,000. |
+| `crawlUrl` | A website to crawl for broken links. |
+| `maxCrawlPages` / `maxCrawlLinks` | Pages opened (default 50, max 1,000) and unique links collected (default 2,000, max 20,000). |
+| `checkExternalLinks` / `checkAssets` | Check links to other sites (default on); images, scripts and stylesheets (default off). |
 | `redirectMap` | Lines `old -> new` (also `old,new` or tab-separated) to verify. |
 | `includePageSignals` | Also read title, canonical, meta robots, meta refresh. Default off. |
 | `onlyProblems` | Return (and charge) only URLs with an issue. Default off. |
+| `onlyChanges` | Return (and charge) only URLs that changed since the last run. Up to 5,000 URLs per run. Default off. |
+| `monitorName` | Name of the watch list, so several lists keep separate memory. |
 | `method` | `auto` (HEAD, retried with GET when the server rejects HEAD), `HEAD` or `GET`. Default `auto`. |
 | `followRedirects` / `maxRedirects` | Follow hops, up to 10 by default. |
 | `timeoutSecs` | Per request, default 15. |
@@ -128,6 +179,16 @@ for row in client.dataset(run["defaultDatasetId"]).iterate_items():
     print(row.get("url"), row.get("statusCode"), row.get("result"), row.get("finalUrl"))
 ```
 
+Node.js:
+```js
+import { ApifyClient } from 'apify-client';
+
+const client = new ApifyClient({ token: 'YOUR_APIFY_TOKEN' });
+const run = await client.actor('dealerstealer/url-status-redirect-checker').call({ crawlUrl: 'https://example.com', maxCrawlPages: 100, onlyProblems: true });
+const { items } = await client.dataset(run.defaultDatasetId).listItems();
+for (const row of items) console.log(row.url, row.statusCode, row.foundOnPage, row.linkText);
+```
+
 ## Use with AI agents (MCP)
 
 Add this Actor as a tool in any MCP client: `https://mcp.apify.com?tools=dealerstealer/url-status-redirect-checker`
@@ -138,7 +199,7 @@ Runs are light (512 MB by default), make no browser calls and usually finish in 
 
 ## How much does it cost to check URLs in bulk?
 
-You pay $0.0003 for each unique, well-formed URL that got a definite answer (200, redirect, 404, 5xx, DNS/TLS error, timeout), plus Apify's start fee of $0.00005 per run. Invalid lines and duplicates are free; with `onlyProblems: true` clean URLs are left out and free.
+You pay $0.0003 for each unique, well-formed URL that got a definite answer (200, redirect, 404, 5xx, DNS/TLS error, timeout), plus Apify's start fee of $0.00005 per run. Invalid lines and duplicates are free; with `onlyProblems: true` clean URLs are left out and free, and with `onlyChanges: true` unchanged URLs are.
 
 | Example run | URLs | Cost |
 |---|---|---|
@@ -168,8 +229,9 @@ Guide: [Apify agentic payments](https://docs.apify.com/agents/payments) and [x40
 - **Plain HTTP only, no browser**: JavaScript redirects (`window.location`) are not followed. Meta-refresh redirects are reported (with page signals) but not followed.
 - **Bot protection**: some sites (Cloudflare challenges, Akamai, Amazon) answer automated requests with 403, 429 or 503 even though the page works in a browser. These are flagged in `issues` with a hint; check them by hand. No proxies are used.
 - **HEAD vs GET**: in `auto` mode a HEAD error is re-checked with GET, so a 404 or 405 you see was confirmed with a real GET.
-- **One snapshot**: results reflect the moment of the check. Schedule the Actor to monitor URLs over time.
-- **No crawling**: it checks the URLs you give it. To check every page of a site, feed it the output of a sitemap extractor or crawler via `datasetId`.
+- **One snapshot**: results reflect the moment of the check. Schedule the Actor with `onlyChanges: true` to monitor URLs over time.
+- **The crawl reads HTML only**: links that a page adds with JavaScript are not seen. For such a site use its sitemap, or feed a browser crawler's output via `datasetId`.
+- **Page anchors** (`#section`) are not verified, only the page itself.
 
 ## FAQ
 
@@ -179,7 +241,7 @@ Guide: [Apify agentic payments](https://docs.apify.com/agents/payments) and [x40
 
 **Does it follow redirects to other domains?** Yes, every hop is followed and recorded, up to `maxRedirects`.
 
-**Can I check every URL of a website?** Yes: run [Sitemap URL Extractor](https://apify.com/dealerstealer/sitemap-url-extractor) first and pass its dataset here with `datasetId` (field `url`).
+**Can I check every URL of a website?** Yes. If the site has a sitemap, put the homepage in `sitemapUrl` and raise `maxSitemapUrls` above 1,000 if needed. To also catch dead links inside the pages, use `crawlUrl`.
 
 **Can I cap the cost of a run?** Yes. Set "Max cost per run" (`maxTotalChargeUsd` in the API); the Actor stops cleanly when it is reached.
 
@@ -188,7 +250,6 @@ Guide: [Apify agentic payments](https://docs.apify.com/agents/payments) and [x40
 - [Page Metadata Extractor: Open Graph, Twitter Card, JSON-LD](https://apify.com/dealerstealer/page-metadata-extractor) – $0.50 per 1,000 pages
 - [Website Screenshot & HTML to Image](https://apify.com/dealerstealer/website-screenshot-html-to-image) – $0.50 per 1,000 screenshots
 - [Domain pack: RDAP/WHOIS, DNS and SSL in one row](https://apify.com/dealerstealer/domain-pack-rdap-dns-ssl) – $3 per 1,000 domains
-
 
 ## Repository layout
 
@@ -200,6 +261,9 @@ Guide: [Apify agentic payments](https://docs.apify.com/agents/payments) and [x40
 .actor/pay_per_event.json  Pay-per-event pricing
 src/main.js                Actor entry point
 src/core.js                Fetching and parsing logic
+src/crawl.js               Broken-link crawl, robots.txt rules
+src/sitemap.js             Sitemap and robots.txt reader
+src/changes.js             Only-changes mode
 Dockerfile, package.json   Build
 ```
 
