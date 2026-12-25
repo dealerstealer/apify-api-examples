@@ -8,10 +8,10 @@ Call this when you need the content of Office files that are online as clean Mar
 
 - `markdown`: headings (`#`), lists (`- `), tables (`| a | b |`), bold text
   - **Word (.docx) / OpenDocument text (.odt)**: the document in reading order, tables as Markdown tables
-  - **PowerPoint (.pptx) / Impress (.odp)**: `## Slide N: title`, the slide's text as a list, and `> Notes:` with the speaker notes
+  - **PowerPoint (.pptx) / Impress (.odp)**: `## Slide N: title`, the slide's text as a list, tables as Markdown tables (.pptx), and `> Notes:` with the speaker notes
   - **Excel (.xlsx) / Calc (.ods)**: `## Sheet: name` and a Markdown table per sheet (first row = header)
 - `text`: the same as plain text, table cells separated by tabs (`outputFormat: "text"` or `"both"`)
-- `chunks` (optional): the Markdown split at headings and paragraphs into pieces of about `chunkSize` characters, each with its `heading` — ready for embeddings
+- `chunks` (optional): the Markdown split at headings and paragraphs into pieces of about `chunkSize` characters, each with its `heading`; a long table is cut between rows and its header row is repeated — ready for embeddings
 - `format`, `fileName`, `fileSizeBytes`, `slides`, `sheets`, `charCount`, `wordCount`, `truncated`
 - `ok` and a plain-English `error` when something went wrong
 
@@ -36,7 +36,7 @@ Set a maximum cost per run in Apify and the Actor stops before going over it.
 - **Old binary formats** (.doc, .xls, .ppt from Office 97–2003) are not supported. They come back with `ok: false` and are not charged. Save them as .docx / .xlsx / .pptx first.
 - **PDF** is not handled here; it returns a clear error and is free. Use a PDF-to-text Actor for PDFs.
 - **No OCR.** Text inside pictures (scans, screenshots in slides) is not read. Images are skipped.
-- **Excel**: the stored cell values are returned (formula results as last saved by Excel, not recalculated). Dates come out as Excel serial numbers. Merged cells, colors and charts are not kept. Up to 1,000 rows per sheet by default (`maxRowsPerSheet`, up to 100,000).
+- **Excel**: the stored cell values are returned (formula results as last saved by Excel, not recalculated). Dates and times come out readable (`2026-12-24`, `2026-12-24 18:00:00`, `09:30:00`); currencies and percentages come out as plain numbers. Merged cells, colors and charts are not kept. Up to 1,000 rows per sheet by default (`maxRowsPerSheet`, up to 100,000).
 - **Word**: footnotes, comments, headers and footers are not included. Text boxes and complex layouts may come out in a simple order.
 - **OpenDocument** (.odt/.odp/.ods) support is simpler than for Microsoft formats: headings, paragraphs, lists and tables are kept, but not bold or links.
 - Only public URLs. Files behind a login cannot be downloaded. Default size limit 25 MB (up to 100 MB with `maxFileSizeMb`).

@@ -1,14 +1,20 @@
-# Website Screenshot API & HTML to Image – $0.50 per 1,000
+# Website Screenshot API & Visual Change Monitor, $0.50/1K
 
-Website screenshot API: page URLs or HTML snippets → PNG, JPEG or WebP images. Full page, first screen or one element, desktop or mobile, retina, dark mode, cookie banners hidden. $0.50 per 1,000 screenshots, failed pages are free.
+Website screenshot API: links or HTML → PNG, JPEG, WebP or PDF, on several devices in one run. Compare mode shows what changed on a page since your last run: changed %, area and a picture with changes in red. Full page or one element, no cookie banners. $0.50 per 1,000 images, failed pages free.
 
 **Run it on Apify:** https://apify.com/dealerstealer/website-screenshot-html-to-image
 
 [![website-screenshot-html-to-image actor](https://apify.com/actor-badge?actor=dealerstealer/website-screenshot-html-to-image)](https://apify.com/dealerstealer/website-screenshot-html-to-image)
 
-**$0.50 per 1,000 screenshots · failed pages, timeouts and duplicates are free · no login · nothing required: press Start and the prefilled page comes back as an image link in seconds.**
+**$0.50 per 1,000 screenshots or PDFs · failed pages, timeouts and duplicates are free · no login · nothing required: press Start and the prefilled page comes back as an image link in seconds.**
 
-Call this when you need images of web pages or of HTML: a screenshot of a site (first screen, full page or one element), a mobile or retina view, or an HTML snippet turned into a picture (social cards, order badges, charts, email previews). Input: a list of links and/or HTML, or a dataset. Output: one row per item with a direct link to the image, its pixel size and the page status. Cost: $0.0005 per image ($0.50 per 1,000); bad input, pages that fail to load and duplicates are free.
+Give it links or HTML and get pictures or PDFs back. Three jobs in one tool:
+
+1. **Screenshots in bulk**: first screen, full page or one element, on desktop, tablet and mobile in the same run.
+2. **What changed on this page?** Run it on a schedule with `compareWithPrevious` and every row says if the page looks different, by how many percent and where, with a picture that shows the changes in red.
+3. **HTML to image or PDF**: social cards, order badges, charts, email previews, saved web pages.
+
+Input: a list of links and/or HTML, or a dataset. Output: one row per image with a direct link, its size and the page status. Cost: $0.0005 per image or PDF ($0.50 per 1,000); bad input, pages that fail to load and duplicates are free.
 
 ## What it does
 
@@ -16,12 +22,34 @@ Call this when you need images of web pages or of HTML: a screenshot of a site (
 - **Real Chrome rendering** (headless Chromium): CSS, web fonts, SVG, JavaScript charts and lazy-loaded images all work.
 - **Viewport, full page or one element**: `fullPage: true` for the whole scrolling page (it scrolls first so lazy images load; very long pages are cut at `maxFullPageHeight` with a note), or `selector: "#pricing"` for one part of the page.
 - **HTML snippets are cut to their own size**: `<div class="card">...</div>` gives an image of just the card — handy for social images, badges, receipts and charts made from templates. Full HTML documents use the viewport (use `device: "og-image"` for 1200×630 social previews).
-- **Devices**: desktop, laptop, desktop-hd, tablet, mobile (iPhone size and user agent), og-image; or your own `width`/`height`. Retina with `deviceScaleFactor: 2` or `3`.
+- **Several devices in one run**: `devices: ["desktop", "mobile"]` gives one image per page and device. Presets: desktop, laptop, desktop-hd, tablet, mobile (iPhone size and user agent), og-image; or one device with your own `width`/`height`. Retina with `deviceScaleFactor: 2` or `3`.
+- **Visual change monitoring**: `compareWithPrevious: true` compares each screenshot pixel by pixel with the one kept from your earlier run (see below).
+- **PDF**: `format: "pdf"` saves the page with selectable text, as one long page or as A4 / Letter pages (`pdfPaper`).
 - **Clean shots**: common cookie/consent banners and chat bubbles are hidden with CSS (nothing is clicked or accepted); hide more with `hideSelectors`, add your own `css`, dark mode with `darkMode: true`, transparent background for PNG/WebP.
 - **Bulk**: up to 10,000 items per run from a list or another Actor's dataset (e.g. one screenshot per website found by a scraper), several pages in parallel. Your own file names via `fileName` or `datasetFileNameField`. Identical items are captured once.
-- **Images are stored for you** in the run's key-value store; every row has a ready `imageUrl`. Small images can also be returned inline as base64 (`inlineBase64MaxKb`) for AI agents that cannot open links.
+- **Images are stored for you** in the run's key-value store; every row has a ready `imageUrl` that opens without a token. Small images can also be returned inline as base64 (`inlineBase64MaxKb`) for AI agents that cannot open links.
 - **Runs inside the Actor** — no outside screenshot service. Pages may load images and fonts from the public web, but never local files or private network addresses.
 - **Honest billing**: you pay only for images actually delivered. Empty items, 404s, file downloads, JSON/API links, missing elements, timeouts and blocked links are free rows with a plain-English `error`. Your "max cost per run" is respected: money is reserved before each shot, so the Actor never delivers more than you allowed.
+
+## Monitor a page for visual changes
+
+Save this input as a Task and put it on a schedule (hourly, daily, weekly):
+
+```json
+{
+  "urls": ["https://news.ycombinator.com", "https://example.com"],
+  "devices": ["desktop", "mobile"],
+  "compareWithPrevious": true,
+  "minChangePercent": 2,
+  "monitorName": "competitors"
+}
+```
+
+- The first run saves the starting screenshots (`changed` is null). Later runs return `changed`, `changedPercent`, `changedArea` (the box around all changes, in screen pixels), `diffImageUrl` (the page in grey with changes in red), `previousImageUrl` and `previousDate`.
+- The kept screenshot is replaced only when a change is reported, so a page that drifts slowly is noticed too.
+- Very small colour differences are ignored. `minChangePercent` hides small changes; raise it for pages with rotating banners or ads, or watch one part of the page with `selector: "#pricing"`.
+- If new content at the top pushes the page down, everything below counts as changed. For long pages, watch one element.
+- Every screenshot is charged, changed or not. Kept screenshots live in the key-value store `website-screenshot-monitor` in your account.
 
 ## Input example
 
@@ -57,12 +85,26 @@ One row per item:
   "imageUrl": "https://api.apify.com/v2/key-value-stores/<storeId>/records/example.com-0.webp",
   "key": "example.com-0.webp",
   "format": "webp",
+  "device": "mobile",
   "width": 1170,
   "height": 2532,
+  "pdfPages": null,
   "sizeBytes": 48211,
   "title": "Example Domain",
+  "changed": null,
+  "changedPercent": null,
+  "changedArea": null,
+  "diffImageUrl": null,
+  "previousImageUrl": null,
+  "previousDate": null,
   "base64": null
 }
+```
+
+With `compareWithPrevious` a changed page looks like this (from our test page, where the price block changed):
+
+```json
+{ "changed": true, "changedPercent": 2.03, "changedArea": { "x": 0, "y": 162, "width": 340, "height": 63 } }
 ```
 
 A failed item is one row with `ok: false`, e.g. `"error": "HTTP 404. Not charged."`, `"error": "Element \"#pricing\" not found or not visible on the page. Not charged."` or `"error": "The link is a file download (PDF, ZIP, ...), not a web page. Not charged."` (free; hide these with `onlyOk: true`). `width`/`height` are real pixels (viewport × pixel density). Run totals are saved in the key-value store as `OUTPUT`.
@@ -73,13 +115,15 @@ Images stay in the run's default key-value store for your account's data-retenti
 
 | Event | Price | When |
 |---|---|---|
-| Screenshot created | $0.0005 | One image made and saved |
+| Screenshot created | $0.0005 | One image or PDF made and saved. Two devices = two images. The comparison and the red picture are included |
 
 Apify's standard start event ($0.00005 per GB of run memory, once per run) also applies. 1,000 images = $0.50. Typical speed: ~0.2 s per HTML snippet or simple page in our tests (240 mobile @3x images in 52 s); real websites take as long as they take to load.
 
 ## Who uses it
 - Developers rendering HTML snippets into images (order cards, social cards, receipts)
-- Marketing and QA teams capturing pages as PNG, JPEG or WebP
+- Marketing teams watching competitor pricing and landing pages for visual changes
+- QA teams and agencies checking their sites on desktop and mobile after a release
+- Teams that archive web pages as PDF or images
 - Automation builders who need a picture of a page inside a workflow or an AI agent
 
 ## All input fields
@@ -92,9 +136,11 @@ Apify's standard start event ($0.00005 per GB of run memory, once per run) also 
 | `datasetId` | string | Make one image per item of another run's dataset. Example: "aBcD1234efGH". Use "datasetField" to say which field holds the link or HTML. Pick it from your Apify storages or paste its ID; the run gets read-only access to just this… |
 | `datasetField` | string | Field (dot path allowed) that holds the link or HTML in each dataset item. Example: "website" or "page.url". Default "url". |
 | `datasetFileNameField` | string | Optional field used as the image file name. Example: "sku". |
-| `format` | string | png (sharp, supports transparency), jpeg (small, photos) or webp (smallest, supports transparency). Example: "webp". Default "png". |
+| `format` | string | png (sharp, supports transparency), jpeg (small, photos), webp (smallest, supports transparency) or pdf (selectable text). Example: "webp". Default "png". |
+| `pdfPaper` | string | Only for format pdf. single-page (one long page), a4 or letter. Default "single-page". |
 | `quality` | integer | 1–100, ignored for PNG. Example: 70 for small files. Default 80. |
 | `device` | string | Screen preset: desktop 1366×768, laptop 1440×900, desktop-hd 1920×1080, tablet 768×1024 @2x, mobile 390×844 @3x (iPhone user agent), og-image 1200×630 (social preview size). Example: "mobile". Default "desktop". |
+| `devices` | array | Several screens in one run: one image per page and device. Example: ["desktop", "mobile"]. Empty = use the single `device`. |
 | `width` | integer | Overrides the device width, 200–3840. Example: 1280. |
 | `height` | integer | Overrides the device height, 200–4000. Example: 800. |
 | `deviceScaleFactor` | integer | 1, 2 or 3. 2 = retina: the image has twice the pixels of the viewport. Example: 2. Default comes from the device (desktop 1, mobile 3). |
@@ -102,6 +148,9 @@ Apify's standard start event ($0.00005 per GB of run memory, once per run) also 
 | `maxFullPageHeight` | integer | Very long pages are cut at this height (the row gets a note). Example: 8000. Default 10000. The image never exceeds 16,000 real pixels per side. |
 | `scrollToLoad` | boolean | For full-page shots: scroll down first so lazy-loaded images appear. Example: false to save time. Default true. |
 | `selector` | string | Capture only this element on every page (per-item "selector" wins). Example: "#pricing-table" or "header". A missing element is a free error row. |
+| `compareWithPrevious` | boolean | Compare each screenshot with the one kept from your earlier run. Default false. Not for PDF. |
+| `minChangePercent` | integer | `changed` is true when at least this share of the picture is different. 0 = any visible difference. Default 0. |
+| `monitorName` | string | Keeps separate histories, for example "competitors" and "my-site". Default "default". |
 | `htmlClip` | string | "content": an HTML snippet is cut to its own size (a card, a badge, a chart). "viewport": the snippet is shown on a full screen. Full HTML documents always use the viewport. Example: "viewport". Default "content". |
 | `transparentBackground` | boolean | PNG/WebP with a transparent background where the page has none (great for HTML badges and logos). Ignored for JPEG. Example: true. Default false. |
 | `darkMode` | boolean | Ask the page for its dark theme (prefers-color-scheme: dark). Example: true. Default false. |
@@ -128,7 +177,8 @@ You pay $0.0005 for each image saved, plus Apify's start fee of $0.0001 per run 
 | Example run | Screenshots | Cost |
 |---|---|---|
 | Quick test (prefilled input) | 1 | about $0.0006 |
-| Weekly check of a site | 1,000 | $0.50 |
+| Daily check of 10 pages on desktop and mobile, one month | 600 | about $0.30 |
+| 1,000 pages once | 1,000 | $0.50 |
 | Thumbnails for a directory | 10,000 | $5.00 |
 
 Add `maxTotalChargeUsd` to cap one run.
@@ -151,6 +201,16 @@ for item in client.dataset(run["defaultDatasetId"]).iterate_items():
     print(item)
 ```
 
+Node.js (`npm install apify-client`):
+```js
+import { ApifyClient } from 'apify-client';
+
+const client = new ApifyClient({ token: 'YOUR_APIFY_TOKEN' });
+const run = await client.actor('dealerstealer/website-screenshot-html-to-image').call({ urls: ['https://example.com'], devices: ['desktop', 'mobile'] });
+const { items } = await client.dataset(run.defaultDatasetId).listItems();
+console.log(items.map((i) => [i.device, i.imageUrl]));
+```
+
 ## Use with AI agents (MCP)
 
 Add the tool to any MCP client (Claude, ChatGPT, Cursor, ...) with `https://mcp.apify.com?tools=dealerstealer/website-screenshot-html-to-image`. Example input an agent can send:
@@ -165,11 +225,16 @@ The row's `base64` field holds the image directly, so a vision model can look at
 
 - Sites that block automated browsers (strong bot protection, logins, CAPTCHAs) give a free error row or a picture of their block page. This Actor uses no proxies and does not log in.
 - Cookie banners are hidden by a list of known banner selectors; an unknown banner may still show — add it to `hideSelectors`.
+- PDF works for whole pages and HTML, not for a single `selector`.
 - Full-page images are capped at 16,000 real pixels per side (a browser limit) and at `maxFullPageHeight`.
 - Only public web pages: links to `localhost`, private IP ranges and cloud metadata addresses are refused.
 - You are responsible for having the right to capture and use the pages you screenshot.
 
 ## FAQ
+
+**Can I get an alert when a page changes?** Schedule the run with `compareWithPrevious` and connect an Apify integration (Slack, email, webhook, Make, n8n). Act on rows where `changed` is true; the `OUTPUT` record also lists `changedPages`.
+
+**PDF of a web page?** Yes, `format: "pdf"`. It looks like the page on the screen, not like its print version.
 
 **Full page or just the first screen?** Both; choose full page, viewport or one CSS element.
 

@@ -2,12 +2,13 @@
 
 **$1 per 1,000 websites · invalid URLs, duplicates, sites that fail to load or show a bot challenge, and sites with nothing detected are free · no login, no API key · press Start: the prefilled example checks 3 sites (WordPress, Shopify, Next.js) in seconds.**
 
-Call this to find out what a list of websites is built with: CMS, ecommerce platform, analytics, ad pixels, CDN, hosting, JavaScript frameworks, payment and chat widgets, and the company's email provider. Input: domains or URLs (or another Actor's dataset). Output: one JSON row per website with `technologies` (name, version, confidence, categories) and `byCategory`, from ~7,700 open Wappalyzer-style fingerprints plus an optional DNS check. Cost: **$0.001 per website analyzed** ($1 per 1,000) plus Apify's start fee of $0.00005 per GB of memory, once per run.
+Call this to find out what a list of websites is built with: CMS, ecommerce platform, analytics, ad pixels, CDN, hosting, JavaScript frameworks, payment and chat widgets, and the company's email provider. Input: domains or URLs (or another Actor's dataset). Keep only sites that use (or do not use) a technology, or run it on a schedule and get **only what changed**. Output: one JSON row per website with `technologies` (name, version, confidence, categories) and `byCategory`, from ~7,700 open Wappalyzer-style fingerprints plus an optional DNS check. Cost: **$0.001 per website analyzed** ($1 per 1,000) plus Apify's start fee of $0.00005 per GB of memory, once per run.
 
 ## Who uses it
 - Sales and lead-gen teams building lists of Shopify, WordPress or HubSpot users
 - Agencies auditing a prospect's stack before a pitch
 - Market researchers measuring technology adoption across thousands of domains
+- Sales teams watching for a trigger: a prospect dropped a competitor's tool or moved to Shopify
 - AI agents answering "what does example.com use for analytics?"
 
 ## What it does
@@ -15,6 +16,8 @@ Call this to find out what a list of websites is built with: CMS, ecommerce plat
 - Loads each page once (plain HTTP, no browser) and matches it against **~7,700 open technology fingerprints** (the community [webappanalyzer](https://github.com/enthec/webappanalyzer) set that continues the original open-source Wappalyzer rules).
 - Checks response headers, cookies, `<meta>` tags, script URLs, inline scripts, page HTML, CSS selectors and the URL.
 - Optional DNS check (on by default): MX/TXT/NS/SOA/CNAME records reveal the **email provider** (Google Workspace, Microsoft 365, Zoho...), DNS host and SaaS verifications.
+- **Filters:** `mustUse: ["Shopify", "Klaviyo"]` returns only sites that use them, `mustNotUse: ["HubSpot"]` leaves out sites that do. Sites that do not match are free.
+- **Change monitoring:** `onlyChanges: true` compares every site with its previous check and returns only sites where a technology was added, removed or changed version. Unchanged sites are free.
 - Adds implied technologies the way Wappalyzer does (WordPress → PHP + MySQL; Shopify theme → Shopify).
 - Versions when the site exposes them (e.g. `WordPress 6.4.2`, `Nginx 1.25.3`, `PHP 8.2.1`).
 - Bulk: up to 10,000 sites per run, 10 in parallel by default. About 3 sites per second with the default 1 GB memory (CPU-bound matching).
@@ -36,6 +39,11 @@ Good for: lead lists ("all Shopify stores in this list", "who uses HubSpot"), co
 |---|---|---|
 | `urls` | — | Domains or URLs. `https://` is added if missing; falls back to `http://` if HTTPS fails. Emails work too (the domain is checked). |
 | `categories` | all | Only return these categories (case-insensitive). A site with nothing in them is free. |
+| `mustUse` | — | Return only sites that use at least one of these technologies or categories (exact names, case-insensitive). |
+| `mustUseMode` | any | `any` = one match is enough, `all` = the site must use every name in `mustUse`. |
+| `mustNotUse` | — | Leave out sites that use any of these. |
+| `onlyChanges` | false | Return only sites whose stack changed since the last run. The first run returns every site. |
+| `monitorName` | default | Separate history for each list you monitor. |
 | `minConfidence` | 50 | Hide weak hints below this score (0–100). |
 | `checkDns` | true | Detect email provider / DNS host from DNS records. |
 | `includeEvidence` | false | Add where each technology was found (`header:server`, `scriptSrc`, `meta:generator`, `dns:MX`...). |
@@ -65,6 +73,30 @@ Good for: lead lists ("all Shopify stores in this list", "who uses HubSpot"), co
 }
 ```
 
+### Example: find Shopify stores without Klaviyo
+
+```json
+{ "urls": ["www.allbirds.com", "wordpress.org/news"], "mustUse": ["Shopify"], "mustNotUse": ["Klaviyo"] }
+```
+
+### Example: get only changes, for scheduled runs
+
+```json
+{ "urls": ["competitor-one.com", "competitor-two.com"], "onlyChanges": true, "monitorName": "competitors" }
+```
+
+A changed site adds these fields to its row (values illustrative):
+
+```json
+{
+  "changeType": "changed",
+  "added": ["Stripe"],
+  "removed": ["Shopify"],
+  "versionChanges": [{ "name": "WordPress", "from": "6.4.2", "to": "6.8" }],
+  "previousCheck": "2026-12-17T08:00:00.000Z"
+}
+```
+
 Rows that are not charged have `ok: false` (or `technologiesCount: 0`) and a plain-English `error`, e.g. `"Domain does not resolve (no DNS record)."`, `"Blocked by Cloudflare bot challenge; the real page could not be read. Not charged."`, `"No known technology detected (free)."`. The run itself never fails because of one bad site.
 
 ## Pricing
@@ -72,7 +104,7 @@ Rows that are not charged have `ok: false` (or `technologiesCount: 0`) and a pla
 | Event | Price |
 |---|---|
 | Website analyzed (page loaded with HTTP 2xx/3xx and ≥1 technology found) | $0.001 |
-| Invalid URL, duplicate, timeout, DNS error, bot challenge, HTTP error, nothing detected | free |
+| Invalid URL, duplicate, timeout, DNS error, bot challenge, HTTP error, nothing detected, site does not match your filters, site unchanged (with `onlyChanges`) | free |
 
 Apify adds a $0.00005 start charge per run. The actor respects your "Max cost per run": it reserves budget before loading sites, so it never returns more paid rows than you allowed.
 
@@ -84,6 +116,7 @@ You pay $0.001 for each unique website that loaded and had at least one technolo
 |---|---|---|
 | Quick test (prefilled input) | 3 | about $0.003 |
 | A lead list from a directory scrape | 1,000 | $1.00 |
+| Weekly check of 500 competitors with `onlyChanges`, 20 changed | 500 checked, 20 returned | $0.02 |
 | Market research across many domains | 10,000 | $10.00 |
 
 Add `maxTotalChargeUsd` to any API call to cap what one run can cost.
@@ -94,6 +127,7 @@ Add `maxTotalChargeUsd` to any API call to cap what one run can cost.
 - Only the page you give is loaded (the homepage if you give a domain). Shop and blog subpages sometimes reveal more.
 - Sites behind aggressive bot protection (Cloudflare challenge, DataDome, Akamai...) return an error row and are **not charged**. No proxies are used.
 - Detection quality follows the open fingerprint set; it is the same rule format as Wappalyzer, but not Wappalyzer's paid service.
+- **Change monitoring compares what the page shows.** A site that runs A/B tests or loads a tag on only some visits can report that tag as added and later removed. Changing `categories`, `minConfidence` or `checkDns` starts a new history.
 - Very large pages: regexes run on the first ~110 KB and last ~50 KB of HTML and the DOM on the first 300 KB + last 100 KB, as signals live in `<head>` and at the end of `<body>`.
 
 ## Run it from code
@@ -145,7 +179,9 @@ CMS, Ecommerce, Analytics, Tag managers, Advertising, Retargeting, Marketing aut
 
 **Does it run JavaScript?** No. It reads HTML, headers, cookies, script URLs and DNS. That keeps it fast and cheap; tags injected only by JavaScript can be missed.
 
-**Can I get only Shopify (or WordPress) sites?** Yes: set `categories` to `["Ecommerce"]` or `["CMS"]` and filter the `byCategory` field. Sites with nothing in those categories are free.
+**Can I get only Shopify (or WordPress) sites?** Yes: set `mustUse` to `["Shopify"]`. Sites that do not use it are not returned and not charged.
+
+**What happens to a monitored site that stops using the technology in `mustUse`?** You get it as a change with the technology in `removed`. A tracked site is never filtered away silently.
 
 **How do I enrich a list I already scraped?** Pass that run's dataset with `datasetId` and the field that holds the website in `urlField`. Emails work too: the domain is checked.
 
@@ -156,31 +192,7 @@ CMS, Ecommerce, Analytics, Tag managers, Advertising, Retargeting, Marketing aut
 Fingerprints: [enthec/webappanalyzer](https://github.com/enthec/webappanalyzer) (GPL-3.0), pinned to a fixed commit and downloaded when the actor is built. This actor only fetches public pages and public DNS records; it does not collect personal data.
 
 ## More tools from us
-- [Domain pack: RDAP/WHOIS, DNS and SSL in one row](https://apify.com/dealerstealer/domain-pack-rdap-dns-ssl) – $3 per 1,000 domains
+- [Domain Availability Checker with optional DNS and SSL](https://apify.com/dealerstealer/domain-pack-rdap-dns-ssl) – $1.90 per 1,000 domains
 - [Page Metadata Extractor: Open Graph, Twitter Card, JSON-LD](https://apify.com/dealerstealer/page-metadata-extractor) – $0.50 per 1,000 pages
 - [Website Screenshot & HTML to Image](https://apify.com/dealerstealer/website-screenshot-html-to-image) – $0.50 per 1,000 screenshots
 - [URL Status & Redirect Checker](https://apify.com/dealerstealer/url-status-redirect-checker) – $0.30 per 1,000 URLs
-
-
-## Repository layout
-
-```
-.actor/actor.json          Actor metadata (title, SEO, storages)
-.actor/input_schema.json   Input form and validation
-.actor/dataset_schema.json Output fields
-.actor/output_schema.json  Output links
-.actor/pay_per_event.json  Pay-per-event pricing
-src/main.js                Actor entry point
-src/core.js                Fetching and parsing logic
-Dockerfile, package.json   Build
-```
-
-## Run locally
-
-```bash
-npm install -g apify-cli
-npm install
-apify run --input='{"urls":["wordpress.org/news","www.allbirds.com","vercel.com"]}'
-```
-
-Published on Apify Store: https://apify.com/dealerstealer/website-tech-stack-detector

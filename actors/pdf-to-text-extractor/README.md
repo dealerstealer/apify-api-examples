@@ -1,32 +1,44 @@
-# PDF to Text Extractor & Parser: Bulk PDF URLs, LLM-ready
-
-Bulk PDF parser: PDF links in, clean text out. Full text or chosen pages, page count, title, author and dates per PDF. arXiv and paper pages are followed to the PDF. $2 per 1,000 PDFs, not per page; failed or scanned PDFs are free.
+# PDF to Text & Markdown Extractor: page-cited chunks for RAG
 
 **Run it on Apify:** https://apify.com/dealerstealer/pdf-to-text-extractor
 
 [![pdf-to-text-extractor actor](https://apify.com/actor-badge?actor=dealerstealer/pdf-to-text-extractor)](https://apify.com/dealerstealer/pdf-to-text-extractor)
 
-**$2 per 1,000 PDFs, not per page · failed downloads, scanned PDFs without text and duplicates are free · no login · nothing required: press Start and the prefilled paper is extracted in seconds.**
+**Give it PDF links, get clean text, Markdown, or ready-made chunks that know their page number and heading. $2 per 1,000 PDFs, one price per PDF whatever its length. Failed downloads, scanned PDFs without text and duplicates are free.**
 
-Call this when you need the text of PDF files that are online: research papers, reports, invoices, manuals, government forms. Input: a list of PDF URLs. Output: one JSON item per URL with the plain text, page count, title, author and dates. Cost: **$0.002 per PDF** ($2 per 1,000), no per-page fee; failed downloads, scanned PDFs without text and bad inputs are free.
+One JSON row per PDF: the text or Markdown, page count, title, author and dates. No login, no API key of your own. Press Start and the prefilled paper is extracted in seconds.
+
+## Three ways to get the content
+
+| You want | Set | You get |
+|---|---|---|
+| Plain text | nothing (default) | `text`: all words in the order stored in the PDF |
+| Markdown for an LLM | `"outputFormat": "markdown"` | `markdown`: `#` headings from font sizes, joined paragraphs, bullet lists, words split at line ends repaired |
+| Chunks for a vector database | `"chunkSize": 1000` | `chunks`: pieces of at most 1,000 characters, each with `pageStart`, `pageEnd` and `heading` |
+
+All three cost the same. With chunks your RAG answer can cite the page: "see page 7, section 4.1".
+
+## Who uses it
+
+- **RAG and search builders**: load reports, manuals and papers into a vector database with page citations.
+- **Researchers**: turn a list of arXiv, DOI or journal links into text.
+- **Data teams**: pull text and metadata from thousands of public PDFs, such as filings, forms and price lists.
+- **AI agents**: read one PDF by link, with `maxCharsPerPdf` to save tokens.
 
 ## What you get for each PDF
 
-- `text`: the extracted plain text (all pages, or only the pages you choose)
+- `text`, `markdown`, `chunks`: as chosen above
 - `pageCount`, `pagesExtracted`, `charCount`, `wordCount`
 - metadata: `title`, `author`, `subject`, `keywords`, `creator`, `producer`, `createdAt`, `modifiedAt` (ISO dates)
-- optional `pages`: text of every page separately
+- optional `pages`: plain text of every page separately
 - `ok` and a plain-English `error` when something went wrong
-
-Every row has the same fields; unknown values are `null`.
 
 Handy extras:
 
+- **Running headers, footers and page numbers are left out** of Markdown and chunks (switch off with `removeHeadersFooters: false`). The plain `text` is never changed.
 - **arXiv links work as-is**: `https://arxiv.org/abs/1706.03762` is turned into the PDF link.
 - **Paper landing pages** that carry a standard `citation_pdf_url` tag are followed to the PDF. Checked live (Dec 2026): arXiv, DOI links (doi.org), PLOS, MDPI, Nature, Springer, Frontiers.
-- **Page ranges**: `"1-3,5,10-"`.
-- **Token saver for LLMs**: `maxCharsPerPdf` cuts long documents; `charCount` still tells you the full length.
-- **Password-protected PDFs**: pass `password`.
+- **Page ranges**: `"1-3,5,10-"`. **Password-protected PDFs**: pass `password`.
 
 ## Pricing: you pay only for PDFs that gave text
 
@@ -47,7 +59,9 @@ Set a maximum cost per run in Apify and the Actor stops when it is reached.
 
 - If `pageRange` asks for pages the PDF does not have (e.g. `"50"` on a 14-page file), you get a clear error and the PDF is not charged.
 - **No OCR.** Scanned PDFs (pictures of pages) have no text layer; they come back with `ok: false` and are not charged. For scans you need an OCR Actor.
-- Text comes out in reading order as stored in the PDF. Multi-column layouts and tables come out as plain lines, not as structured tables.
+- Text comes out in the order stored in the PDF. Tables come out as plain lines, not as structured tables.
+- Markdown headings are worked out from font size, font and numbering. A PDF that uses one font for everything gives paragraphs without headings, and a decorated layout can give a heading too many.
+- One dataset row can hold about 9 MB. For a huge document the Actor leaves out the extra forms first and explains it in `note`; use `pageRange` to read it in parts.
 - Only public URLs. Pages that need a login or block bots cannot be downloaded. Some research sites put every download behind a bot check (seen on bioRxiv, medRxiv, PubMed Central, Europe PMC, PeerJ, eLife): those rows come back with a clear "bot check" error and are not charged. Use a direct PDF link from another source (for example the arXiv copy).
 - Default size limit 25 MB per file (up to 100 MB with `maxPdfSizeMb`).
 
@@ -58,14 +72,18 @@ Set a maximum cost per run in Apify and the Actor stops when it is reached.
 | `pdfUrls` | List of PDF links. Up to 5,000 per run. Give this or `pdfUrlsText`. |
 | `pdfUrlsText` | Same, as text with one URL per line (for pasting by hand). |
 | `pageRange` | Pages to read, e.g. `"1-3,5,10-"`. Empty = all. |
-| `maxCharsPerPdf` | Cut text after N characters. 0 = no limit (default). |
+| `maxCharsPerPdf` | Cut text and Markdown after N characters, skip chunks beyond it. 0 = no limit (default). |
+| `outputFormat` | `text` (default), `markdown` or `both`. |
+| `chunkSize` | Chunks of at most N characters with page numbers and headings. 0 = off (default), smallest 200. |
+| `chunkOverlap` | Characters repeated from the previous chunk. Default 0. |
+| `removeHeadersFooters` | Leave running headers, footers and page numbers out of Markdown and chunks. Default true. |
 | `includePages` | Also return text per page. Default false. |
 | `onlyOk` | Leave out rows for failed URLs. Default false. |
 | `dedupe` | Process each URL once. Default true. |
 | `password` | Password for encrypted PDFs. |
 | `maxPdfSizeMb`, `timeoutSecs`, `maxConcurrency`, `maxPdfs` | Safety limits (25 MB, 60 s, 4 parallel, 1,000 PDFs). |
 
-Example input:
+Example input for RAG:
 
 ```json
 {
@@ -73,24 +91,24 @@ Example input:
     "https://arxiv.org/abs/1706.03762",
     "https://raw.githubusercontent.com/mozilla/pdf.js/master/test/pdfs/tracemonkey.pdf"
   ],
-  "pageRange": "1-2",
-  "maxCharsPerPdf": 20000
+  "outputFormat": "markdown",
+  "chunkSize": 1000
 }
 ```
 
 ## Output example
 
-Real output for `https://raw.githubusercontent.com/mozilla/pdf.js/master/test/pdfs/tracemonkey.pdf` with `"pageRange": "1-2"` (text shortened here):
+Real output for the second link above (Markdown and chunk texts shortened, one chunk of 112 shown):
 
 ```json
 {
-  "inputIndex": 0,
+  "inputIndex": 1,
   "url": "https://raw.githubusercontent.com/mozilla/pdf.js/master/test/pdfs/tracemonkey.pdf",
   "resolvedUrl": "https://raw.githubusercontent.com/mozilla/pdf.js/master/test/pdfs/tracemonkey.pdf",
   "ok": true,
   "error": null,
   "pageCount": 14,
-  "pagesExtracted": 2,
+  "pagesExtracted": 14,
   "title": null,
   "author": null,
   "subject": null,
@@ -100,10 +118,22 @@ Real output for `https://raw.githubusercontent.com/mozilla/pdf.js/master/test/pd
   "createdAt": "2009-04-01T16:39:25.000Z",
   "modifiedAt": null,
   "fileSizeBytes": 1016315,
-  "charCount": 11355,
-  "wordCount": 1795,
+  "charCount": 82817,
+  "wordCount": 13409,
   "truncated": false,
-  "text": "Trace-based Just-in-Time Type Specialization for Dynamic\nLanguages\nAndreas Gal ..."
+  "note": null,
+  "text": null,
+  "markdown": "# Trace-based Just-in-Time Type Specialization for Dynamic Languages\n\n ...",
+  "chunks": [
+    {
+      "index": 24,
+      "pageStart": 4,
+      "pageEnd": 4,
+      "heading": "3. Trace Trees",
+      "charCount": 843,
+      "text": "## 3. Trace Trees\n\nIn this section, we describe traces, trace trees, and how they are formed at run time. Although our techniques  ..."
+    }
+  ]
 }
 ```
 
@@ -115,7 +145,7 @@ A failed row looks like this (not charged):
 
 ## How much does it cost to extract text from PDFs?
 
-You pay $0.002 for each PDF that gave readable text, whatever its page count, plus Apify's start fee of $0.00005 per run (1 GB memory). A 300-page report costs the same $0.002 as a 1-page invoice.
+You pay $0.002 for each PDF that gave readable text, whatever its page count, plus Apify's standard start event of $0.00005 per run (1 GB memory). A 300-page report costs the same $0.002 as a 1-page invoice.
 
 | Example run | PDFs | Cost |
 |---|---|---|
@@ -126,21 +156,42 @@ You pay $0.002 for each PDF that gave readable text, whatever its page count, pl
 Failed downloads, non-PDF links, scanned PDFs without a text layer and duplicates are free. Add `maxTotalChargeUsd` to cap one run.
 
 ## Run it from code
+
 curl (returns the result rows directly):
+
 ```bash
 curl -X POST "https://api.apify.com/v2/acts/dealerstealer~pdf-to-text-extractor/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"pdfUrls":["https://arxiv.org/abs/1706.03762"]}'
+  -d '{"pdfUrls":["https://arxiv.org/abs/1706.03762"],"outputFormat":"markdown","chunkSize":1000}'
 ```
 
-Python (`pip install apify-client`):
+Python (`pip install apify-client`), one record per chunk, ready for a vector database:
+
 ```python
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
-run = client.actor("dealerstealer/pdf-to-text-extractor").call(run_input={"pdfUrls": ["https://arxiv.org/abs/1706.03762"]})
-for item in client.dataset(run["defaultDatasetId"]).iterate_items():
-    print(item)
+run = client.actor("dealerstealer/pdf-to-text-extractor").call(run_input={
+    "pdfUrls": ["https://arxiv.org/abs/1706.03762"],
+    "chunkSize": 1000,
+})
+for pdf in client.dataset(run["defaultDatasetId"]).iterate_items():
+    for c in pdf.get("chunks") or []:
+        print(pdf["url"], "page", c["pageStart"], c["heading"], c["text"][:80])
+```
+
+Node.js (`npm install apify-client`):
+
+```js
+import { ApifyClient } from 'apify-client';
+
+const client = new ApifyClient({ token: 'YOUR_APIFY_TOKEN' });
+const run = await client.actor('dealerstealer/pdf-to-text-extractor').call({
+  pdfUrls: ['https://arxiv.org/abs/1706.03762'],
+  outputFormat: 'markdown',
+});
+const { items } = await client.dataset(run.defaultDatasetId).listItems();
+console.log(items[0].markdown);
 ```
 
 ## Use with AI agents (MCP)
@@ -149,7 +200,7 @@ Add this Actor as a tool through the Apify MCP server:
 
 `https://mcp.apify.com?tools=dealerstealer/pdf-to-text-extractor`
 
-One-line example call input: `{"pdfUrls": ["https://arxiv.org/abs/1706.03762"], "maxCharsPerPdf": 20000}`
+One-line example call input: `{"pdfUrls": ["https://arxiv.org/abs/1706.03762"], "outputFormat": "markdown", "maxCharsPerPdf": 20000}`
 
 The Actor runs with limited permissions, finishes in seconds for typical PDFs (a 117-page PDF takes about 1.5 s).
 
@@ -170,7 +221,7 @@ Guide: [Apify agentic payments](https://docs.apify.com/agents/payments) and [x40
 
 ## How it works
 
-The PDF is downloaded and read with pdf.js (Mozilla's open-source PDF engine). Nothing is sent to third-party services and no AI is involved, so the text is exactly what is in the file.
+The PDF is downloaded and read with pdf.js (Mozilla's open-source PDF engine). Nothing is sent to third-party services and no AI is involved, so nothing is invented or rewritten.
 
 ## Responsible use
 
@@ -178,15 +229,17 @@ Use it on documents you are allowed to read and process. The Actor does not bypa
 
 ## FAQ
 
-**Does it do OCR on scanned PDFs?** No. Scanned PDFs without a text layer return a free row with `valid: false`. For images use an OCR actor.
+**Does it do OCR on scanned PDFs?** No. Scanned PDFs without a text layer return a free row with `ok: false`. For images use an OCR actor.
 
 **Can I get only some pages?** Yes, set a page range; you still pay one price per PDF.
 
 **Do arXiv or journal page links work?** Yes. Common paper pages (arXiv abstract pages, pages with a citation PDF link) are followed to the PDF.
 
-**Is the text changed by AI?** No. The text is read with pdf.js exactly as it is in the file.
+**Is the text changed by AI?** No. The text is read with pdf.js from the file. Markdown and chunks are built from the same words by fixed rules.
 
-**Password-protected or login-only PDFs?** Not supported; they fail for free.
+**Do the chunks overlap?** Only if you set `chunkOverlap`. A heading always stays with the text below it when both fit in one chunk.
+
+**Password-protected PDFs?** Yes, if you pass the `password`. PDFs behind a login page are not supported and fail for free.
 
 ## More tools from us
 - [URL & HTML to Markdown for LLMs and RAG](https://apify.com/dealerstealer/html-to-markdown) – $0.30 per 1,000 pages

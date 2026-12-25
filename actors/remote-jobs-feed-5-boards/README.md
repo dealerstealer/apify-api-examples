@@ -1,11 +1,13 @@
-# Remote Jobs Scraper: RemoteOK, Remotive, Himalayas — $0.80/1K
+# Remote Jobs Scraper: RemoteOK, Remotive, Jobicy — $0.80/1K
 
 **Run it on Apify:** https://apify.com/dealerstealer/remote-jobs-feed-5-boards  
 **Price:** $0.0008 per remote job returned ($0.80 per 1,000), plus Apify's standard start event ($0.00005 per GB of run memory, once per run).
 
-Keywords → deduplicated remote jobs from Remotive, RemoteOK, Himalayas, Jobicy and Arbeitnow official APIs, with salary, eligible countries, posted date and apply link. Use it for remote job alerts or a job board; only-new mode returns each job once.
+Keywords → deduplicated remote jobs from Remotive, RemoteOK, Jobicy and Arbeitnow official APIs, with salary, eligible countries, posted date and apply link. Use it for remote job alerts or a job board; only-new mode returns each job once.
 
 **Price: $0.80 per 1,000 jobs ($0.0008 per job returned).** Errors and filtered-out items are free.
+
+**How many jobs:** about 220 unique jobs per full run (24 December 2026). The boards publish their latest jobs, so schedule it daily with `onlyNew` to build up a full feed.
 
 ## What you can use it for
 - Daily remote-job alerts by skill (schedule with only-new).
@@ -15,7 +17,7 @@ Keywords → deduplicated remote jobs from Remotive, RemoteOK, Himalayas, Jobicy
 ## Input
 - `keywords` — Keep jobs whose title, tags or category contain any of these, e.g. python, designer. Empty = all remote jobs.
 - `excludeKeywords` — Drop jobs whose title or company contains any of these.
-- `boards` — Which boards to read. Empty = all five.
+- `boards` — Which boards to read. Empty = all four.
 - `worldwideOnly` — Keep only jobs open to candidates anywhere.
 - `eligibleFrom` — Keep worldwide jobs plus jobs whose location restriction mentions any of these, e.g. Germany, Europe, USA.
 - `salaryOnly` — Keep only jobs that publish a salary.
@@ -74,7 +76,7 @@ Pay per event: **$0.0008 per remote job returned** ($0.80 per 1,000). Apify's st
 |---|---|---|
 | `keywords` | array | Keep jobs whose title, tags or category contain any of these, e.g. python, designer. Empty = all remote jobs. |
 | `excludeKeywords` | array | Drop jobs whose title or company contains any of these. |
-| `boards` | array | Which boards to read. Empty = all five. |
+| `boards` | array | Which boards to read. Empty = all four. |
 | `worldwideOnly` | boolean | Keep only jobs open to candidates anywhere. |
 | `eligibleFrom` | array | Keep worldwide jobs plus jobs whose location restriction mentions any of these, e.g. Germany, Europe, USA. |
 | `salaryOnly` | boolean | Keep only jobs that publish a salary. |
@@ -116,7 +118,7 @@ console.log(items);
 ## Use with AI agents / MCP
 This Actor works as a tool in any MCP client (Claude, Cursor, ChatGPT) through the Apify MCP server: `https://mcp.apify.com?tools=dealerstealer/remote-jobs-feed-5-boards`.
 - **When to use:** for remote job alerts or a job board; only-new mode returns each job once.
-- **Input → output:** Keywords → deduplicated remote jobs from Remotive, RemoteOK, Himalayas, Jobicy and Arbeitnow official APIs, with salary, eligible countries, posted date and apply link.
+- **Input → output:** Keywords → deduplicated remote jobs from Remotive, RemoteOK, Jobicy and Arbeitnow official APIs, with salary, eligible countries, posted date and apply link.
 - Keep `maxJobs` small in agent calls; every row is flat JSON that fits well in a context window.
 - Each row links to the original board posting; please keep that link when you republish jobs (the boards ask for attribution).
 

@@ -1,108 +1,140 @@
-# Greenhouse Jobs Scraper + Lever & Ashby: Only New, No Login
+# Greenhouse, Lever & Ashby Jobs Search: by title, no company list needed
 
-**$1.29 per 1,000 jobs · unknown boards, errors and empty boards are free · no logins or third-party keys (an Apify token is needed only for API calls) · press Start: the prefilled example returns the open jobs of Stripe (Greenhouse), Palantir (Lever) and Notion (Ashby) in seconds.**
+**Run it on Apify: https://apify.com/dealerstealer/greenhouse-lever-ashby-jobs**
 
-Call this when you need the open jobs of companies that hire through Greenhouse, Lever or Ashby. Input: career-board URLs or short tokens like `greenhouse:stripe`. Output: one JSON row per open job with title, department, location, remote flag, posted date, salary when the company publishes it, and the apply link, in one schema for all three systems. Cost: **$0.00129 per job** ($1.29 per 1,000) plus Apify's start fee of $0.00005 per run. Turn on only-new mode (default) and schedule it daily to get each job once, the day it appears.
+**$1.29 per 1,000 jobs. Type a job title and a place, get open jobs from 1,000+ company career boards in one format, with the published salary and the apply link.** No login, no API key, no company list to prepare. Errors, empty boards and jobs removed by your filters are free.
 
-## Why use it
+Press Start with the prefilled example and you get 20 open data engineer jobs in the United States.
 
-- **Three applicant tracking systems, one format.** Greenhouse, Lever and Ashby rows have the same fields, so a job board or alert does not need three parsers.
-- **Official public APIs only.** It reads the vendors' own public job-board APIs: no HTML scraping, no browser, no proxy, no login.
-- **Only new jobs.** The first run saves a baseline; every later run returns (and charges for) only jobs that were not open before.
-- **Filters before you pay.** Title words, location words and remote-only are applied before charging.
+- **Input:** job title keywords, locations, optional salary, date and remote filters. Or a list of companies.
+- **Output:** one row per job: title, company, location, country, remote or hybrid, salary as numbers, date posted, apply link. The full description is optional and costs nothing extra.
+- **Price:** $0.00129 per job returned, plus Apify's start fee of $0.00005 per GB of memory per run.
 
-## Pricing
+## Who uses it
 
-| What | Price |
-|---|---|
-| Job returned | **$0.00129** |
-| Run start (Apify's standard start event) | $0.00005 per run |
-| Board not found, unrecognized board, HTTP error | free |
-| Board with 0 open jobs, no job matching your filters, no new job since the last run | free |
-| Jobs already returned in an earlier run (only-new mode) | free |
+- **Job seekers and career coaches:** a daily list of new roles by title, place and pay.
+- **Recruiters:** who is hiring for the same role, where, and what they pay.
+- **Job boards and newsletters:** a clean feed with descriptions and apply links.
+- **Sales teams:** companies that open roles in a department are spending money there.
+- **AI agents:** one call answers "which companies hire remote data engineers above $150k?"
 
-## Honest limits
+## Two ways to search
 
-- Only companies whose careers page runs on Greenhouse, Lever or Ashby. Other systems (Workday, iCIMS...) are not read; see "More tools" for Workable, Recruitee and SmartRecruiters.
-- The job description text is not included, only the fields listed below and the apply link.
-- `salary` is filled only when the company publishes it; on Greenhouse it can be a free-text value.
-- Some companies keep a Lever account with 0 postings; such a board returns one free explanation row.
+**1. By job title, across the directory.** Leave `companies` empty:
+
+```json
+{
+  "keywords": ["data engineer", "analytics engineer"],
+  "locations": ["United States", "Remote Canada"],
+  "minSalary": 150000,
+  "maxItems": 100
+}
+```
+
+**2. Every open job of the companies you name:**
+
+```json
+{
+  "companies": ["Stripe", "https://jobs.lever.co/palantir", "ashby:notion"],
+  "includeDescription": true
+}
+```
+
+A company name that is not in the directory is checked live on all three systems.
+
+**Daily alerts:** add `"onlyNew": true` to either one and schedule it. The first run returns the matching jobs and remembers all of them. Later runs return only jobs that appeared since then, and you pay only for those.
 
 ## Input
 
 | Field | What it does |
 |---|---|
-| `boards` | Required. Career URLs or `ats:token`: `https://boards.greenhouse.io/stripe`, `https://jobs.lever.co/palantir`, `https://jobs.ashbyhq.com/notion`, `lever:palantir`. |
-| `onlyNew` | Default `true`: the first run saves a baseline and returns all matching jobs; each later run returns only jobs not seen before. |
-| `titleContains` | Keep jobs whose title contains any of these words. |
-| `locationContains` | Keep jobs whose location contains any of these words. |
-| `remoteOnly` | Only jobs marked remote. |
-| `maxJobsPerBoard` | Default 1,000 (max 5,000). |
+| `keywords` | Job title words. Any entry may match; all words of one entry must appear, in any order. Put an entry in double quotes for an exact phrase. |
+| `locations` | Country, US state, city, `Remote`, or `Remote Canada`. Countries also match their cities. |
+| `companies` | Names, board links or `lever:palantir`. Empty = search the directory. |
+| `maxItems` | Stop after this many jobs. Default 1,000. |
+| `remoteOnly` | Only remote jobs. |
+| `postedWithinDays` | Only jobs first published in the last N days. |
+| `minSalary`, `salaryCurrency` | Minimum yearly pay. Hourly and monthly pay is converted. |
+| `onlyWithSalary` | Only jobs that publish pay. |
+| `excludeKeywords` | Skip titles with these words. |
+| `includeDescription` | Adds the full description as plain text. |
+| `onlyNew`, `stateKey` | Only jobs that appeared since the last run. Each search has its own memory. |
+| `maxItemsPerCompany` | Hard cap per company. |
+| `atsPlatforms` | `greenhouse`, `lever`, `ashby`. Empty = all. |
+| `searchAllCompanies` | Search the directory in addition to the named companies. |
 
-Example input:
-
-```json
-{
-  "boards": ["https://boards.greenhouse.io/stripe", "lever:palantir", "ashby:notion"],
-  "titleContains": ["engineer"],
-  "onlyNew": true
-}
-```
+The older field names `boards`, `titleContains`, `locationContains` and `maxJobsPerBoard` still work.
 
 ## Output example
 
-One row per job (the values show the shape; real ids and dates come from the board):
-
 ```json
 {
-  "ats": "greenhouse",
-  "company": "stripe",
-  "id": "1234567",
-  "title": "Backend Engineer, Payments",
-  "location": "Seattle, WA",
-  "department": "Engineering",
+  "ats": "ashby",
+  "company": "Notion",
+  "boardToken": "notion",
+  "id": "73a71747-28d3-4dda-a718-77336056e687",
+  "title": "Data Engineer, Product",
+  "location": "San Francisco, California",
+  "countries": [
+    "US"
+  ],
   "remote": false,
-  "url": "https://stripe.com/jobs/search?gh_jid=1234567",
-  "postedAt": "2026-12-01T17:20:11-05:00",
-  "salary": null,
-  "isNew": null
+  "workplaceType": null,
+  "department": "Engineering",
+  "employmentType": "Full-Time",
+  "salary": {
+    "min": 179000,
+    "max": 200000,
+    "currency": "USD",
+    "period": "year",
+    "annualMin": 179000,
+    "annualMax": 200000,
+    "text": "$179,000 - $200,000"
+  },
+  "postedAt": "2026-10-28T18:42:47.956Z",
+  "url": "https://jobs.ashbyhq.com/notion/73a71747-28d3-4dda-a718-77336056e687",
+  "applyUrl": "https://jobs.ashbyhq.com/notion/73a71747-28d3-4dda-a718-77336056e687/application"
 }
 ```
 
-`isNew` is `null` on the first run for a board (when the baseline is saved) and `true` on later runs. Lever and Ashby rows can carry `salary: { "min", "max", "currency", "interval" }`.
+This is a real row from a run on 24 December 2026.
 
-A board that gives nothing returns one free row like this:
+Salary is always in the same shape: `min`, `max`, `currency`, `period` (year, month, week, day, hour) and the yearly values `annualMin` and `annualMax`. It is `null` when the company does not publish pay.
+
+If something gives no result you get one free row with the reason, for example:
 
 ```json
-{ "valid": false, "board": "lever:spotify", "ats": "lever", "company": "spotify", "openJobs": 0, "error": "Board has 0 open jobs right now. Not charged." }
+{ "valid": false, "company": "Acme", "error": "No Greenhouse, Lever or Ashby board found for \"Acme\". The company may use another hiring system. If you know its board, paste the link. Not charged." }
 ```
 
 ## How much does it cost to scrape Greenhouse, Lever and Ashby jobs?
 
-You pay $0.00129 for each job returned, plus Apify's start fee of $0.00005 per run. Errors, empty boards and jobs already seen are free.
-
-| Example run | Jobs returned | Cost |
+| Example | Jobs returned | Cost |
 |---|---|---|
-| Quick test (`maxJobsPerBoard: 5`, 2 boards) | 10 | about $0.013 |
-| First run on 20 target companies | 1,000 | $1.29 |
-| Daily only-new alerts for 20 companies, ~15 new jobs a day | ~450 a month | about $0.58 a month + start fees |
+| Prefilled example | 20 | about $0.03 |
+| One search with 100 results | 100 | about $0.13 |
+| All open jobs of 20 companies | 1,000 | $1.29 |
+| Daily alert, about 15 new jobs a day | 450 a month | about $0.58 a month |
 
-Add `maxTotalChargeUsd` to any API call to cap what one run can cost.
+Add `maxTotalChargeUsd` to an API call to cap what one run can cost. The run stops at the limit and keeps what it has.
 
-## How only-new mode works
+## Honest limits
 
-The list of open job IDs per board is kept in the named key-value store `ats-jobs-seen` in your Apify account. Schedule the Actor daily and each run returns only jobs posted since the previous run. Set `onlyNew` to `false` to get the full list every time.
+- The directory has 1,000+ company boards that were live on 24 December 2026. It leans to tech companies and startups. It is not every company on these systems; add any other company by name or link.
+- A search over the whole directory took under a minute in our tests. It ends early once it has enough jobs.
+- Only Greenhouse, Lever and Ashby. For Workday, iCIMS, SmartRecruiters and others see our [13-system jobs scraper](https://apify.com/dealerstealer/ats-jobs-scraper-company-careers).
+- Keywords are matched against the job title, not the description.
+- Greenhouse and some Lever and Ashby jobs show pay only as text in the description. We read the first pay range there; when a job lists several ranges by city, check `salary.text` and the job page.
+- A company name checked live can match a different company with the same short name. Paste the board link to be exact.
 
 ## Run it from code
 
-Replace `YOUR_APIFY_TOKEN` with your token from Apify Console → Settings → API & Integrations.
-
-curl (returns the result rows directly):
+curl (returns the rows directly):
 ```bash
 curl -X POST "https://api.apify.com/v2/acts/dealerstealer~greenhouse-lever-ashby-jobs/run-sync-get-dataset-items" \
   -H "Authorization: Bearer YOUR_APIFY_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"boards":["greenhouse:stripe","lever:palantir"],"onlyNew":false,"maxJobsPerBoard":50}'
+  -d '{"keywords":["data engineer"],"locations":["United States"],"maxItems":20}'
 ```
 
 Python (`pip install apify-client`):
@@ -110,9 +142,23 @@ Python (`pip install apify-client`):
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
-run = client.actor("dealerstealer/greenhouse-lever-ashby-jobs").call(run_input={"boards": ["greenhouse:stripe", "lever:palantir"], "onlyNew": False, "maxJobsPerBoard": 50})
-for item in client.dataset(run["defaultDatasetId"]).iterate_items():
-    print(item.get("company"), item.get("title"), item.get("url"))
+run = client.actor("dealerstealer/greenhouse-lever-ashby-jobs").call(
+    run_input={"keywords": ["data engineer"], "locations": ["United States"], "maxItems": 20}
+)
+for job in client.dataset(run["defaultDatasetId"]).iterate_items():
+    print(job.get("company"), job.get("title"), job.get("salary"), job.get("applyUrl"))
+```
+
+Node.js (`npm install apify-client`):
+```js
+import { ApifyClient } from 'apify-client';
+
+const client = new ApifyClient({ token: 'YOUR_APIFY_TOKEN' });
+const run = await client.actor('dealerstealer/greenhouse-lever-ashby-jobs').call({
+  keywords: ['data engineer'], locations: ['United States'], maxItems: 20,
+});
+const { items } = await client.dataset(run.defaultDatasetId).listItems();
+for (const job of items) console.log(job.company, job.title, job.salary, job.applyUrl);
 ```
 
 ## Use with AI agents (MCP)
@@ -123,67 +169,29 @@ Add this Actor as a tool to Claude, Cursor or any MCP client:
 https://mcp.apify.com?tools=dealerstealer/greenhouse-lever-ashby-jobs
 ```
 
-Then ask, for example: *"Which remote engineering roles is Stripe hiring for?"* The agent calls the Actor with:
+Then ask, for example: *"Find remote product designer jobs in Canada posted this week."* The agent calls the Actor with:
 
 ```json
-{ "boards": ["greenhouse:stripe"], "titleContains": ["engineer"], "remoteOnly": true, "onlyNew": false }
+{ "keywords": ["product designer"], "locations": ["Remote Canada"], "postedWithinDays": 7, "maxItems": 20 }
 ```
 
-Tips for agents: use `onlyNew: false` for one-off questions; a row with `valid: false` explains why a board gave nothing.
-
-## Pay per request from AI agents
-
-AI agents can run this Actor and pay per request **without an Apify account**. The agent buys a prepaid Apify token from [Apify AGI](https://agi.apify.com) using **x402** (USDC on Base or Solana), MPP, Skyfire or a US card (minimum $1, hard spend cap, valid 14 days), then calls this Actor like any HTTP API. This Actor runs with limited permissions, so prepaid tokens work.
-
-The agent pays only the per-event price shown in Pricing ($0.00129 per job returned) plus a $0.00005 start fee. Add `maxTotalChargeUsd` to cap one run.
-
-```bash
-curl -X POST "https://api.apify.com/v2/acts/dealerstealer~greenhouse-lever-ashby-jobs/run-sync-get-dataset-items?maxTotalChargeUsd=0.10" \
-  -H "Authorization: Bearer $APIFY_PREPAID_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"boards":["greenhouse:stripe"],"onlyNew":false,"maxJobsPerBoard":20}'
-```
-
-Guide: [Apify agentic payments](https://docs.apify.com/agents/payments) and [x402 on Apify](https://docs.apify.com/integrations/x402).
+A row with `valid: false` explains why nothing was found.
 
 ## FAQ
 
-**How do I know which system a company uses?** Open its careers page: links to `boards.greenhouse.io` / `job-boards.greenhouse.io`, `jobs.lever.co` or `jobs.ashbyhq.com` tell you. Paste that URL as is.
+**Where does the data come from?** From the public job-board APIs that Greenhouse, Lever and Ashby run for their customers' career pages. It is read live on every run, not from a stored copy.
 
-**Why did a board return no jobs?** You get a free `valid: false` row with the reason: board not found, 0 open jobs, nothing matching your filters, or nothing new since the last run.
+**Do I need an account on these systems?** No. The Actor reads only job ads that companies publish for everyone. You are responsible for how you use the data.
 
-**Are jobs I already received charged again?** Not in only-new mode (default). With `onlyNew: false` every run returns and charges the full list.
+**Why are there fewer jobs than on LinkedIn?** Only jobs on these three systems are included, and each one links to the company's own page.
 
-**Does it include the full job description?** No, it returns the structured fields and the apply link.
+**Am I charged again for jobs I already have?** Not in only-new mode. Without it, each run returns and charges the full result.
 
-**Can I cap the cost?** Yes: `maxJobsPerBoard` and "Max cost per run" (`maxTotalChargeUsd` in the API). The Actor stops cleanly at the limit.
+**What if the limit cuts off new jobs?** In only-new mode, new jobs that did not fit come in the next run. The first run is different: it only sets the starting point, so older jobs above `maxItems` are not sent later. Set `maxItems` high on the first run if you want them all.
 
 ## More tools from us
-- [Workable, Recruitee & SmartRecruiters jobs](https://apify.com/dealerstealer/smb-ats-jobs-workable-recruitee-smartrecruiters) – $1 per 1,000 jobs
-- [Remote Jobs Feed from 5 job boards](https://apify.com/dealerstealer/remote-jobs-feed-5-boards) – $0.80 per 1,000 jobs
-- [Website Tech Stack Detector](https://apify.com/dealerstealer/website-tech-stack-detector) – $1 per 1,000 sites
-- [Domain pack: RDAP/WHOIS, DNS and SSL in one row](https://apify.com/dealerstealer/domain-pack-rdap-dns-ssl) – $3 per 1,000 domains
 
-
-## Repository layout
-
-```
-.actor/actor.json          Actor metadata (title, SEO, storages)
-.actor/input_schema.json   Input form and validation
-.actor/dataset_schema.json Output fields
-.actor/output_schema.json  Output links
-.actor/pay_per_event.json  Pay-per-event pricing
-src/main.js                Actor entry point
-src/core.js                Fetching and parsing logic
-Dockerfile, package.json   Build
-```
-
-## Run locally
-
-```bash
-npm install -g apify-cli
-npm install
-apify run --input='{"boards":["https://boards.greenhouse.io/stripe","lever:palantir","ashby:notion"]}'
-```
-
-Published on Apify Store: https://apify.com/dealerstealer/greenhouse-lever-ashby-jobs
+- [Workable, Recruitee & SmartRecruiters jobs](https://apify.com/dealerstealer/smb-ats-jobs-workable-recruitee-smartrecruiters): $1 per 1,000 jobs
+- [Jobs from 13 hiring systems by company](https://apify.com/dealerstealer/ats-jobs-scraper-company-careers): $1 per 1,000 jobs
+- [Remote Jobs Feed](https://apify.com/dealerstealer/remote-jobs-feed-5-boards): $0.80 per 1,000 jobs
+- [Website Tech Stack Detector](https://apify.com/dealerstealer/website-tech-stack-detector): $1 per 1,000 sites
