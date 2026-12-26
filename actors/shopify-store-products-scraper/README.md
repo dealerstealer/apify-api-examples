@@ -134,5 +134,3 @@ Flat input and predictable rows, so an agent can call it as a tool: "what is on 
 - [Google Play App Tracker](https://apify.com/datatools_lab/crypto-prices-market-cap-api) – installs, rating and update changes
 - [Google News Scraper & Monitor](https://apify.com/datatools_lab/google-news-monitor) – only new articles by keyword
 - [App Store Reviews Scraper](https://apify.com/datatools_lab/app-store-reviews-scraper) – iOS reviews by country
-- [Substack New Posts Monitor](https://apify.com/datatools_lab/hacker-news-monitor)
-- [Telegram Channel Scraper](https://apify.com/datatools_lab/bluesky-posts-monitor)

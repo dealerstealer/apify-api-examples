@@ -1,123 +1,140 @@
-# Google News Scraper & Monitor: Keyword Alerts, Only New Articles
-
-Google News scraper: keywords → news articles with headline, source, link and publish time, in any language or country. Run it on a schedule and get only articles you have not seen before. Uses the public Google News RSS, no browser. $1.50 per 1,000 articles.
+# News Search API & Monitor: 100 keywords in one run, only new articles
 
 **Run it on Apify:** https://apify.com/datatools_lab/google-news-monitor
 
-[![google-news-monitor actor](https://apify.com/actor-badge?actor=datatools_lab/google-news-monitor)](https://apify.com/datatools_lab/google-news-monitor)
+**Give it keywords and get the matching news articles: headline, outlet, short summary, image, publish time and the direct link to the article.** Schedule it with `onlyNew` and it becomes a news alert feed.
 
-**$1.50 per 1,000 articles · no start fee beyond Apify's $0.00005 · no login, no API key, no browser · press Start and the prefilled keyword returns the latest articles in a few seconds.**
+- **Price: $1.50 per 1,000 articles** ($0.0015 per row) plus Apify's $0.00005 start fee per run.
+- **Up to 100 keywords in one run.** The actor reads the whole news index once and checks every keyword against it. In a test on December 24, 2026 it read 444,006 articles (one day) in 48 seconds.
+- **Pay once per article.** With `oneRowPerArticle` an article that matches several of your keywords is one row, and `matchedQueries` lists all of them.
+- **Direct links.** Every `link` opens the outlet's own page. There is no redirect to decode and no extra fee for the real URL.
+- **Open data.** It uses the article list of the [GDELT Project](https://www.gdeltproject.org/), which allows commercial use. No login, API key, proxy or browser.
 
-**What it does:** give it keywords, get Google News articles that match them: headline, news outlet, outlet website, article link and publish time, for any language and country. Run it on a schedule with `onlyNew: true` and it returns **only articles you have not received before**, so it works as a news alert feed.
-
-**What it costs:** **$1.50 per 1,000 articles** ($0.0015 per article) plus Apify's start fee of $0.00005 per run. Articles already returned in earlier runs (only-new mode) are skipped and not billed. If a run finds nothing at all, you get one row with `valid: false` and the reason (billed as one row).
-
-**Source:** the public Google News RSS search feed. No login, no API key, no browser, no proxy.
+**Good to know before you run it:** new articles usually appear within about an hour, and one run can look back up to 3 days. You get headlines and summaries, not the full text. This actor does not read Google News.
 
 ## Who uses it
-- PR and brand teams: alerts when a company, product or person is in the news
-- Investors and analysts: news on tickers, competitors and sectors, every hour
-- Newsletter and content teams: a daily digest of new articles on a topic
-- AI agents: fresh, deduplicated news as JSON for summaries and research
+
+- PR and brand teams that need an alert when a company or product is in the news.
+- Analysts following companies, competitors or a sector.
+- Newsletter and content teams that prepare a daily digest.
+- AI agents that need fresh, deduplicated news as JSON.
 
 ## Input
-| Field | Type | Default | Notes |
+
+| Field | Type | Default | What it does |
 |---|---|---|---|
-| `queries` | array of strings | required | Google News searches, up to 100. Quotes and `OR` work: `"Tesla" recall`, `openai OR anthropic` |
-| `when` | `1h`, `1d`, `7d`, `30d` | `1d` | Only articles from this time window |
-| `onlyNew` | boolean | `false` | Skip articles returned in earlier runs (per keyword, language and country) |
-| `language` | string | `en-US` | Google News language, e.g. `en-US`, `en-GB`, `de`, `fr`, `es-419`, `pt-BR` |
-| `country` | string | `US` | Google News edition, e.g. `US`, `GB`, `DE`, `IN`, `MX` |
+| `queries` | list of strings | required | Up to 100 searches. All words must appear. Quotes = exact phrase, `OR` = alternatives, `-word` = exclude. |
+| `when` | `1h`, `6h`, `1d`, `3d` | `1d` | How far back to look. |
+| `onlyNew` | boolean | `false` | Return only articles not delivered in earlier runs of the same search. |
+| `oneRowPerArticle` | boolean | `false` | An article found by several keywords is returned and billed once. |
+| `titleOnly` | boolean | `false` | Keep an article only if the keywords are in the headline. |
+| `language` | string | `en` | Two-letter code such as `en`, `de`, `es`. Empty = all languages. |
+| `sources` | list of strings | empty | Keep only these outlets, for example `reuters.com`. |
+| `excludeSources` | list of strings | empty | Leave these outlets out. |
+| `skipSyndicated` | boolean | `true` | Return a story once when several outlets run the same headline. |
+| `skipOldArticles` | boolean | `true` | Leave out pages published more than 3 days before the index found them. |
+| `maxArticlesPerQuery` | integer | `100` | Newest first, up to 5,000 per keyword. Also caps the cost. |
 
 ## Example input
+
 ```json
 {
-  "queries": ["\"Tesla\" recall", "electric vehicle tariffs"],
+  "queries": ["openai OR anthropic", "\"interest rate\"", "tesla -stock"],
   "when": "1d",
-  "onlyNew": true,
-  "language": "en-US",
-  "country": "US"
+  "titleOnly": true,
+  "onlyNew": true
 }
 ```
 
 ## Example output
-One row per article:
+
 ```json
 {
   "valid": true,
-  "query": "\"Tesla\" recall",
-  "title": "Tesla recalls Cybertrucks over loose trim panel",
-  "source": "Reuters",
-  "sourceUrl": "https://www.reuters.com",
-  "link": "https://news.google.com/rss/articles/CBMi...",
-  "publishedAt": "2026-12-15T14:03:00.000Z",
-  "guid": "CBMi..."
+  "query": "openai OR anthropic",
+  "matchedQueries": ["openai OR anthropic"],
+  "title": "OpenAI CEO Sam Altman wants US government to create federal agency to regulate AI systems - SiliconANGLE",
+  "source": "SiliconANGLE",
+  "domain": "siliconangle.com",
+  "language": "en",
+  "link": "https://siliconangle.com/2026/12/23/sam-altman-wants-the-us-government-to-create-a-federal-agency-to-regulate-ai-systems/",
+  "summary": "OpenAI CEO Sam Altman wants US government to create federal agency to regulate AI systems - SiliconANGLE",
+  "image": "https://images.siliconangle.com/blogs.dir/1/files/2026/12/openaisam-scaled.png",
+  "publishedAt": "2026-12-23T23:24:15.000Z",
+  "indexedAt": "2026-12-24T04:16:00.000Z",
+  "guid": "https://siliconangle.com/2026/12/23/sam-altman-wants-the-us-government-to-create-a-federal-agency-to-regulate-ai-systems/"
 }
 ```
-`link` is the Google News link; it redirects to the article on the outlet's site. Google News RSS gives about 100 articles per query; for more, split a broad query into narrower ones.
 
-## How to run it on a schedule (news alerts)
-1. Save your input as a task.
-2. Add an Apify schedule, e.g. every hour with `when: "1h"` or every morning with `when: "1d"`.
-3. Set `onlyNew: true`. Each run returns only new articles, and you pay only for those.
-4. Connect the run to Slack, email, Google Sheets or a webhook with Apify integrations.
+If nothing matches, you get one row with `valid: false` and the reason. That row is billed as one row. With `onlyNew`, a check that finds nothing new returns no rows and costs only the start fee.
 
-## How much does it cost to scrape Google News?
+## News alerts on a schedule
 
-You pay $0.0015 per article returned, plus Apify's start fee of $0.00005 per run (256 MB memory). With `onlyNew: true`, articles you already received are skipped and not billed.
+1. Save your input as a task and set `onlyNew` to `true`.
+2. Add an Apify schedule, for example every hour with `when: "1d"`. After the first run the actor reads only what the index added since the last check, and you get each article once.
+3. Send the results to Slack, email, Google Sheets or a webhook with Apify integrations.
 
-| Example run | Articles | Cost |
+If a run stops at your maximum cost, the articles that did not fit are not marked as delivered. The next run returns them while they are still inside the time window.
+
+## What a run costs
+
+| Run | Articles | Cost |
 |---|---|---|
-| Quick test (prefilled keyword, last 24 h) | ~30 | about $0.05 |
-| One keyword checked hourly for a month (only new) | ~600 | about $0.90 |
-| 100 keywords, one week back | ~10,000 | about $15 |
+| One keyword, one day | 30 | about $0.05 |
+| One keyword checked daily for a month, only new | 600 | about $0.90 |
+| 20 keywords, up to 100 articles each | 2,000 | about $3.00 |
 
 ## API: curl
+
 ```bash
 curl -X POST "https://api.apify.com/v2/acts/datatools_lab~google-news-monitor/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"queries":["\"Tesla\" recall"],"when":"1d","onlyNew":false}'
+  -d '{"queries":["openai OR anthropic"],"when":"1d"}'
 ```
 
 ## API: Python
+
 ```python
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
 run = client.actor("datatools_lab/google-news-monitor").call(
-    run_input={"queries": ["\"Tesla\" recall"], "when": "1d", "onlyNew": False}
+    run_input={"queries": ["openai OR anthropic"], "when": "1d", "titleOnly": True}
 )
 for item in client.dataset(run["defaultDatasetId"]).iterate_items():
-    print(item["publishedAt"], item["source"], item["title"])
+    print(item.get("publishedAt"), item.get("source"), item.get("title"), item.get("link"))
+```
+
+## API: Node.js
+
+```js
+import { ApifyClient } from 'apify-client';
+
+const client = new ApifyClient({ token: 'YOUR_APIFY_TOKEN' });
+const run = await client.actor('datatools_lab/google-news-monitor').call({
+  queries: ['openai OR anthropic', 'nvidia'], when: '1d', onlyNew: true, oneRowPerArticle: true,
+});
+const { items } = await client.dataset(run.defaultDatasetId).listItems();
+for (const a of items) console.log(a.publishedAt, a.source, a.title, a.link, a.matchedQueries);
 ```
 
 ## Use with AI agents / MCP
-Add this actor to Claude, Cursor or any MCP client through the Apify MCP server:
+
+Add this address to Claude, Cursor or another MCP client:
 `https://mcp.apify.com/?actors=datatools_lab/google-news-monitor`
-The agent passes keywords and gets clean JSON back. Rows have stable fields (`title`, `source`, `publishedAt`, `link`), so the agent can summarize, filter by outlet or sort by time without extra parsing. Typical prompt: "Get today's news about our competitors and summarize what changed."
 
-## Pricing
-- $1.50 per 1,000 articles ($0.0015 each)
-- Apify start fee: $0.00005 per run
-- Already-seen articles in only-new mode: free
-- A run with no results: one `valid: false` row explaining why
+Example prompt: "Find today's headlines about our three competitors and summarize what changed, with links."
 
-## Limits and notes
-- Google News shows up to about 100 articles per search; this actor does not page beyond what the feed returns.
-- Article text is not included, only headline, outlet, link and time. Open the link for the full article.
-- Errors per keyword are saved to the key-value store record `ERRORS`.
+## Questions
 
-## FAQ
-**Do I need a Google account or API key?** No.
-**Which languages work?** Any language Google News supports; set `language` and `country` together, e.g. `de` + `DE`.
-**How do I get only new articles each day?** Set `onlyNew: true` and run the same task on a schedule.
-**Is the first run empty if I turn on onlyNew?** No. The first run returns everything in the time window; later runs return only articles that are new since the previous run.
-**Can I get the full article text?** No, this actor returns headline, outlet, link and time. Pipe the links into a Markdown/text extractor if you need the body.
-**How many articles per keyword?** Up to about 100 per search (a Google News limit); split a broad keyword into narrower ones for more.
+**Can I get the full article text?** Not here. Pass `link` to an article or Markdown extractor.
 
-## More tools from us
-- [App Store Reviews Scraper](https://apify.com/datatools_lab/app-store-reviews-scraper) – $0.09 per 1,000 reviews
-- [Google, YouTube & Amazon Autocomplete keywords](https://apify.com/datatools_lab/keyword-suggest-expander) – $0.30 per 1,000
-- [Shopify Products Scraper](https://apify.com/datatools_lab/shopify-store-products-scraper) – $0.40 per 1,000 products
-- [Substack New Posts Monitor](https://apify.com/datatools_lab/hacker-news-monitor)
-- [Telegram Channel Scraper](https://apify.com/datatools_lab/bluesky-posts-monitor)
+**Why is an article from another language in my results?** The index detects the language from the page and is sometimes wrong. Use `sources` or `excludeSources` to tighten the list.
+
+**What is `publishedAt` when the outlet states no time?** It is the time the index found the page, so it equals or nearly equals `indexedAt`.
+
+**What happened to the old version?** Until version 0.3 this actor read a Google feed. The input fields `queries`, `when`, `onlyNew` and `language` still work; `7d`, `30d` and `country` do not.
+
+## Data source
+
+News data: [The GDELT Project](https://www.gdeltproject.org/). Article rights stay with the publishers.

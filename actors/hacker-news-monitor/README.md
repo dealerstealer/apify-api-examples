@@ -1,107 +1,167 @@
-# Substack Scraper: New Posts Monitor (only new posts, full text of free posts)
+# Chrome Web Store Tracker: Users, Rating & Version Changes
 
-Run it on Apify: **https://apify.com/datatools_lab/hacker-news-monitor** · $0.30 per 1,000 posts · no login, no proxy
+Track any list of Chrome extensions straight from the public Chrome Web Store page: **users, rating, ratings count, version, last update date, size, publisher and category** as clean JSON, plus **what changed since your previous run**. Paste extension IDs or store URLs, schedule it daily, and get only the extensions that changed.
 
-Substack scraper built for monitoring. Give it a list of newsletters (Substack names, `name.substack.com` or custom domains) and each run returns **only the posts you have not seen yet** as clean JSON: title, subtitle, author, date, link, free/paid flag, word count, reading time and the full text of free posts as plain text. It reads each newsletter's public RSS feed - no login, no API key, no proxy - and respects the site's robots.txt.
+**Price: $0.30 per 1,000 extensions.** Errors, not-found IDs and unchanged extensions in only-changed mode are free.
 
-**Price: $0.30 per 1,000 posts ($0.0003 per post).** Posts already returned in an earlier run, newsletters that are not found and errors are free.
-
-## What you can use it for
-- Daily or hourly digest of new posts from the newsletters you follow (Slack, email, Notion, Airtable)
-- Competitor and industry tracking: who published what, how long, free or paid
-- Fresh long-form text for AI summaries, RAG and research agents
-- Content calendars and posting-cadence analysis across many newsletters
-
-## Why this one
-- **Only-new mode is the default.** Schedule it and pay only for posts published since the previous run - not for the same archive again and again.
-- **One flat price**, text included. No extra charge for the post text.
-- **Ready-to-use fields:** `isPaid`, `wordCount`, `readingMinutes`, `textIsFull` are computed for you.
-
-## Input
-| Field | Notes |
-|---|---|
-| `publications` | Newsletters to watch (required): `astralcodexten`, `name.substack.com`, `https://www.lennysnewsletter.com` |
-| `onlyNew` | Default `true`: the first run returns the latest posts and remembers them; later runs return only posts not returned before |
-| `maxPostsPerPublication` | Default 20 (the public feed holds about the 20 latest posts) |
-| `sinceDays` | Only posts from the last N days; `0` = no limit |
-| `includeContent` | Default `true`: add the post body as plain text |
-| `freeOnly` | Skip posts marked as paid |
-| `failIfEmpty` | Mark the run as failed when no post was returned (for tests and alerts) |
-
-Example input:
-```json
-{ "publications": ["https://www.lennysnewsletter.com", "https://newsletter.pragmaticengineer.com"], "onlyNew": true, "sinceDays": 7 }
-```
-
-## Output
-One row per post (values below show the shape):
-```json
-{
-  "publication": "www.lennysnewsletter.com",
-  "publicationTitle": "Lenny's Newsletter",
-  "id": "https://www.lennysnewsletter.com/p/example-post",
-  "slug": "example-post",
-  "title": "Example post title",
-  "subtitle": "One-line summary of the post",
-  "url": "https://www.lennysnewsletter.com/p/example-post",
-  "author": "Author Name",
-  "publishedAt": "2026-12-14T13:03:11.000Z",
-  "type": "newsletter",
-  "isPaid": false,
-  "wordCount": 2150,
-  "readingMinutes": 9,
-  "reactions": null,
-  "comments": null,
-  "coverImage": "https://substackcdn.com/image/example.jpg",
-  "audioUrl": null,
-  "text": "Full plain text of the post...",
-  "textIsFull": true,
-  "source": "rss",
-  "isNew": true
-}
-```
-- `isPaid` is `true` when the post is for paid subscribers; then `text` holds only the public preview and `textIsFull` is `false`. This actor never reads content behind the paywall.
-- `reactions`, `comments` and an exact `wordCount` are filled only when the newsletter's public archive endpoint answers (`source` is then `rss+archive`); otherwise they are `null` and `wordCount` is counted from the text.
-- `isNew` is `null` on the first run for a newsletter (the baseline), `true` on later runs.
-- Rows with `valid: false` explain a free error, for example a site that is not a Substack newsletter.
-
-## How only-new mode works
-The links of returned posts are kept per newsletter in the named key-value store `substack-monitor-seen-v2` in your Apify account. Schedule the actor (hourly or daily) and every run returns - and charges for - only posts that appeared since the previous run. The feed holds about the 20 latest posts, so for very active newsletters run it at least daily. Set `onlyNew` to `false` to get the latest posts every time.
-
-## Run from code
-```bash
-curl -X POST "https://api.apify.com/v2/acts/datatools_lab~hacker-news-monitor/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"publications":["https://www.lennysnewsletter.com"],"onlyNew":false,"maxPostsPerPublication":5}'
-```
-```python
-from apify_client import ApifyClient
-client = ApifyClient("YOUR_APIFY_TOKEN")
-run = client.actor("datatools_lab/hacker-news-monitor").call(run_input={"publications": ["https://www.lennysnewsletter.com"], "onlyNew": False, "maxPostsPerPublication": 5})
-for item in client.dataset(run["defaultDatasetId"]).iterate_items():
-    print(item["publishedAt"], item["title"], item["url"])
-```
-
-```javascript
-import { ApifyClient } from 'apify-client';
-const client = new ApifyClient({ token: 'YOUR_APIFY_TOKEN' });
-const run = await client.actor('datatools_lab/hacker-news-monitor').call({ publications: ['https://www.lennysnewsletter.com'], onlyNew: false, maxPostsPerPublication: 5 });
-const { items } = await client.dataset(run.defaultDatasetId).listItems();
-items.forEach((p) => console.log(p.publishedAt, p.title, p.url));
-```
+**Run it on Apify:** https://apify.com/datatools_lab/hacker-news-monitor (the address keeps an older name; the actor is the Chrome Web Store Tracker)
 
 ## Who uses it
-Newsletter readers who want one daily digest, marketers and analysts tracking competitors' newsletters, and builders feeding fresh long-form text to AI summarizers and RAG pipelines.
+
+- Extension developers watching competitors' user growth, ratings and release cadence
+- Product and market researchers comparing extensions in a category
+- Security and IT teams alerted when an extension installed in the company ships a new version
+- Newsletter writers and investors tracking fast-growing extensions
+
+## What you get
+
+| Field | Meaning |
+|---|---|
+| extensionId | 32-letter Chrome Web Store ID |
+| name | Extension name |
+| url | Store page link |
+| type | Extension or Theme |
+| category | Store category, e.g. Privacy & Security |
+| summary | Short description from the store |
+| rating | Average rating (0-5) |
+| ratingsCount / ratingsCountText | Number of ratings (number and store text, e.g. 4K) |
+| users / usersText | Users (number and store text, e.g. 23M) |
+| version | Current version |
+| updated | Last update date (YYYY-MM-DD) |
+| offeredBy | Publisher shown in "Offered by" (null when the page has none) |
+| size | Package size, e.g. 8.98MiB |
+| languagesCount | Number of supported languages |
+| featured | Has the Featured badge |
+| icon | Extension icon URL |
+| isNew | First time this tracker sees the extension |
+| changedFields | Fields that changed since the last run |
+| changes | `{field: {from, to}}` for each change |
+| usersDelta | Users gained or lost since the previous check (null on the first one) |
+| daysSinceUpdate | Days since the extension was last updated: spot abandoned extensions |
+| previousCheckedAt / checkedAt | Time of the previous and current check |
+
+Tracked for changes: version, users, rating, ratingsCount, updated, name, category.
+
+## Input
+
+| Field | Type | Description |
+|---|---|---|
+| extensions | array of strings (required) | Extension IDs or detail URLs like `https://chromewebstore.google.com/detail/ublock-origin-lite/ddkjiahejlhfcafbddmgiahcphecmpfh`. Up to 1,000 per run. |
+| onlyChanged | boolean (default false) | Return and pay only for extensions that are new to the tracker or changed since the previous run. |
+
+## Example input
+
+```json
+{
+  "extensions": ["ddkjiahejlhfcafbddmgiahcphecmpfh", "nngceckbapebfimnlniiiahkandclblb"],
+  "onlyChanged": false
+}
+```
+
+## Example output
+
+```json
+{
+  "valid": true,
+  "extensionId": "ddkjiahejlhfcafbddmgiahcphecmpfh",
+  "name": "uBlock Origin Lite",
+  "url": "https://chromewebstore.google.com/detail/ddkjiahejlhfcafbddmgiahcphecmpfh",
+  "type": "Extension",
+  "category": "Privacy & Security",
+  "summary": "An efficient content blocker. Blocks ads, trackers, miners, and more immediately upon installation.",
+  "rating": 4.5,
+  "ratingsCount": 4000,
+  "ratingsCountText": "4K",
+  "users": 23000000,
+  "usersText": "23M",
+  "version": "2026.1218.1630",
+  "updated": "2026-12-18",
+  "offeredBy": "Raymond Hill (gorhill)",
+  "size": "8.98MiB",
+  "languagesCount": 60,
+  "featured": false,
+  "isNew": false,
+  "changedFields": ["version"],
+  "changes": { "version": { "from": "2026.1216.1200", "to": "2026.1218.1630" } },
+  "usersDelta": 0,
+  "daysSinceUpdate": 1,
+  "previousCheckedAt": "2026-12-18T12:00:00.000Z",
+  "checkedAt": "2026-12-19T12:00:00.000Z"
+}
+```
+
+Store values are from the uBlock Origin Lite page on 19 Dec 2026; the `changes` part is illustrative.
+
+Bad IDs, removed extensions and HTTP errors come back as free rows: `{"valid": false, "extensionId": "...", "error": "..."}`.
+
+## Track changes on a schedule
+
+1. Run once with your list (every extension is `isNew: true`).
+2. Turn on `onlyChanged` and create an Apify Schedule (for example daily at 08:00).
+3. Each run returns only extensions whose version, users, rating, ratings count, update date, name or category changed. Unchanged extensions cost nothing.
+
+Connect the dataset to Slack, email, Google Sheets or a webhook through Apify integrations to get alerts.
+
+## Run it from the API
+
+```bash
+curl -X POST "https://api.apify.com/v2/acts/datatools_lab~hacker-news-monitor/run-sync-get-dataset-items" \
+  -H "Authorization: Bearer $APIFY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"extensions":["ddkjiahejlhfcafbddmgiahcphecmpfh","nngceckbapebfimnlniiiahkandclblb"]}'
+```
+
+```python
+from apify_client import ApifyClient
+
+client = ApifyClient("YOUR_APIFY_TOKEN")
+run = client.actor("datatools_lab/hacker-news-monitor").call(
+    run_input={"extensions": ["ddkjiahejlhfcafbddmgiahcphecmpfh"], "onlyChanged": False}
+)
+for item in client.dataset(run["defaultDatasetId"]).iterate_items():
+    print(item["name"], item.get("users"), item.get("version"), item.get("changedFields"))
+```
+
+### Node.js
+
+```js
+import { ApifyClient } from 'apify-client';
+
+const client = new ApifyClient({ token: process.env.APIFY_TOKEN });
+const run = await client.actor('datatools_lab/hacker-news-monitor').call({
+  extensions: ['ddkjiahejlhfcafbddmgiahcphecmpfh', 'nngceckbapebfimnlniiiahkandclblb'],
+  onlyChanged: true,
+});
+const { items } = await client.dataset(run.defaultDatasetId).listItems();
+for (const x of items.filter((i) => i.valid)) console.log(x.name, x.users, x.usersDelta, x.changedFields);
+```
 
 ## Use with AI agents / MCP
-Add this actor as a tool through the Apify MCP server (`https://mcp.apify.com`, actor `datatools_lab/hacker-news-monitor`). Tool hint for the agent: "Call this to get the latest or only-new posts of Substack newsletters. Input: `publications` (newsletter names or URLs), `onlyNew`, `sinceDays`. Returns one JSON item per post with title, author, date, link, isPaid, wordCount and plain text of free posts."
+
+Add this actor to the Apify MCP server (`https://mcp.apify.com`) as `datatools_lab/hacker-news-monitor`, and an agent in Claude, Cursor or any MCP client can ask "what changed in these extensions since yesterday?" and get structured JSON back.
 
 ## Pricing
-Note: the pricing card on Apify names the event "Hacker News post" (the page was a Hacker News monitor before); it is charged once per Substack post returned.
 
-$0.0003 per post returned ($0.30 per 1,000), plus Apify's standard start event ($0.00005 per run). Already-seen posts in only-new mode, newsletters that are not found or blocked, and errors are free. Set a maximum charge per run in Apify to cap spending.
+One event = one extension row. Apify also adds its standard actor-start charge of $0.00005 per run.
 
-## Limits, honestly
-- Latest posts only (about 20 per newsletter, what the public feed holds). It is a monitor, not a full-archive downloader.
-- Paid posts: title, date, link and the public preview only.
-- No comments, Notes or subscriber counts.
+
+| Event | Price |
+|---|---|
+| Extension checked (one row returned) | $0.0003 |
+
+That is **$0.30 per 1,000 extensions**. Example: 50 extensions checked daily for 30 days = 1,500 rows = about $0.45, less with `onlyChanged`.
+
+## Limits and notes
+
+- Four extensions are read in parallel. If the run reaches your cost limit or its time limit, a free row says how many were not returned, and their changes are kept for the next run.
+- Reads only public, logged-out store detail pages. It does not read review pages or store search, which the store's robots.txt disallows.
+- For large extensions the store shows rounded numbers (23M users, 4K ratings); `usersText` and `ratingsCountText` keep the exact store text. Small extensions show exact numbers.
+- No login, no proxy, no developer e-mails.
+
+## FAQ
+
+**Where do I find an extension ID?** It is the 32-letter part at the end of the store URL. You can also paste the whole URL.
+
+**Why did a row come back with `valid: false`?** The ID is wrong, the extension was removed or unlisted, or the store returned an error. These rows are free.
+
+**Does only-changed mode work across runs?** Yes. The tracker stores the last seen values in a named key-value store in your account, so scheduled runs compare against the previous run.

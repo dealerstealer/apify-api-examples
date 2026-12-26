@@ -2,7 +2,7 @@
 
 **Run it on Apify: https://apify.com/dealerstealer/greenhouse-lever-ashby-jobs**
 
-**$1.29 per 1,000 jobs. Type a job title and a place, get open jobs from 1,000+ company career boards in one format, with the published salary and the apply link.** No login, no API key, no company list to prepare. Errors, empty boards and jobs removed by your filters are free.
+**$1.29 per 1,000 jobs. Type a job title and a place, get open jobs from 2,200+ company career boards in one format, with the published salary and the apply link.** No login, no API key, no company list to prepare. Errors, empty boards and jobs removed by your filters are free.
 
 Press Start with the prefilled example and you get 20 open data engineer jobs in the United States.
 
@@ -120,8 +120,8 @@ Add `maxTotalChargeUsd` to an API call to cap what one run can cost. The run sto
 
 ## Honest limits
 
-- The directory has 1,000+ company boards that were live on 24 December 2026. It leans to tech companies and startups. It is not every company on these systems; add any other company by name or link.
-- A search over the whole directory took under a minute in our tests. It ends early once it has enough jobs.
+- The directory has 2,200+ company boards that were live with open jobs on 24 and 25 December 2026. It leans to US tech companies, startups and employers that hire graduates. It is not every company on these systems; add any other company by name or link.
+- A search over the whole directory takes 1 to 2 minutes, because Greenhouse limits how fast its boards can be read. It ends early once it has enough jobs: 20 common jobs usually take under half a minute.
 - Only Greenhouse, Lever and Ashby. For Workday, iCIMS, SmartRecruiters and others see our [13-system jobs scraper](https://apify.com/dealerstealer/ats-jobs-scraper-company-careers).
 - Keywords are matched against the job title, not the description.
 - Greenhouse and some Lever and Ashby jobs show pay only as text in the description. We read the first pay range there; when a job lists several ranges by city, check `salary.text` and the job page.

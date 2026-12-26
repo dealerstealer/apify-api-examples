@@ -12,7 +12,7 @@ Seven career-site job actors we compared on Apify Store charge $1.35–$12 per 1
 
 ## Why use it
 
-- **ATS auto-detect** — type `stripe`, `Hugging Face` or `stripe.com`, not an ATS name. The actor checks 12 ATS in parallel and uses the one that has the company's jobs.
+- **ATS auto-detect** — type `stripe`, `Hugging Face` or `stripe.com`, not an ATS name. For a website the actor opens its careers page and follows the job board link it finds there; for a name it checks 12 ATS in parallel and takes the board with the most open jobs. `foundBy` in every row says which way was used.
 - **Pay as numbers** — `pay.annualMin`, `pay.annualMax` and `pay.currency` from the ATS pay field or from the pay range written in the description. Filter by minimum yearly pay.
 - **One schema for 13 ATS** — no per-ATS mapping in your code.
 - **Only-new mode** — schedule it daily and pay only for jobs you have not received yet. A job cut off by a limit comes in the next run, it is not lost. Built for job alerts, hiring-signal tracking and sales triggers.
@@ -30,12 +30,12 @@ Seven career-site job actors we compared on Apify Store charge $1.35–$12 per 1
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `companies` | array of strings | required | Company name (`Stripe`), website (`stripe.com`), job board URL (`https://jobs.lever.co/palantir`) or `ats:slug` (`ashby:notion`). Workday: full site URL (`https://acme.wd5.myworkdayjobs.com/External`). |
+| `companies` | array of strings | required | Company name (`Stripe`), website or careers page (`stripe.com`, `https://acme.com/careers`), job board URL (`https://jobs.lever.co/palantir`) or `ats:slug` (`ashby:notion`). Workday: full site URL (`https://acme.wd5.myworkdayjobs.com/External`) or a careers page that links to it. |
 | `titleKeywords` | array | – | Keep jobs whose title has any of these. All words of one entry must be there; endings count (`engineer` finds "Engineering"). Use quotes for an exact phrase: `"data engineer"`. |
 | `excludeTitleKeywords` | array | – | Drop jobs whose title has any of these. Whole words: `intern` does not drop "International". |
-| `locationKeywords` | array | – | City, US state, country or `remote`. `United States` also finds "Austin, TX". |
+| `locationKeywords` | array | – | City, US state, country or `remote`. `United States` also finds "Austin, TX". A job open in several places is found by any of them. |
 | `remoteOnly` | boolean | false | Only jobs marked remote |
-| `postedAfter` | string | – | ISO date, e.g. `2026-12-01`. Jobs without a date are kept. |
+| `postedAfter` | string | – | `2026-12-01` or `7 days`. Jobs without a date are kept. A date that cannot be read stops the run before anything is charged. |
 | `postedWithinDays` | integer | – | Only jobs posted in the last N days. Jobs without a date are kept. |
 | `minSalary` | integer | – | Minimum yearly pay (top of the range), in the job's own currency. Hourly and monthly pay is converted to a year. Jobs without published pay are dropped. |
 | `onlyWithSalary` | boolean | false | Only jobs with published pay |
@@ -68,6 +68,7 @@ Seven career-site job actors we compared on Apify Store charge $1.35–$12 per 1
   "company": "palantir",
   "companyName": "Palantir",
   "ats": "lever",
+  "foundBy": "link",
   "jobId": "ab7e3425-81d5-4705-a7b5-cd60c8a45cdb",
   "title": "Backend Software Engineer - Application Development",
   "department": "Dev",
@@ -112,7 +113,7 @@ for job in client.dataset(run["defaultDatasetId"]).iterate_items():
     print(job["companyName"], "|", job["title"], "|", job["location"], "|", job["url"])
 ```
 
-> `companyName` comes from the ATS when it publishes one (Greenhouse, Workable, SmartRecruiters, Recruitee, Breezy, Teamtailor). Lever and Ashby do not, so the board name is used in title case (`notion` → `Notion`). Companies that post one role in several cities get one row per location, each with its own `jobId` and `url` — that is how the ATS lists them.
+> `companyName` comes from the ATS when it publishes one (Greenhouse, Workable, SmartRecruiters, Recruitee, Breezy, Teamtailor). Lever and Ashby do not, so the board name is used in title case (`notion` → `Notion`). Companies that post a separate ad per city get one row per ad, each with its own `jobId` and `url`. A job open in several places is one row with all places in `location`, separated by `; `, and all their countries in `countries`.
 
 **Node.js**
 
@@ -157,9 +158,15 @@ Then ask: *"Which engineering jobs did Stripe and Notion open this week?"* The a
 | Pinpoint | slug or URL | yes | yes |
 | Workday | full site URL only | best effort (see note) | best effort (see note) |
 
-Auto-detect uses the first ATS in this order that has open jobs for the name. A website is turned into a name (`careers.acme.com` → `acme`); the website itself is not opened. If two different companies share a slug on different ATS, force the right one with `ats:slug` or paste the URL. Workday sites are read only when the site's `robots.txt` allows it; otherwise the company returns a free error row.
+How a company is matched (`foundBy` in the output):
 
-**Workday note:** many Workday career sites sit behind Cloudflare and answer HTTP 429 (too many requests) to cloud servers after a few calls. When that happens the company returns a free `valid:false` row with the error, or some jobs come back without a description and posted date. The actor does not use proxies to get around it. For heavy Workday use, run small batches; all other 12 ATS are not affected.
+- `link` — you gave a job board URL or `ats:slug`. Always exact.
+- `website` — you gave a website or careers page, and the page links to this job board. The actor opens the page you gave, or `/careers` and `/jobs` of the domain, and only when the site's `robots.txt` allows it. Pages that load their jobs with JavaScript may show no link; then the name is tried.
+- `name` — the board with the most open jobs under that name. Two different companies can share a name on different ATS: `alsoFoundOn` lists the other systems where the name has jobs. If the wrong company came back, use `ats:slug` or paste the URL.
+
+Workday sites are read only when the site's `robots.txt` allows it; otherwise the company returns a free error row.
+
+**Workday note:** many Workday career sites sit behind Cloudflare and answer HTTP 429 (too many requests) to cloud servers after a few calls. When that happens the company returns a free `valid:false` row with the error, or some jobs come back without a description and posted date, or only the first pages of a big board are read. The run status and the log then say how many of the open jobs were read. The actor does not use proxies to get around it. For heavy Workday use, run small batches; all other 12 ATS are not affected.
 
 ## FAQ
 
@@ -169,6 +176,6 @@ Auto-detect uses the first ATS in this order that has open jobs for the name. A 
 
 **How do I get alerts for new jobs?** Turn on `onlyNew`, schedule the actor (hourly or daily) and connect a webhook, Slack, Google Sheets or Make/Zapier/n8n integration.
 
-**A company returns "No open jobs found".** The company uses an ATS not listed above, has a different name on its job board, or has no open roles. Paste the job board URL instead of the name.
+**A company returns "No open jobs found".** The company uses an ATS not listed above, has a different name on its job board, or has no open roles. Paste the careers page or the job board URL instead of the name.
 
 **Why is `pay` empty?** The company did not publish a pay range. Pay read from a description needs a clear range with a currency; single numbers and bonuses are ignored.
