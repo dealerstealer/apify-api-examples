@@ -47,10 +47,10 @@ A company name that is not in the directory is checked live on all four systems.
 | Field | What it does |
 |---|---|
 | `keywords` | Job title words. Any entry may match; all words of one entry must appear, in any order. Put an entry in double quotes for an exact phrase. |
-| `locations` | Country, US state, city, `Remote`, or `Remote Canada`. |
+| `locations` | City with country (`Berlin, Germany`, `San Francisco, CA`, `London UK`), any country, US state (`TX`), region (`Europe`, `EMEA`, `APAC`), `Remote`, or `Remote Canada`. Write `Germany`, not `DE`: that is Delaware. `New York` is the state, `New York, NY` the city. |
 | `companies` | Names, careers links or `workable:acme`. Empty = search the directory. |
 | `maxItems` | Stop after this many jobs. Default 1,000. |
-| `remoteOnly` | Only remote jobs. |
+| `remoteOnly` | Only remote jobs. Jobs in shops and kitchens that an employer ticked as remote by mistake on SmartRecruiters are left out and free. |
 | `postedWithinDays` | Only jobs published in the last N days. |
 | `minSalary`, `salaryCurrency` | Minimum yearly pay. Hourly and monthly pay is converted. |
 | `onlyWithSalary` | Only jobs that publish pay. |
@@ -121,6 +121,7 @@ Add `maxTotalChargeUsd` to an API call to cap what one run can cost. The run sto
 - A worldwide search over the whole directory took 2 to 3.5 minutes in our tests. It ends early once it has enough jobs, and it is faster with a country in `locations`.
 - Workable limits how fast it can be read. If it refuses, the run says how many boards could not be read and lists them in the record `SKIPPED_BOARDS`.
 - A Workable job open in several places is one row with all places in `location`. SmartRecruiters companies often publish a separate ad per city, and each ad is its own row.
+- Remote on SmartRecruiters: with a remote filter, a job is returned only if its own text mentions remote or home work. A real remote job whose text never says so is left out. The run says how many.
 - Keywords are matched against the job title, not the description.
 - SmartRecruiters gives the same empty answer for a company without open jobs and for a company id that does not exist.
 - Pay is read from the text of the job when there is no separate pay field. When a job lists several ranges we return the first one; check `salary.text`.

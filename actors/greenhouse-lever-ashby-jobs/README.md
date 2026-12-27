@@ -49,7 +49,7 @@ A company name that is not in the directory is checked live on all three systems
 | Field | What it does |
 |---|---|
 | `keywords` | Job title words. Any entry may match; all words of one entry must appear, in any order. Put an entry in double quotes for an exact phrase. |
-| `locations` | Country, US state, city, `Remote`, or `Remote Canada`. Countries also match their cities. |
+| `locations` | The way you would type it: `Germany`, `Texas`, `San Francisco, CA`, `Berlin, Germany`, `London UK`, `US or Canada`, `Remote`, `Remote Canada`, or a region (`Europe`, `EU`, `EMEA`, `DACH`, `Nordics`, `APAC`, `Latin America`). Countries and US states also match their big cities. With a city and a state or country, both must fit the same place of the job. `New York` alone is the whole state; `New York, NY` or `NYC` is the city. Two capital letters are read as a US state first: `CA` is California, `IN` is Indiana, so write `Canada` and `India` in full. |
 | `companies` | Names, board links or `lever:palantir`. Empty = search the directory. |
 | `maxItems` | Stop after this many jobs. Default 1,000. |
 | `remoteOnly` | Only remote jobs. |

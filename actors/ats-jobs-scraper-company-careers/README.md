@@ -33,8 +33,8 @@ Seven career-site job actors we compared on Apify Store charge $1.35–$12 per 1
 | `companies` | array of strings | required | Company name (`Stripe`), website or careers page (`stripe.com`, `https://acme.com/careers`), job board URL (`https://jobs.lever.co/palantir`) or `ats:slug` (`ashby:notion`). Workday: full site URL (`https://acme.wd5.myworkdayjobs.com/External`) or a careers page that links to it. |
 | `titleKeywords` | array | – | Keep jobs whose title has any of these. All words of one entry must be there; endings count (`engineer` finds "Engineering"). Use quotes for an exact phrase: `"data engineer"`. |
 | `excludeTitleKeywords` | array | – | Drop jobs whose title has any of these. Whole words: `intern` does not drop "International". |
-| `locationKeywords` | array | – | City, US state, country or `remote`. `United States` also finds "Austin, TX". A job open in several places is found by any of them. |
-| `remoteOnly` | boolean | false | Only jobs marked remote |
+| `locationKeywords` | array | – | City with country (`Berlin, Germany`, `San Francisco, CA`), any country, US state, region (`Europe`, `EMEA`, `APAC`), `remote` or `Remote Canada`. `United States` also finds "Austin, TX". A job open in several places is found by any of them. `New York` is the state, `New York, NY` the city. |
+| `remoteOnly` | boolean | false | Only jobs marked remote. SmartRecruiters jobs must also say remote in their own text, because shop jobs are often ticked by mistake. |
 | `postedAfter` | string | – | `2026-12-01` or `7 days`. Jobs without a date are kept. A date that cannot be read stops the run before anything is charged. |
 | `postedWithinDays` | integer | – | Only jobs posted in the last N days. Jobs without a date are kept. |
 | `minSalary` | integer | – | Minimum yearly pay (top of the range), in the job's own currency. Hourly and monthly pay is converted to a year. Jobs without published pay are dropped. |

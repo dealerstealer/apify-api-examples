@@ -2,9 +2,9 @@
 
 **Run it on Apify:** https://apify.com/dealerstealer/app-store-keyword-rank-tracker
 
-App Store keyword rank tracker for ASO: give keywords and your app IDs and get the position of each app in App Store search (top 200) for every keyword and country, plus the top apps per keyword with rating, review count, price and developer. Works for iPhone, iPad and Mac apps. Official Apple iTunes Search API, no login, no browser, no proxy.
+App Store keyword rank tracker for ASO: give keywords and your app IDs and get the position of each app in App Store search (up to the first 200 results) for every keyword and country, plus the top apps per keyword with rating, review count, price and developer. On a schedule it can return only the ranks that changed. Works for iPhone, iPad and Mac apps. Official Apple iTunes Search API, no login, no browser, no proxy.
 
-**Price: $0.50 per 1,000 rows ($0.0005 per rank or top-app row).** Keywords without results, errors and bad input are free.
+**Price: $0.50 per 1,000 rows ($0.0005 per rank or top-app row).** Keywords without results, errors, bad input and apps that are not sold in a country are free.
 
 ## What you can use it for
 - Daily or weekly keyword ranking reports for your iOS app and its competitors
@@ -15,15 +15,18 @@ App Store keyword rank tracker for ASO: give keywords and your app IDs and get t
 ## Input
 | Field | Notes |
 |---|---|
-| `keywords` | Search terms, e.g. `photo editor` (required) |
-| `appIds` | Apps to track: numeric ID, App Store URL or bundle ID (optional) |
-| `countries` | Two-letter store codes, default `us` |
+| `keywords` | Search terms, e.g. `photo editor` (required, up to 500). One per line or separated by commas. `Photo Editor` and `photo editor` count as one |
+| `appIds` | Apps to track: app name (`Duolingo`), numeric ID, App Store app link or bundle ID (optional, up to 50). A name without one clear match is skipped for free and the row suggests IDs. Developer page links are not accepted |
+| `countries` | Country names or two-letter codes: `us`, `Germany`, `UK` (up to 60, default `us`) |
 | `topN` | Top apps returned per keyword, 0-200 (default 10; 0 = rank rows only) |
 | `device` | `iphone`, `ipad` or `mac` |
+| `compareWithLastCheck` | Adds the previous rank and the move to every row (default off) |
+| `onlyChanges` | Returns and bills only what moved since the last check (default off) |
+| `monitorName` | Separate memory for each schedule, e.g. `daily-us` (optional) |
 
 Example input:
 ```json
-{ "keywords": ["photo editor", "collage maker"], "appIds": ["389801252", "com.burbn.instagram"], "countries": ["us", "gb"], "topN": 5 }
+{ "keywords": ["photo editor", "collage maker"], "appIds": ["389801252", "com.duolingo.DuolingoMobile"], "countries": ["us", "gb"], "topN": 5 }
 ```
 
 ## Output
@@ -35,9 +38,24 @@ One `top` row per app in the keyword's top list:
 ```json
 { "type": "top", "keyword": "photo editor", "country": "us", "device": "iphone", "rank": 1, "appId": "123456789", "appName": "Example Photo Editor", "bundleId": "com.example.photo", "developer": "Example Inc.", "genre": "Photo & Video", "price": 0, "currency": "USD", "rating": 4.8, "ratingCount": 150000, "version": "5.2", "updatedAt": "2026-12-01T08:00:00Z", "url": "https://apps.apple.com/us/app/example/id123456789" }
 ```
-(Example values are illustrative.) An app that is not in the first 200 results gets `found: false` and `rank: null`.
+(Example values are illustrative.) An app that is sold in that country but is not in the results Apple returned gets a paid row with `found: false` and `rank: null`; `resultsChecked` says how many apps were checked (Apple often returns a little under 200).
+
+Free rows have `valid: false` and an `error` text: a skipped app or country, an app that is not in that country's store, a keyword with no apps, or a search Apple did not answer. If you only want results, keep rows where `type` is set.
+
+The same app given twice (ID and bundle ID) is checked and billed once. If a run is interrupted and restarted, finished searches are not repeated or billed again.
 
 **How ranks are measured:** positions come from Apple's official iTunes Search API. They follow App Store search closely but can differ by a few places from what you see on a phone, because the in-app search is personalised and includes ads and editorial cards.
+
+## Daily rank tracking: pay only for changes
+Save the input as an Apify task, add a schedule and set `onlyChanges` to `true`. The first run returns every rank. Each later run returns only tracked apps whose rank moved and apps that are new in the top list. Unchanged rows are left out and are free; if nothing moved you get one free row that says so.
+```json
+{ "keywords": ["learn spanish", "language learning"], "appIds": ["Duolingo", "Babbel"], "countries": ["US", "Germany"], "topN": 10, "onlyChanges": true, "monitorName": "daily" }
+```
+Rows then carry four more fields (example values):
+```json
+{ "type": "rank", "keyword": "learn spanish", "country": "us", "appName": "Duolingo: Learn Languages", "rank": 2, "previousRank": 5, "rankChange": 3, "change": "up", "previousCheckedAt": "2026-12-25T08:00:00.000Z" }
+```
+`rankChange` is positive when the app climbed. `change` is `first check`, `up`, `down`, `same`, `entered`, `dropped out` or `still not found` for tracked apps, and `new in top` for apps that just joined the top list. Use `compareWithLastCheck` instead if you want all rows with these fields. The ranks are kept in a storage named `app-store-keyword-rank-history` in your own Apify account.
 
 ## Run from code
 ```bash
@@ -53,8 +71,7 @@ for item in client.dataset(run["defaultDatasetId"]).iterate_items():
     print(item)
 ```
 
-### Node.js
-```javascript
+```js
 import { ApifyClient } from 'apify-client';
 const client = new ApifyClient({ token: 'YOUR_APIFY_TOKEN' });
 const run = await client.actor('dealerstealer/app-store-keyword-rank-tracker').call({ keywords: ['photo editor'], appIds: ['389801252'], countries: ['us'], topN: 5 });
@@ -66,6 +83,6 @@ console.log(items);
 Flat input and flat rows, so an agent can call it as a tool through the Apify MCP server: "where does Duolingo rank for 'learn spanish' in the US?" becomes `{ "keywords": ["learn spanish"], "appIds": ["570060128"], "topN": 0 }`. Keywords with no results are free; when nothing is found at all the actor returns one free row with `valid: false` and the reason.
 
 ## Pricing
-Pay per result: **$0.0005 per row** ($0.50 per 1,000 rank or top-app rows). Plus Apify's standard start event ($0.00005 per run). Errors, bad input and keywords without results are free. Example: 20 keywords x 3 tracked apps, `topN` 0 = 60 rows = $0.03.
+Pay per result: **$0.0005 per row** ($0.50 per 1,000 rank or top-app rows). Plus Apify's standard start event ($0.00005 per run). Errors, bad input, keywords without results and apps missing from a country's store are free. Example: 20 keywords x 3 tracked apps, `topN` 0 = 60 rows = $0.03.
 
-Apple limits the API to about 20 searches a minute, so the actor paces itself: about 3 seconds per keyword and country.
+Apple limits the API to about 20 searches a minute, so the actor paces itself: about 3 seconds per keyword and country. A run stops after 10 minutes by default, which is enough for about 170 searches (keywords x countries). For more, raise the timeout in the run options. A run that comes close to its limit stops cleanly, tells you so and does not bill the searches it did not make.

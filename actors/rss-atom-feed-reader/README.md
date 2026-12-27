@@ -6,7 +6,9 @@ Call this to turn RSS, Atom, RDF or JSON feeds — or just website URLs, the fee
 
 Give it a list of feed URLs or website URLs. You get one clean row per feed item, the same shape for every feed format, ready for JSON, CSV, Excel, a database or an AI agent.
 
-**Price: $1 per 1,000 feeds**, each feed with all its items (up to `maxItemsPerFeed`, default 50). No per-item fee. Apify's standard start event ($0.00005 per GB of run memory, once per run) also applies. You are **not charged** for: download errors, HTTP errors (403/404/5xx), web pages with no feed, broken XML, empty feeds, feeds where your filters leave no items, and duplicate URLs.
+**Watching feeds on a schedule?** Turn on `onlyNew`: each run returns only the items you have not received yet, and feeds with nothing new are free. No database or duplicate check on your side.
+
+**Price: $1 per 1,000 feeds**, each feed with all its items (up to `maxItemsPerFeed`, default 50). No per-item fee. Apify's standard start event ($0.00005 per GB of run memory, once per run) also applies. You are **not charged** for: download errors, HTTP errors (403/404/5xx), web pages with no feed, broken XML, empty feeds, feeds where your filters leave no items, feeds with nothing new (`onlyNew`), and duplicates (also when a website and its own feed URL are both in the list).
 
 ## Supported
 
@@ -59,9 +61,12 @@ Example item (illustrative values):
 
 - `feedUrls` — feed or website URLs (main field for API and AI agents). Bare domains work.
 - `feedUrlsText` — the same, pasted one per line (handy in the Console).
-- `maxItemsPerFeed` — default 50, `0` = all.
-- `publishedAfter` — `"2026-11-01"` or `"24 hours"`, `"7 days"`, `"2 weeks"`. Great for scheduled runs: every hour, only new items.
-- `keywords` — keep items that mention any of these words.
+- `onlyNew` — return only items that earlier runs have not returned (see below).
+- `maxItemsPerFeed` — default 50, `0` = all. Counted after the filters.
+- `publishedAfter` — `"2026-11-01"` or `"24 hours"`, `"7 days"`, `"2 weeks"`. For a schedule, `onlyNew` is safer: it does not miss items when a run is late.
+- `keywords` — keep items that mention any of these words in the title, summary, full text or categories. Whole words: `AI` does not match "said"; `econom*` matches "economy" and "economic".
+- `excludeKeywords` — drop items that mention any of these words.
+- `stateKey` — a name for the `onlyNew` memory, needed when two schedules read the same feeds with different filters.
 - `contentFormat` — `none` (default, smallest output), `text` or `html`.
 - `outputMode` — `items` (one row per item, default) or `feeds` (one row per feed with an `items` array).
 - `feedXml` (+ `feedXmlBaseUrl`) — a feed you already have as text; nothing is downloaded.
@@ -70,6 +75,17 @@ Example item (illustrative values):
 ```json
 { "feedUrls": ["https://hnrss.org/frontpage", "github.blog"], "publishedAfter": "24 hours", "keywords": ["AI"] }
 ```
+
+## Only new items on a schedule
+
+```json
+{ "feedUrls": ["https://hnrss.org/frontpage", "github.blog"], "onlyNew": true, "keywords": ["AI"], "stateKey": "ai-news" }
+```
+
+- The first run returns the current items and remembers everything that is in the feed now.
+- Every next run returns only items that were not returned before. If more than `maxItemsPerFeed` are new, the rest come with the next run.
+- A feed with nothing new costs nothing and gives no row. If no feed has anything new, you get one free row that says so (`onlyOk: true` removes it).
+- The memory is a small list of hashed item ids in your own Apify storage (`rss-reader-seen`). To start over, use another `stateKey`.
 
 ## Pricing: you pay only for feeds that returned items
 
@@ -80,6 +96,7 @@ Example item (illustrative values):
 | Download error, timeout, HTTP 403/404/5xx | free |
 | Web page without a feed, broken XML | free |
 | Empty feed, or your filters leave no items | free |
+| Feed with nothing new (`onlyNew`) | free |
 | Duplicate URL in the same run | free |
 
 A failed feed looks like this and is not charged:
@@ -95,7 +112,7 @@ You pay $0.001 per feed that returned items, whether it has 5 or 500 items, plus
 | Example run | Feeds | Cost |
 |---|---|---|
 | Quick test (prefilled input) | 2 | about $0.002 |
-| Hourly news monitor, 50 feeds, one day | 1,200 | $1.20 |
+| Hourly news monitor, 50 feeds, one day | 1,200 | $1.20 at most; with `onlyNew` you pay only for feeds that had something new |
 | Podcast catalog refresh | 10,000 | $10.00 |
 
 Add `maxTotalChargeUsd` to any API call to cap what one run can cost.
@@ -115,9 +132,12 @@ Add `maxTotalChargeUsd` to any API call to cap what one run can cost.
 |---|---|---|
 | `feedUrls` | array | RSS, Atom, RDF or JSON Feed URLs, or website URLs (the feed is found automatically). Bare domains like "example.com" work. Example: ["https://hnrss.org/frontpage", "theverge.com"]. Duplicates are skipped for free. |
 | `feedUrlsText` | string | Alternative to "feedUrls" for pasting: one URL per line (or comma-separated). API users should use "feedUrls". |
-| `maxItemsPerFeed` | integer | Newest items first, as ordered by the feed. 0 = all items. Default 50. |
+| `onlyNew` | boolean | Return only items that earlier runs with this option have not returned yet. Feeds with nothing new are free. Default false. |
+| `maxItemsPerFeed` | integer | The first N items that pass your filters, in the order of the feed (usually newest first). 0 = all items. Default 50. |
 | `publishedAfter` | string | A date ("2026-11-01", "2026-11-01T12:00:00Z") or a period back from now ("24 hours", "7 days", "2 weeks"). Items without a date are dropped when this is set. Empty = no date filter. |
-| `keywords` | array | Keep only items whose title, summary, content or categories contain at least one of these words (case-insensitive). Example: ["AI", "Nvidia"]. Empty = no filter. |
+| `keywords` | array | Keep only items that mention at least one of these words in the title, summary, full text or categories. Whole words, any case; `*` at the end matches word beginnings. Example: ["AI", "Nvidia"]. |
+| `excludeKeywords` | array | Drop items that mention any of these words. Example: ["sponsored", "webinar"]. |
+| `stateKey` | string | Name of the `onlyNew` memory, for two schedules on the same feeds. |
 | `contentFormat` | string | Include the full item body (content:encoded / Atom content / JSON Feed content). Default "none": only a short "summary" is returned. |
 | `maxSummaryChars` | integer | Cut "summary" to this many characters (0 = no limit). Default 500. |
 | `outputMode` | string | "items" (default): one dataset row per feed item, with feedTitle/feedUrl on each row. "feeds": one row per feed with feed info and an "items" array. |
@@ -181,7 +201,7 @@ Guide: [Apify agentic payments](https://docs.apify.com/agents/payments) and [x40
 
 ## Typical uses
 
-- News and blog monitoring on a schedule (`publishedAfter: "1 hour"` + keywords) into Slack, Sheets or a database.
+- News and blog monitoring on a schedule (`onlyNew` + `keywords`) into Slack, Sheets or a database.
 - Podcast catalogs: episodes, audio URLs, durations, artwork.
 - Content for AI / RAG pipelines: fresh articles with clean text.
 - Check which sites publish a feed and what is in it.
@@ -192,7 +212,7 @@ Guide: [Apify agentic payments](https://docs.apify.com/agents/payments) and [x40
 
 **Am I charged per item?** No. One feed costs $0.001 with all its items (up to `maxItemsPerFeed`, default 50).
 
-**How do I get only new items on a schedule?** Set `publishedAfter` to the schedule interval, e.g. `"1 hour"` for an hourly run, optionally with `keywords`.
+**How do I get only new items on a schedule?** Set `onlyNew: true`, optionally with `keywords`. Each run then returns only what you have not received yet, and feeds with nothing new are free.
 
 **Can I get the full article text?** Feeds often include the body: set `contentFormat` to `text` or `html`. If a feed only has a summary, use our HTML to Markdown Actor on the `link`.
 
