@@ -2,25 +2,28 @@
 
 **$1 per 1,000 websites · invalid URLs, duplicates, sites that fail to load or show a bot challenge, and sites with nothing detected are free · no login, no API key · press Start: the prefilled example checks 3 sites (WordPress, Shopify, Next.js) in seconds.**
 
-Call this to find out what a list of websites is built with: CMS, ecommerce platform, analytics, ad pixels, CDN, hosting, JavaScript frameworks, payment and chat widgets, and the company's email provider. Input: domains or URLs (or another Actor's dataset). Keep only sites that use (or do not use) a technology, or run it on a schedule and get **only what changed**. Output: one JSON row per website with `technologies` (name, version, confidence, categories) and `byCategory`, from ~7,700 open Wappalyzer-style fingerprints plus an optional DNS check. Cost: **$0.001 per website analyzed** ($1 per 1,000) plus Apify's start fee of $0.00005 per GB of memory, once per run.
+Call this to find out what a list of websites is built with: CMS, ecommerce platform, analytics, ad pixels, CDN, hosting, JavaScript frameworks, payment and chat widgets, and the company's email provider. Input: domains or URLs (or another Actor's dataset). Keep only sites that use (or do not use) a technology, or run it on a schedule and get **only what changed**. Output: one row per website with ready columns (`cms`, `ecommercePlatform`, `analytics`, `cdn`, `hosting`, `emailProvider`), the site's **tracking IDs** (GTM, GA4, Google Ads, Meta Pixel...) and the full `technologies` list (name, version, confidence, categories), from ~7,700 open Wappalyzer-style fingerprints plus an optional DNS check. Cost: **$0.001 per website analyzed** ($1 per 1,000) plus Apify's start fee of $0.00005 per GB of memory, once per run.
 
 ## Who uses it
 - Sales and lead-gen teams building lists of Shopify, WordPress or HubSpot users
 - Agencies auditing a prospect's stack before a pitch
 - Market researchers measuring technology adoption across thousands of domains
 - Sales teams watching for a trigger: a prospect dropped a competitor's tool or moved to Shopify
+- Investigators and agencies finding sites that share one Google Tag Manager, Analytics or AdSense ID
 - AI agents answering "what does example.com use for analytics?"
 
 ## What it does
 
 - Loads each page once (plain HTTP, no browser) and matches it against **~7,700 open technology fingerprints** (the community [webappanalyzer](https://github.com/enthec/webappanalyzer) set that continues the original open-source Wappalyzer rules).
 - Checks response headers, cookies, `<meta>` tags, script URLs, inline scripts, page HTML, CSS selectors and the URL.
-- Optional DNS check (on by default): MX/TXT/NS/SOA/CNAME records reveal the **email provider** (Google Workspace, Microsoft 365, Zoho...), DNS host and SaaS verifications.
+- **Tracking IDs in the page source:** Google Tag Manager, GA4, Universal Analytics, Google Ads, AdSense, Meta Pixel, TikTok, LinkedIn, Microsoft Ads, Hotjar and Clarity. The same ID on two sites usually means the same company or agency.
+- Optional DNS check (on by default): the **email provider** (Google Workspace, Microsoft 365, Zoho and about 25 more), a mail filter in front of it (Proofpoint, Mimecast, Barracuda...), the DNS host and tools verified on the domain (Stripe, Atlassian, HubSpot, Slack...). For `shop.example.co.uk` the mail records of `example.co.uk` are read.
+- **Spreadsheet mode:** `outputFormat: "technology"` gives one row per website and technology. The price stays per website.
 - **Filters:** `mustUse: ["Shopify", "Klaviyo"]` returns only sites that use them, `mustNotUse: ["HubSpot"]` leaves out sites that do. Sites that do not match are free.
 - **Change monitoring:** `onlyChanges: true` compares every site with its previous check and returns only sites where a technology was added, removed or changed version. Unchanged sites are free.
 - Adds implied technologies the way Wappalyzer does (WordPress → PHP + MySQL; Shopify theme → Shopify).
 - Versions when the site exposes them (e.g. `WordPress 6.4.2`, `Nginx 1.25.3`, `PHP 8.2.1`).
-- Bulk: up to 10,000 sites per run, 10 in parallel by default. About 3 sites per second with the default 1 GB memory (CPU-bound matching).
+- Bulk: up to 10,000 sites per run, 10 in parallel by default. In our test on 100 well-known sites (27 Dec 2026, default settings) 82 were read in 49 seconds; the other 18 blocked the request, returned an error or timed out and were free.
 
 Good for: lead lists ("all Shopify stores in this list", "who uses HubSpot"), competitor research, agency audits, enriching Google Maps / directory scrapes, and AI agents that need a quick "what is this site built on?".
 
@@ -44,12 +47,13 @@ Good for: lead lists ("all Shopify stores in this list", "who uses HubSpot"), co
 | `mustNotUse` | — | Leave out sites that use any of these. |
 | `onlyChanges` | false | Return only sites whose stack changed since the last run. The first run returns every site. |
 | `monitorName` | default | Separate history for each list you monitor. |
+| `outputFormat` | site | `site` = one row per website, `technology` = one row per website and technology. Same price. |
 | `minConfidence` | 50 | Hide weak hints below this score (0–100). |
-| `checkDns` | true | Detect email provider / DNS host from DNS records. |
+| `checkDns` | true | Find the email provider, mail filter, DNS host and verified tools from public DNS records. |
 | `includeEvidence` | false | Add where each technology was found (`header:server`, `scriptSrc`, `meta:generator`, `dns:MX`...). |
 | `includeWebsite` | false | Add each technology's homepage URL. |
 | `datasetId` + `urlField` | — / `url` | Read websites from another actor's dataset (read-only access). |
-| `maxConcurrency` | 10 | Sites loaded in parallel (1–30). |
+| `maxConcurrency` | 10 | Sites loaded in parallel (1–30; at most 10 per GB of run memory). |
 | `timeoutSecs` | 20 | Per-site timeout; timeouts are free. |
 
 ## Output (one item per website, values illustrative)
@@ -62,6 +66,16 @@ Good for: lead lists ("all Shopify stores in this list", "who uses HubSpot"), co
   "finalUrl": "https://wordpress.org/news/",
   "httpStatus": 200,
   "ok": true,
+  "cms": "WordPress",
+  "ecommercePlatform": null,
+  "analytics": ["Google Analytics"],
+  "cdn": null,
+  "hosting": null,
+  "emailProvider": "Google Workspace",
+  "emailSecurity": null,
+  "mxHosts": ["aspmx.l.google.com"],
+  "technologyNames": ["WordPress", "Nginx", "PHP"],
+  "trackingIds": { "googleTagManager": ["GTM-XXXXXXX"] },
   "technologiesCount": 9,
   "technologies": [
     { "name": "WordPress", "version": "6.4.2", "confidence": 100, "categories": ["CMS", "Blogs"] },
@@ -106,7 +120,7 @@ Rows that are not charged have `ok: false` (or `technologiesCount: 0`) and a pla
 | Website analyzed (page loaded with HTTP 2xx/3xx and ≥1 technology found) | $0.001 |
 | Invalid URL, duplicate, timeout, DNS error, bot challenge, HTTP error, nothing detected, site does not match your filters, site unchanged (with `onlyChanges`) | free |
 
-Apify adds a $0.00005 start charge per run. The actor respects your "Max cost per run": it reserves budget before loading sites, so it never returns more paid rows than you allowed.
+Apify adds a start charge of $0.00005 per GB of memory ($0.0001 per run with the default 2 GB). The actor respects your "Max cost per run": it reserves budget before loading sites, so it never returns more paid rows than you allowed.
 
 ## How much does it cost to detect the tech stack of websites?
 
@@ -124,6 +138,9 @@ Add `maxTotalChargeUsd` to any API call to cap what one run can cost.
 ## Honest limits
 
 - **No browser.** Technologies that can only be seen by running JavaScript (some single-page apps, tags injected later by a tag manager) may be missed. Most popular CMS, shop platforms, analytics, CDNs and servers are found from HTML, headers and script URLs. In exchange it is fast and cheap.
+- **Tracking IDs come from the page source.** IDs that a tag manager adds later in the browser are not seen.
+- `cms`, `hosting` and `emailProvider` are `null` when the site does not show them. Large companies often hide their hosting behind a CDN.
+- **Run time limit:** the run stops cleanly before its timeout and says how many websites were not checked (free). For long lists raise the run timeout. A run that Apify restarts continues where it stopped and does not charge a website twice.
 - Only the page you give is loaded (the homepage if you give a domain). Shop and blog subpages sometimes reveal more.
 - Sites behind aggressive bot protection (Cloudflare challenge, DataDome, Akamai...) return an error row and are **not charged**. No proxies are used.
 - Detection quality follows the open fingerprint set; it is the same rule format as Wappalyzer, but not Wappalyzer's paid service.
@@ -158,7 +175,7 @@ Example input for one site: `{"urls": ["stripe.com"], "checkDns": false}` → on
 
 AI agents can run this Actor and pay per request **without an Apify account**. The agent buys a prepaid Apify token from [Apify AGI](https://agi.apify.com) using **x402** (USDC on Base or Solana), MPP, Skyfire or a US card (minimum $1, hard spend cap, valid 14 days), then calls this Actor like any HTTP API. This Actor runs with limited permissions, so prepaid tokens work.
 
-The agent pays only the per-event price shown in Pricing ($0.001 per website analyzed) plus a $0.00005 start fee. Add `maxTotalChargeUsd` to cap one run.
+The agent pays only the per-event price shown in Pricing ($0.001 per website analyzed) plus Apify's start fee ($0.0001 with the default 2 GB). Add `maxTotalChargeUsd` to cap one run.
 
 ```bash
 curl -X POST "https://api.apify.com/v2/acts/dealerstealer~website-tech-stack-detector/run-sync-get-dataset-items?maxTotalChargeUsd=0.10" \
@@ -192,7 +209,7 @@ CMS, Ecommerce, Analytics, Tag managers, Advertising, Retargeting, Marketing aut
 Fingerprints: [enthec/webappanalyzer](https://github.com/enthec/webappanalyzer) (GPL-3.0), pinned to a fixed commit and downloaded when the actor is built. This actor only fetches public pages and public DNS records; it does not collect personal data.
 
 ## More tools from us
-- [Domain Availability Checker with optional DNS and SSL](https://apify.com/dealerstealer/domain-pack-rdap-dns-ssl) – $1.90 per 1,000 domains
+- [Domain Availability Checker with optional DNS and SSL](https://apify.com/dealerstealer/domain-pack-rdap-dns-ssl) – $0.49 per 1,000 domains
 - [Page Metadata Extractor: Open Graph, Twitter Card, JSON-LD](https://apify.com/dealerstealer/page-metadata-extractor) – $0.50 per 1,000 pages
 - [Website Screenshot & HTML to Image](https://apify.com/dealerstealer/website-screenshot-html-to-image) – $0.50 per 1,000 screenshots
 - [URL Status & Redirect Checker](https://apify.com/dealerstealer/url-status-redirect-checker) – $0.30 per 1,000 URLs

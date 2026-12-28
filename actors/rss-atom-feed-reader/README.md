@@ -1,5 +1,7 @@
 # RSS Feed Reader & Scraper: RSS/Atom to JSON — $1 per 1K Feeds
 
+Run it on Apify: https://apify.com/dealerstealer/rss-atom-feed-reader
+
 **$1 per 1,000 feeds, all items included, no per-item fee · failed, empty and duplicate feeds are free · no login, no API key · press Start: the prefilled example returns the latest Hacker News and GitHub Blog items in a few seconds.**
 
 Call this to turn RSS, Atom, RDF or JSON feeds — or just website URLs, the feed is found for you — into clean JSON items: title, link, ISO date, author, summary, image, podcast audio. $0.001 per feed with all its items; failed and empty feeds are free.
@@ -14,8 +16,9 @@ Give it a list of feed URLs or website URLs. You get one clean row per feed item
 
 - RSS 2.0 / 0.9x, RSS 1.0 (RDF), Atom 1.0 and 0.3 (also with a prefixed `atom:` namespace), JSON Feed 1.0/1.1
 - Podcast feeds: audio enclosures, `itunes:image`, `itunes:duration`, episode keywords
-- Media RSS (`media:content`, `media:thumbnail`, `media:group`) — YouTube, news sites
-- Any text encoding (UTF-8, Windows-1251, ISO-8859-1...), read from the HTTP header or the XML declaration
+- Media RSS (`media:content`, `media:thumbnail`, `media:group`) — YouTube (video descriptions become the summary), news sites
+- Code in titles and texts stays readable: `Vec<T>` or "center a <div>" is not cut out as HTML
+- Any text encoding (UTF-8, Windows-1251, ISO-8859-1...), read from the HTTP header or the XML declaration (and corrected when a server announces the wrong one)
 - Feed discovery: give a homepage (`theverge.com`) and it reads `<link rel="alternate">`, then tries `/feed`, `/rss`, `/rss.xml`, `/feed.xml`, `/atom.xml`, `/index.xml`, `/feed.json`. Comment feeds are used last.
 
 ## What you get for each item
@@ -223,23 +226,3 @@ Guide: [Apify agentic payments](https://docs.apify.com/agents/payments) and [x40
 - [Mastodon Scraper: hashtag & account monitor](https://apify.com/dealerstealer/mastodon-hashtag-posts-monitor) – $0.49 per 1,000 posts
 - [Sitemap URL Extractor](https://apify.com/dealerstealer/sitemap-url-extractor) – $0.20 per 1,000 URLs
 - [Page Metadata Extractor](https://apify.com/dealerstealer/page-metadata-extractor) – $0.50 per 1,000 pages
-
-## Repository layout
-
-```
-.actor/actor.json          Actor name, title, SEO texts, schemas
-.actor/input_schema.json   Input form (every field has title, description, editor)
-.actor/dataset_schema.json Output fields and dataset views
-.actor/output_schema.json  Run output links
-.actor/pay_per_event.json  Event "feed-parsed" ($0.001)
-src/main.js                Input, feed discovery, downloads, budget-safe charging
-src/core.js                RSS/Atom/RDF/JSON Feed parser (pure functions)
-Dockerfile, package.json   apify/actor-node:20, apify ^3.4.0
-```
-
-## Run locally
-
-```bash
-npm install -g apify-cli
-apify run --input '{"feedUrls":["https://hnrss.org/frontpage"],"maxItemsPerFeed":10}'
-```

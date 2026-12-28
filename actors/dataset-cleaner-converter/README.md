@@ -4,12 +4,13 @@ Run it on Apify: https://apify.com/dealerstealer/dataset-cleaner-converter
 
 **Export Y Combinator startups as clean JSON, CSV or Excel: by batch (W25, S26, "latest"), industry, tag, status, location, team size or hiring.** Each row has the company name, one-liner, website and domain, batch, status, stage, industry, tags, team size, hiring flag, launch date and YC profile link.
 
-**Price: $0.89 per 1,000 companies**, plus Apify's $0.00005 start charge per run. Errors and empty searches are free. A whole batch of ~200 companies costs about $0.18.
+**Price: $0.89 per 1,000 companies.** Errors and empty searches are free. A whole batch of ~200 companies costs about $0.18.
 
 - 6,400+ YC companies, the public directory mirrored daily (open-source [yc-oss/api](https://github.com/yc-oss/api))
 - No login, no browser, no proxy: a run takes seconds
-- `"latest"` batch shortcut and `launchedWithinDays` for scheduled "new YC launches" alerts
-- Company data only: no founder emails or phone numbers; emails inside descriptions are removed
+- `"latest"` batch shortcut, whole years (`"2025"`) and **only-new mode** for scheduled "new YC startups" alerts
+- Filters read words, not letters: `AI` does not return Retail or Email, `UK` does not return Ukraine, `Canada` does not return US companies
+- Company data only: no founder emails or phone numbers; emails and phone numbers inside descriptions are removed
 
 ## Who uses it
 
@@ -22,17 +23,19 @@ Run it on Apify: https://apify.com/dealerstealer/dataset-cleaner-converter
 
 | Field | Type | Example | What it does |
 |---|---|---|---|
-| `batches` | list | `["W25", "latest"]` | Batches to export. Empty = all companies |
-| `query` | text | `ai agents` | All words must appear in name, one-liner, description or tags |
-| `industries` | list | `["Fintech"]` | YC industry or sub-industry (partial match) |
-| `tags` | list | `["Robotics"]` | YC tags (partial match) |
+| `batches` | list | `["W25", "latest"]` | Batches or a year (`"2025"`). Empty = all companies |
+| `query` | text | `ai agents` | All words must appear in name, one-liner, description or tags. Quotes for a phrase: `"voice ai"` |
+| `industries` | list | `["Fintech"]` | YC industry or sub-industry. Other words (`Developer Tools`) are looked up in the tags |
+| `tags` | list | `["Robotics"]` | YC tags, by words |
 | `statuses` | list | `["Active"]` | Active, Acquired, Public, Inactive |
-| `location` | text | `San Francisco` | Text in location or region |
+| `location` | text | `San Francisco` | City, state, country or region: `NYC`, `California`, `UK`, `Toronto, Canada`, `Europe`, `Bay Area`, `Remote`. Several: `London; Berlin` |
 | `isHiring` | checkbox | `true` | Only companies hiring now |
 | `topCompaniesOnly` | checkbox | `false` | Only YC Top Companies |
 | `excludeNonprofits` | checkbox | `false` | Skip nonprofits |
 | `minTeamSize` / `maxTeamSize` | number | `1` / `10` | Team size range |
 | `launchedWithinDays` | number | `7` | Only companies launched on YC in the last N days |
+| `onlyNew` | checkbox | `true` | Only companies that appeared since the last run with the same filters |
+| `stateKey` | text | `my-list` | Optional name of the only-new memory |
 | `includeDescription` | checkbox | `true` | Add the long description |
 | `maxResults` | number | `100` | Stop after N companies (newest launch first) |
 
@@ -68,6 +71,9 @@ Run it on Apify: https://apify.com/dealerstealer/dataset-cleaner-converter
   "industries": ["Healthcare"],
   "tags": ["Medical Devices", "Biotech"],
   "locations": "New York City, NY, USA",
+  "city": "New York City",
+  "country": "United States",
+  "remote": null,
   "regions": ["United States of America", "America / Canada"],
   "teamSize": 17,
   "isHiring": false,
@@ -83,7 +89,9 @@ Run it on Apify: https://apify.com/dealerstealer/dataset-cleaner-converter
 }
 ```
 
-Rows with `valid: false` explain a problem (unknown batch format, no matches) and are not charged.
+`city` and `country` come from the first office YC lists, `locations` has all of them. `remote` is `full`, `partial`, `yes` or `null`.
+
+Rows with `valid: false` explain a problem (unknown batch, no matches and which filter caused it) and are not charged. If no batch in your input is usable, the run stops instead of returning other companies.
 
 ## Run it from code
 
@@ -108,17 +116,6 @@ for c in client.dataset(run["defaultDatasetId"]).iterate_items():
     print(c.get("name"), c.get("batch"), c.get("website"))
 ```
 
-**Node.js**
-
-```javascript
-import { ApifyClient } from 'apify-client';
-
-const client = new ApifyClient({ token: process.env.APIFY_TOKEN });
-const run = await client.actor('dealerstealer/dataset-cleaner-converter').call({ batches: ['latest'], maxResults: 300 });
-const { items } = await client.dataset(run.defaultDatasetId).listItems();
-console.log(items.map((c) => `${c.name} (${c.batch}) ${c.website}`).join('\n'));
-```
-
 ## Use with AI agents / MCP
 
 Add this actor to Claude, Cursor or any MCP client through the Apify MCP server:
@@ -127,11 +124,11 @@ Then ask: "List active YC W25 fintech companies with fewer than 10 people."
 
 ## Scheduled alerts for new YC launches
 
-Create an Apify schedule (daily or weekly) with `{"launchedWithinDays": 7}` and connect it to email, Slack, Google Sheets or a webhook through Apify integrations.
+Create an Apify schedule (daily or weekly) with `{"batches": ["latest"], "onlyNew": true}` and connect it to email, Slack, Google Sheets or a webhook through Apify integrations. The first run gives you the current list, later runs only the companies added since; a run with nothing new costs only the run start.
 
 ## Pricing
 
-Pay per event: **$0.89 per 1,000 companies** returned ($0.00089 each), plus Apify's $0.00005 start charge per run. No monthly rent. Error rows and empty searches are free. You can cap spending with the run's maximum charge.
+Pay per event: **$0.89 per 1,000 companies** returned ($0.00089 each). No monthly rent; Apify adds its standard $0.00005 per run start. Error rows and empty searches are free. You can cap spending with the run's maximum charge.
 
 ## FAQ
 
@@ -139,6 +136,8 @@ Pay per event: **$0.89 per 1,000 companies** returned ($0.00089 each), plus Apif
 
 **What is `launchedAt`?** The launch date shown in the YC directory for the company (YC's `launched_at`). `daysSinceLaunch` is computed from it.
 
-**Do you return founder contact details?** No. This actor returns company-level data only.
+**Do you return founder contact details?** No. This actor returns company-level data only; emails and phone numbers inside descriptions are removed.
+
+**Why is `teamSize` empty for some companies?** YC lists no size (or 0) for about 260 of them.
 
 Not affiliated with Y Combinator.

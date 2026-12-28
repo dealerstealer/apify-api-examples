@@ -1,160 +1,170 @@
-# Google Play App Tracker API (installs, rating, update date, What's new)
+# Google Play App Tracker API: exact installs, rating, version, changes
 
-Track Android apps on Google Play from code: installs tier, rating, ratings count, last update date, What's new, category, price, ads and Editors' Choice, with **changes since your last run**.
+**Run it on Apify:** https://apify.com/datatools_lab/crypto-prices-market-cap-api (you need a free Apify account and its API token)
 
-**Run it on Apify:** https://apify.com/datatools_lab/crypto-prices-market-cap-api
-**Price:** $0.50 per 1,000 apps (+$0.00005 per run start). The Apify URL slug is historical; the actor is the Google Play tracker. You need a free Apify account and its API token.
+**Give it a list of Android apps and get one clean JSON row per app: exact installs, rating with the stars breakdown, version, last update, What's new, price, screenshots, and what changed since your last run.** Many countries in one run. No login, no proxies.
 
-**Track any list of Android apps on Google Play and get clean JSON: installs, rating, ratings count, last update date, What's new text, category, price, ads, in-app purchases and Editors' Choice — plus exactly what changed since your last run.**
-
-- **Price: $0.50 per 1,000 apps** ($0.0005 per app checked) plus a $0.00005 start event. Not-found apps, errors and unchanged apps in only-changed mode are free.
-- **Input:** package names like `com.spotify.music` or Google Play URLs.
-- **Output:** one row per app with `changedFields` and `changes` (old → new) for scheduled monitoring.
+- **Price: $0.50 per 1,000 apps** ($0.0005 per app and country), plus Apify's $0.00005 run start. Not-found apps, errors and unchanged apps in only-changed mode are free.
+- **Input:** package names (`com.spotify.music`) or Google Play links.
+- **Exact installs, not only "5M+":** `installsExact`, plus average installs per day since release and per day since your last check.
+- **Changes built in:** `changedFields` and `changes` with the old and the new value.
 
 ## Who uses it
 
-- **App marketers and ASO teams** watching competitors: when did they ship an update, what did they write in What's new, did their rating drop?
-- **Investors and analysts** tracking install tiers (1M+ → 5M+) and ratings of a portfolio of apps.
-- **Agencies and app studios** that report on their own apps every day or week.
-- **AI agents** that need fresh Google Play facts about an app in one call.
-
-## Why this tracker
-
-| | This actor | Typical Google Play scrapers |
-|---|---|---|
-| Price per app | **$0.0005** | $0.0003 – $0.0007 |
-| Start fee | **$0.00005** | up to $0.01 per run |
-| Change tracking (`changedFields`, `changes`) | **yes, built in** | usually not |
-| Only-changed mode (pay only for apps that changed) | **yes** | usually not |
+- **App marketers and ASO teams**: when did a competitor ship an update, what does What's new say, did the rating drop, did the icon, screenshots or description change?
+- **Investors and analysts**: installs per day and ratings for a portfolio of apps.
+- **Agencies and app studios**: a daily or weekly report per app and country, with local prices and ratings.
+- **AI agents**: fresh Google Play facts about an app in one call.
 
 ## Input
 
 | Field | Type | Description |
 |---|---|---|
-| `apps` | array of strings | Package names (`com.duolingo`) or Google Play app URLs. Up to 1,000 per run. **Required.** |
-| `country` | string | Two-letter Google Play country (US, GB, DE, IN...). Default `US`. |
-| `onlyChanged` | boolean | Return and charge only apps that are new to the tracker or changed since the previous run. Default `false`. |
+| `apps` | array | Package names or Google Play links, up to 1,000 per run. Several in one line, separated by commas, work too. **Required.** |
+| `countries` | array | Codes or English names: `US`, `Germany`, `UK`. Up to 50. One row (and one charge) per app and country. Default US. |
+| `onlyChanged` | boolean | Return and charge only apps that are new to the tracker or changed since they were last returned. |
+| `watchFields` | array | Which fields count as a change, for example `["version", "updatedOn"]`. Empty = all except the ratings count and exact installs, which move every day. |
+| `trackerName` | string | Separate memory for each schedule, for example `client-a daily`. |
+| `country` | string | One country; used only when `countries` is empty. |
 
 ### Example input
 
 ```json
 {
-  "apps": ["com.spotify.music", "https://play.google.com/store/apps/details?id=com.duolingo"],
-  "country": "US",
+  "apps": ["com.chucklefish.stardewvalley", "https://play.google.com/store/apps/details?id=com.duolingo"],
+  "countries": ["US", "Germany"],
   "onlyChanged": false
 }
 ```
 
 ## Output
 
-Real row from a check on Dec 19, 2026 (description shortened):
+A real row from December 27, 2026 (long texts and links shortened):
 
 ```json
 {
   "valid": true,
-  "appId": "com.spotify.music",
-  "url": "https://play.google.com/store/apps/details?id=com.spotify.music",
-  "title": "Spotify: Music and Podcasts",
-  "developer": "Spotify AB",
-  "rating": 4.3,
-  "ratingsCount": 36794172,
-  "ratingsCountText": "36.8M",
-  "installs": "1B+",
-  "installsMin": 1000000000,
-  "updatedOn": "2026-12-15",
-  "genre": "Music & Audio",
-  "categoryId": "MUSIC_AND_AUDIO",
-  "contentRating": "Teen",
-  "free": true,
-  "price": 0,
-  "containsAds": true,
-  "inAppPurchases": true,
+  "appId": "com.chucklefish.stardewvalley",
+  "country": "DE",
+  "title": "Stardew Valley",
+  "developer": "ConcernedApe",
+  "installs": "5M+",
+  "installsExact": 7455268,
+  "installsPerDayLifetime": 2620,
+  "installsPerDay": null,
+  "installsDelta": null,
+  "rating": 4.5,
+  "ratingExact": 4.526,
+  "ratingsCount": 205168,
+  "ratingsCountText": "190K",
+  "ratingsCountDelta": null,
+  "reviewsCount": 2791,
+  "ratingsByStar": { "1": 13359, "2": 5116, "3": 8527, "4": 11369, "5": 166738 },
+  "version": "1.6.15.3",
+  "updatedOn": "2026-06-26",
+  "daysSinceUpdate": 184,
+  "releasedOn": "2019-03-13",
+  "minAndroid": "5.0",
+  "targetSdk": 35,
+  "price": 4.69,
+  "currency": "EUR",
+  "free": false,
+  "inAppPurchases": false,
+  "inAppPriceRange": null,
+  "containsAds": false,
   "editorsChoice": true,
-  "summary": "Listen to songs, play podcasts, create playlists and discover music you'll love",
-  "whatsNew": "We're always making changes and improvements to Spotify. To make sure you don't miss a thing, just keep your Updates turned on.",
-  "descriptionLength": 3856,
-  "description": "With the Spotify music and podcast app, you can play millions of songs...",
+  "genre": "Simulation",
+  "categoryId": "GAME_SIMULATION",
+  "contentRating": "USK: Ages 6+",
+  "whatsNew": "-Various bug...",
+  "summary": "The smash hi...",
+  "description": "Stardew Vall...",
   "icon": "https://play-lh.googleusercontent.com/...",
-  "country": "US",
-  "isNew": false,
-  "changedFields": ["rating", "updatedOn"],
-  "changes": { "rating": { "from": 4.4, "to": 4.3 }, "updatedOn": { "from": "2026-12-08", "to": "2026-12-15" } },
-  "previousCheckedAt": "2026-12-18T12:00:00.000Z",
-  "checkedAt": "2026-12-19T12:00:00.000Z"
+  "screenshots": ["https://play-lh.googleusercontent.com/..."],
+  "isNew": true,
+  "changedFields": [],
+  "changes": {},
+  "previousCheckedAt": null
 }
 ```
 
-On the first check of an app `isNew` is `true` and `changes` is empty. The `changes` values above illustrate a second run.
+On a later run a change looks like this (illustration): `"changedFields": ["version"], "changes": { "version": { "from": "1.6.15.3", "to": "1.6.16" } }`.
 
-A failed lookup returns a free row like `{"valid": false, "appId": "com.example.missing", "httpStatus": 404, "error": "App not found in Google Play for country US ..."}`.
+An app that is not in the store of that country gives a free row: `{"valid": false, "appId": "...", "country": "IN", "httpStatus": 404, "error": "..."}`.
 
-`ratingsCount` is the exact ratings count from the page data when Google Play includes it (36,794,172 for Spotify on Dec 19, 2026); otherwise the rounded number shown on the page (36.8M → 36,800,000). `installs` is Google Play's public install tier (for example `1B+`); `installsMin` is that tier as a number.
+**Good to know**
 
-## Run it with the API
+- `installsExact` and `ratingsCount` are worldwide numbers. `rating`, `ratingsByStar`, `reviewsCount` and `price` belong to the country. `ratingsCountText` is the label printed on that country's page.
+- `installsPerDay` needs a check made at least 12 hours earlier.
+- `version` and `minAndroid` are `null` when Google Play itself says that they vary by device (Duolingo, for example).
+- The page is read in English. The description is cut at 2,000 characters.
 
-### curl
+## Daily monitoring
+
+Create a Schedule in Apify Console, turn on `onlyChanged`, set a `trackerName` and connect Slack, email, Google Sheets or a webhook. You pay only for apps that changed. The first run returns every app once.
+
+A run stops after 10 minutes by default. Whatever was not reached is counted in a free row and not charged; for long lists raise the run timeout or split the list. The same goes for your maximum cost per run: a change that was cut off by the limit comes back in the next run.
+
+## Run it from code
+
+**curl**
 
 ```bash
 curl -X POST "https://api.apify.com/v2/acts/datatools_lab~crypto-prices-market-cap-api/run-sync-get-dataset-items" \
   -H "Authorization: Bearer $APIFY_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"apps":["com.spotify.music","com.duolingo"],"country":"US"}'
+  -d '{"apps":["com.spotify.music","com.duolingo"],"countries":["US"]}'
 ```
 
-### Python
+**Python**
 
 ```python
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
 run = client.actor("datatools_lab/crypto-prices-market-cap-api").call(
-    run_input={"apps": ["com.spotify.music", "com.duolingo"], "onlyChanged": True}
+    run_input={"apps": ["com.spotify.music", "com.duolingo"], "onlyChanged": True, "trackerName": "daily"}
 )
 for app in client.dataset(run["defaultDatasetId"]).iterate_items():
-    print(app["appId"], app.get("installs"), app.get("rating"), app.get("changedFields"))
+    print(app["appId"], app.get("installsExact"), app.get("rating"), app.get("changedFields"))
 ```
 
-### Node.js
+**Node.js**
 
-```javascript
+```js
 import { ApifyClient } from 'apify-client';
 
-const client = new ApifyClient({ token: process.env.APIFY_TOKEN });
+const client = new ApifyClient({ token: 'YOUR_APIFY_TOKEN' });
 const run = await client.actor('datatools_lab/crypto-prices-market-cap-api').call({
   apps: ['com.spotify.music', 'com.duolingo'],
-  onlyChanged: true,
+  countries: ['US', 'Germany'],
 });
 const { items } = await client.dataset(run.defaultDatasetId).listItems();
-for (const app of items) console.log(app.appId, app.installs, app.rating, app.changedFields);
+console.log(items.map((a) => [a.title, a.country, a.price, a.currency, a.installsExact]));
 ```
 
-### Daily monitoring
-
-Create a Schedule in Apify Console (for example every day at 08:00), turn on `onlyChanged`, and connect a webhook, Slack, Google Sheets or email integration. You only pay for apps that actually changed.
+The address says "crypto-prices" because this listing used to be another tool; it is the Google Play tracker now.
 
 ## Use with AI agents / MCP
 
-This actor works as a tool in the Apify MCP server, so Claude, Cursor or any MCP client can call it:
+Add the actor to Claude, Cursor or any MCP client:
 
 ```
 https://mcp.apify.com?tools=datatools_lab/crypto-prices-market-cap-api
 ```
 
-Example prompt: *"Check com.spotify.music and com.duolingo on Google Play and tell me which one updated this week."*
+Example prompt: *"Check com.spotify.music and com.duolingo on Google Play and tell me which one was updated this week."*
 
 ## Pricing
 
-Pay per event: **$0.0005 per app checked = $0.50 per 1,000 apps**, plus $0.00005 per run start. 10,000 app checks cost $5.00. Errors, not-found apps and unchanged apps in only-changed mode are free. Set a maximum cost per run in Apify Console to stay in budget.
+**$0.0005 per app and country = $0.50 per 1,000**, plus $0.00005 per run start. 100 apps in 3 countries cost $0.15. Set a maximum cost per run in Apify Console to stay in budget.
 
 ## FAQ
 
-**Does it scrape reviews?** No. It reads only the public app detail page, which Google Play's robots.txt allows. Review pages and search are not used.
+**Does it collect reviews?** No, only the app page. For iOS reviews see [App Store Reviews Scraper](https://apify.com/datatools_lab/app-store-reviews-scraper).
 
-**Which data source?** The public, logged-out Google Play app page (`play.google.com/store/apps/details`). No login, no proxies.
+**Can I type an app name?** No. Open the app on Google Play and copy the link, so you never pay for the wrong app.
 
-**Why is `version` missing?** Google Play does not show the version number in the page HTML any more; `updatedOn` and `whatsNew` tell you when and what changed.
+**Where does the data come from?** The public, logged-out Google Play app page. No login and no proxies.
 
-**Is developer contact data included?** No. The actor does not collect emails, phone numbers or addresses.
-
----
-Made by Micro-API Lab. Issues and ideas welcome.
+**Is developer contact data included?** No emails, phone numbers or addresses.

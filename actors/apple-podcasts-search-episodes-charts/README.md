@@ -1,163 +1,152 @@
-# UK Companies House Lookup: company profiles, SIC codes and overdue filings
+# Google Ads Transparency Scraper: competitors' ads with text, dates and only-new alerts
 
-**Run it on Apify (no setup, pay per result):** https://apify.com/datatools_lab/apple-podcasts-search-episodes-charts
+Runs on Apify: https://apify.com/datatools_lab/google-ads-transparency-competitor-ads (pay per result).
 
-> The Apify store address keeps an older slug (`apple-podcasts-search-episodes-charts`) from a previous version of this actor. It is the UK Companies House Lookup; the slug does not change what it does.
+Give a list of **websites, company names or advertiser IDs**. Get every ad they run on Google from the public Google Ads Transparency Center: **headline and description as text**, YouTube link of video ads, first and last date shown, days running, countries, impression range, picture and ad page. Turn on **only-new mode** and a daily schedule returns just the ads that appeared since the last run.
 
-**Give it UK company numbers or company names. Get back one clean JSON row per company from the official Companies House register:** status, type, incorporation or dissolution date, registered office address and postcode, SIC codes with descriptions, previous names, accounts and confirmation statement deadlines, **overdue flags and days left until each deadline**.
+**Price: $0.79 per 1,000 ads, everything included.** Ad text and country details cost nothing extra. Errors, empty results and ads you already received in only-new mode are free. Apify adds its standard $0.00005 per run start.
 
-**Price: $1.00 per 1,000 companies** ($0.001 per company returned, plus the standard Apify start fee of $0.00005 per run). Not-found numbers, errors and companies removed by your filters are free. No API key, no login.
+No login, no API key, no Google account and no proxy needed.
 
-## Who uses it
+## What you can do with it
 
-- **Accountants and bookkeepers** looking for active companies with overdue accounts or confirmation statements (`overdueOnly`).
-- **Sales and lead-gen teams** building UK B2B lists by SIC code (e.g. `62` software, `4321` electricians) and checking that a company is still active.
-- **KYC, onboarding and credit teams** verifying a supplier or customer number, status and registered address in bulk.
-- **AI agents** that need a quick "is this UK company real and active?" check.
-
-## What makes it different
-
-- **Deadline fields are computed for you:** `accountsOverdue`, `confirmationStatementOverdue`, `daysUntilAccountsDue`, `daysUntilConfirmationStatementDue`, `companyAgeYears`.
-- **Filters are free:** `activeOnly`, `overdueOnly` and `sicCodePrefixes` drop companies before you pay for them.
-- **Company data only:** no officer or person records, so the output is safe to load into a CRM.
-- **Simple input:** paste numbers in any form (`445790`, `sc702856`, a register URL) or plain names.
+- **Watch competitors.** Schedule a daily run for up to 100 competitors and get only their new ads.
+- **Collect ad copy.** Headlines, descriptions and extra links of search ads come as separate columns, ready for a sheet or an AI prompt.
+- **See the A/B versions.** Paste the link of one ad, or read a whole competitor. Google often runs several versions of one ad. The `variations` column lists the picture or preview of each one. With `includeAllVariations` the headline and text of the first 10 versions are added, at the same price per ad.
+- **Find the ads that work.** Set `minDaysRunning` to 60: advertisers rarely keep paying for an ad that does not sell.
+- **See who else advertises a website.** A search by website returns every advertiser whose ads lead there, including affiliates and resellers. The free `SUMMARY` record lists them with ad counts.
+- **Check who is spending.** Run a prospect list with `onlyRunning` to see which companies advertise on Google right now. `SUMMARY` also shows about how many ads Google lists for each of them.
 
 ## Input
 
-| Field | Type | Default | What it does |
-|---|---|---|---|
-| `companyNumbers` | list of strings | – | Company numbers or register URLs. Short numbers are padded to 8 characters. |
-| `searchQueries` | list of strings | – | Company names or keywords to search on the register. |
-| `maxResultsPerQuery` | integer | 20 | Companies per search query (1–100). |
-| `fullProfile` | boolean | true | Open each search result for SIC codes, deadlines and overdue flags. Off = search list fields only (faster). |
-| `activeOnly` | boolean | false | Skip dissolved and closed companies (free). |
-| `overdueOnly` | boolean | false | Only active companies with overdue accounts or confirmation statement (others free). |
-| `sicCodePrefixes` | list of strings | – | Keep companies whose SIC code starts with one of these (others free). |
-
-### Example input
+| Field | Type | What it does |
+|---|---|---|
+| `targets` | list | Websites (`hubspot.com`), company names (`Nike, Inc.`), advertiser IDs (`AR16735076323512287233`) or Transparency Center links to a website, an advertiser or one ad. Up to 100, mixed |
+| `country` | text | Two-letter code where the ads were shown: `US`, `GB`, `DE`. Empty = all countries. A link with its own region keeps it |
+| `format` | select | `ALL`, `TEXT`, `IMAGE` or `VIDEO` |
+| `platform` | select | `ALL`, `SEARCH`, `YOUTUBE`, `SHOPPING`, `MAPS` or `PLAY` |
+| `includeAdText` | yes/no | Adds headline, description, display URL, extra links, YouTube link and landing page. Default off |
+| `includeAllVariations` | yes/no | Adds headline, description and text to every version of the ad (first 10). Turns on text and details. Slower. Default off |
+| `includeDetails` | yes/no | Adds countries, dates and impression ranges per country, platforms and category. Default on |
+| `onlyNew` | yes/no | First run: the current ads. Later runs with the same `stateKey`: only ads that started since the previous check |
+| `minDaysRunning` | number | Keep ads shown for at least N days |
+| `onlyRunning` | yes/no | Keep ads last shown within the past 3 days |
+| `dateFrom`, `dateTo` | text | Shown on or after / on or before, `YYYY-MM-DD` |
+| `maxAdsPerTarget` | number | Limit per competitor, 1 to 5,000. Default 100 |
+| `maxAdvertisersPerName` | number | How many accounts to read when a company name matches several. Default 1 |
+| `adTextLanguage` | select | Language of text read from pictures. Automatic, English, German, French, Spanish, Portuguese or Italian |
+| `stateKey` | text | Name of the only-new memory. Use one per monitor |
 
 ```json
-{
-  "companyNumbers": ["00445790", "SC702856"],
-  "searchQueries": ["greggs"],
-  "maxResultsPerQuery": 5,
-  "activeOnly": false
-}
+{ "targets": ["hubspot.com", "Nike, Inc."], "country": "US", "includeAdText": true, "onlyNew": true, "maxAdsPerTarget": 200 }
 ```
 
-### Example output (real row, 20 Dec 2026)
+## Output
+
+One row per ad. A real video ad (preview links shortened, first of six versions shown):
 
 ```json
 {
   "valid": true,
-  "companyNumber": "00445790",
-  "companyName": "TESCO PLC",
-  "companyStatus": "Active",
-  "companyType": "Public limited Company",
-  "incorporatedOn": "1947-11-27",
-  "dissolvedOn": null,
-  "companyAgeYears": 79,
-  "registeredOfficeAddress": "Tesco House, Shire Park, Kestrel Way, Welwyn Garden City, United Kingdom, AL7 1GA",
-  "postcode": "AL7 1GA",
-  "sicCodes": ["47110"],
-  "sicActivities": [{ "code": "47110", "description": "Retail sale in non-specialised stores with food, beverages or tobacco predominating" }],
-  "accountsLastMadeUpTo": "2026-02-28",
-  "accountsNextMadeUpTo": "2027-02-26",
-  "accountsNextDueBy": "2027-08-26",
-  "accountsOverdue": false,
-  "daysUntilAccountsDue": 249,
-  "confirmationStatementLastDate": "2026-06-18",
-  "confirmationStatementNextDate": "2027-06-18",
-  "confirmationStatementDueBy": "2027-07-02",
-  "confirmationStatementOverdue": false,
-  "daysUntilConfirmationStatementDue": 194,
-  "previousNames": [
-    { "name": "TESCO STORES (HOLDINGS) PUBLIC LIMITED COMPANY", "from": "1981-12-14", "to": "1983-08-25" },
-    { "name": "TESCO STORES (HOLDINGS) LIMITED", "from": "1947-11-27", "to": "1981-12-14" }
-  ],
-  "registerUrl": "https://find-and-update.company-information.service.gov.uk/company/00445790",
-  "checkedAt": "2026-12-20T09:00:00.000Z"
+  "target": "hubspot.com",
+  "country": "US",
+  "advertiserName": "Hubspot, Inc.",
+  "advertiserId": "AR10072600183532683265",
+  "creativeId": "CR12577402304283541505",
+  "domain": "hubspot.com",
+  "format": "VIDEO",
+  "firstShown": "2026-02-17",
+  "lastShown": "2026-12-25",
+  "daysRunning": 312,
+  "stillRunning": true,
+  "imageUrl": null,
+  "previewUrl": "https://displayads-formats.googleusercontent.com/ads/preview/content.js?...",
+  "adUrl": "https://adstransparency.google.com/advertiser/AR10072600183532683265/creative/CR12577402304283541505",
+  "countries": ["CA", "US"],
+  "countryCount": 2,
+  "platforms": [],
+  "impressionsMin": null,
+  "impressionsMax": null,
+  "category": null,
+  "variationCount": 6,
+  "variations": [{ "imageUrl": null, "width": null, "height": null, "previewUrl": "https://displayads-formats.googleusercontent.com/ads/preview/content.js?..." }],
+  "videoUrl": "https://www.youtube.com/watch?v=zvHTQH1Vdmw",
+  "landingUrl": "https://www.hubspot.com/crm/e010a",
+  "scrapedAt": "2026-12-25T15:21:23.656Z"
 }
 ```
 
-A number that does not exist returns `{"valid": false, "companyNumber": "...", "error": "Company number not found on the Companies House register"}` and is not charged.
+The text columns of a HubSpot search ad:
 
-## How much does it cost?
-
-You pay only for companies returned: **$0.001 each = $1.00 per 1,000** (plus $0.00005 per run start).
-
-> Note: on the pricing card this event may still show the old title "Podcast or episode returned" - it is charged once per company returned.
-
-| Run | Companies returned | Cost |
-|---|---|---|
-| Check 50 supplier numbers | 50 | $0.05 |
-| 500 active IT companies from searches | 500 | $0.50 |
-| 5,000 numbers from a CRM export | 5,000 | $5.00 |
-
-## Run it from code
-
-**curl**
-
-```bash
-curl -X POST "https://api.apify.com/v2/acts/datatools_lab~apple-podcasts-search-episodes-charts/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"companyNumbers":["00445790"],"searchQueries":["greggs"],"maxResultsPerQuery":5}'
+```json
+{
+  "headline": "No CC Required - Free Landing Page Builder",
+  "description": "Attract more visitors and convert them into qualified business leads. Create custom landing pages with our free tool. No Coding Required. Free To Start.",
+  "displayUrl": "www.hubspot.com/",
+  "sitelinks": ["Create Your Own Landing Page", "Free Landing Page Templates", "Free Online Form Builder", "Free Content Tools"],
+  "adTextSource": "picture"
+}
 ```
 
-**Python**
+Versions of one HubSpot ad, read with `includeAllVariations` on 2026-12-26 (3 of its 8, sizes and links left out):
+
+```json
+[
+  { "headline": "Turn Leads Into Customers - No Contract Needed", "description": "Track deals, book meetings, and send follow-ups from one place. Get started with HubSpot." },
+  { "headline": "Set Up Fast and Start Selling - Free To Start", "description": "Track deals, book meetings, and send follow-ups from one place. Get started with HubSpot." },
+  { "headline": "Set Up Fast and Start Selling", "description": "Generate leads, close deals and create experiences." }
+]
+```
+
+The key-value store also holds `SUMMARY` (ads, advertisers and the approximate number of ads on Google per target) and `PROBLEMS` (targets with no ads or errors).
+
+## Use it from code
+
+curl:
+
+```bash
+curl -X POST "https://api.apify.com/v2/acts/datatools_lab~google-ads-transparency-competitor-ads/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"targets":["hubspot.com"],"country":"US","includeAdText":true,"maxAdsPerTarget":30}'
+```
+
+Python:
 
 ```python
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
-run = client.actor("datatools_lab/apple-podcasts-search-episodes-charts").call(
-    run_input={"searchQueries": ["plumbing leeds"], "activeOnly": True, "overdueOnly": True, "maxResultsPerQuery": 50}
+run = client.actor("datatools_lab/google-ads-transparency-competitor-ads").call(
+    run_input={"targets": ["hubspot.com"], "country": "US", "includeAdText": True, "onlyRunning": True}
 )
-for c in client.dataset(run["defaultDatasetId"]).iterate_items():
-    print(c["companyNumber"], c["companyName"], c.get("accountsNextDueBy"), c.get("accountsOverdue"))
+for ad in client.dataset(run["defaultDatasetId"]).iterate_items():
+    print(ad.get("headline"), "|", ad.get("description"), "|", ad.get("daysRunning"))
 ```
 
-### Node.js
-
-```bash
-npm install apify-client
-```
+Node.js:
 
 ```js
 import { ApifyClient } from 'apify-client';
 
-const client = new ApifyClient({ token: process.env.APIFY_TOKEN });
-const run = await client.actor('datatools_lab/apple-podcasts-search-episodes-charts').call({
-  "companyNumbers": ["00445790", "SC702856"],
-  "searchQueries": ["greggs"],
-  "maxResultsPerQuery": 5,
-  "activeOnly": false
+const client = new ApifyClient({ token: 'YOUR_APIFY_TOKEN' });
+const run = await client.actor('datatools_lab/google-ads-transparency-competitor-ads').call({
+  targets: ['hubspot.com', 'monday.com'], country: 'US', includeAdText: true, onlyNew: true,
 });
 const { items } = await client.dataset(run.defaultDatasetId).listItems();
-console.log(items);
+console.log(items.map((ad) => [ad.target, ad.headline, ad.videoUrl]));
 ```
+
+The address keeps an older name of this actor. It is the Google Ads scraper described here.
 
 ## Use with AI agents / MCP
 
-Add the actor to Claude, Cursor or any MCP client through the Apify MCP server:
+Add `https://mcp.apify.com?tools=datatools_lab/google-ads-transparency-competitor-ads` to Claude, Cursor or any MCP client and ask: "Which new Google ads did my competitors start this week, and what do the headlines promise?"
 
-```
-https://mcp.apify.com?tools=datatools_lab/apple-podcasts-search-episodes-charts
-```
+## Limits
 
-The agent can then ask: *"Is UK company 00445790 active and are its accounts overdue?"* and gets the JSON row above.
-
-## Data source and limits
-
-- Data comes from the public, logged-out Companies House register pages (find-and-update.company-information.service.gov.uk). Companies House does not check the accuracy of what companies file.
-- The actor returns company-level data only. It does not return officers, persons with significant control or any personal contact data.
-- Search returns what the register's own name search returns (20 per page, up to 100 per query here).
-- Requests are spaced politely; very large lists take a few minutes.
-
-## FAQ
-
-**Do I need a Companies House API key?** No.
-
-**Why is a company missing from my output?** It was removed by `activeOnly`, `overdueOnly` or `sicCodePrefixes` (free), or the number was not found (a free `valid:false` row explains why).
-
-**How is "overdue" decided?** For active companies: the register marks it overdue, or the "due by" date is before today (UTC).
+- The data is what Google publishes. It has no spend, clicks or keywords.
+- Impression ranges and platforms are often empty: Google publishes them only for some countries, mostly in the EU.
+- Google shows most text ads as a picture, so the text is read from it by OCR on our side. In our tests the text was mostly exact, but small mistakes happen, mainly in ads with icons or ratings. `imageUrl` lets you check.
+- Reading pictures takes about 1 to 3 seconds per ad. For more than 200 ads with text raise the run timeout, or leave `includeAdText` off. `includeAllVariations` reads up to ten times more.
+- Sometimes Google asks to slow down. The run then waits, up to 4 minutes in total, and goes on. If that does not help, it stops, keeps the rows it has and lists the reason in `PROBLEMS`. Run it again a few minutes later.
+- Not affiliated with Google.

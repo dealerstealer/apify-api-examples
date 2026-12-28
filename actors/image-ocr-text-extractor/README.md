@@ -1,30 +1,27 @@
-# Image OCR: Image to Text Extractor API (100+ Languages, Bulk)
+# Image & Scanned PDF to Text: Bulk OCR API (100+ Languages)
 
-Image OCR API: image URLs → extracted text in 100+ languages, with lines, confidence and positions. Bulk image to text for screenshots, scans, receipts, invoices and labels. $0.90 per 1,000 images; images without text are free.
+Run it on Apify: [https://apify.com/dealerstealer/image-ocr-text-extractor](https://apify.com/dealerstealer/image-ocr-text-extractor)
 
-**Run it on Apify:** https://apify.com/dealerstealer/image-ocr-text-extractor
+**$0.90 per 1,000 images · $1.80 per 1,000 scanned PDF pages · no text, broken links and duplicates are free · no API key · nothing required: press Start and the prefilled image is read in seconds.**
 
-[![image-ocr-text-extractor actor](https://apify.com/actor-badge?actor=dealerstealer/image-ocr-text-extractor)](https://apify.com/dealerstealer/image-ocr-text-extractor)
+Call this when you need the text inside images: screenshots, scanned PDFs, receipts, invoices, product labels, signs. Input: image or PDF links (or another Actor's dataset). Output: one JSON item per image or PDF page with the full text, lines with confidence and position, and (optional) receipt fields: merchant, date, total, tax. Cost: $0.0009 per image and $0.0018 per PDF page with readable text; images and pages without text, broken links and duplicates are free.
 
-**$0.90 per 1,000 images · images without text, broken links and duplicates are free · no API key · nothing required: press Start and the prefilled image is read in seconds.**
+Give it links. It downloads each file, draws the pages of a PDF, cleans it up (turns phone photos upright, removes transparency, enlarges small screenshots) and reads it with **Tesseract 5**, the open-source OCR engine. You get the text, and for every line its confidence and its position in the image.
 
-Call this when you need the text inside images: screenshots, scanned pages, receipts, invoices, product labels, signs. Input: image links (or another Actor's dataset). Output: one JSON item per image with the full text, lines with confidence and position, and (optional) receipt fields: merchant, date, total, tax. Cost: $0.0009 per image with readable text; images without text, broken links and duplicates are free.
-
-Give it image links. It downloads each image, cleans it up (turns phone photos upright, removes transparency, enlarges small screenshots) and reads it with **Tesseract 5**, the open-source OCR engine. You get the text, and for every line its confidence and its position in the image.
-
-- **Formats:** JPEG, PNG, WebP, AVIF, TIFF, GIF (first frame), SVG, `data:image/...;base64` URIs
+- **Formats:** scanned PDF (every page), JPEG, PNG, WebP, AVIF, HEIC iPhone photos, TIFF (every page), GIF (first frame), SVG, `data:` base64 URIs. GitHub file pages and Dropbox or Google Drive share links are turned into direct links
 - **Languages:** 12 built in — English, German, French, Spanish, Italian, Portuguese, Dutch, Polish, Russian, Ukrainian, Chinese (simplified), Japanese — plus 100+ more (Arabic, Hindi, Korean, Turkish, Greek, Hebrew, Thai, Vietnamese…) downloaded once per run. Up to 5 languages at once.
-- **Receipts and invoices:** switch on `receiptFields` and each row also gets merchant, date, total, subtotal, tax, currency and document number, at no extra charge. `totalVerified` tells you which totals agree with the other amounts on the same receipt, so you know which ones to check by eye.
+- **Receipts and invoices:** switch on `receiptFields` and each row also gets merchant, date, total, subtotal, tax, tip, amount still due, currency and document number, at no extra charge. `totalVerified` tells you which totals agree with the other amounts on the same receipt, so you know which ones to check by eye.
 - **Layout:** automatic page layout reads tables and receipts line by line; a "sparse" mode for screenshots and labels.
+- **Turned pages:** scans and photos turned by 90°, 180° or 270° are read correctly; `textRotation` tells you how far the page was turned.
 - **Positions:** line (and optionally word) boxes in original image pixels — useful for highlighting, redaction or cropping.
-- **Fair billing:** you pay only when text was actually found. Blank images, photos without text, 404s, HTML pages, PDFs, damaged files and duplicate links cost nothing.
+- **Fair billing:** you pay only when text was actually found. Blank images, photos without text, pages that come out as unreadable noise, 404s, HTML pages, damaged or locked files and duplicate links cost nothing. If Apify restarts a run, finished images and pages are not charged again.
 - **No external API, no API key.** Everything runs inside the Actor.
 
 ## Input
 
 | Field | What it is | Default |
 |---|---|---|
-| `imageUrls` | List of image links | — |
+| `imageUrls` | List of image or PDF links | — |
 | `imageUrlsText` | Same, one link per line (for people using the form) | — |
 | `datasetId` + `datasetField` | Read links from another run's dataset, e.g. a scraper's `imageUrl` / `images` field | `imageUrl` |
 | `languages` | Language codes, e.g. `["eng"]`, `["eng","deu"]`, `["zh"]` | `["eng"]` |
@@ -33,8 +30,10 @@ Give it image links. It downloads each image, cleans it up (turns phone photos u
 | `pageLayout` | `auto`, `sparse`, `singleBlock`, `singleColumn`, `singleLine` | `auto` |
 | `includeLines` / `includeWords` | Add line / word details with confidence and boxes | `true` / `false` |
 | `minWordConfidence` | Drop words below this confidence (0–99) | `0` |
-| `onlyWithText` | Output only images where text was found | `false` |
-| `maxImages`, `maxFileSizeMb`, `maxMegapixels`, `timeoutSecs`, `maxConcurrency` | Limits | 1000, 20, 60, 30, auto |
+| `onlyWithText` | Output only images and pages where text was found | `false` |
+| `maxPagesPerFile` | Read only the first N pages of each PDF or TIFF | `50` |
+| `pdfDpi` | How sharp PDF pages are drawn; 300 for very small print | `200` |
+| `maxImages`, `maxFileSizeMb`, `maxMegapixels`, `timeoutSecs`, `maxConcurrency` | Limits | 1000, 50, 60, 30, auto |
 
 Example:
 
@@ -50,7 +49,7 @@ Example:
 
 ## Output
 
-One row per image:
+One row per image. A PDF or TIFF gives one row per page, with `page` and `pageCount`; rows can arrive out of order, so sort by `inputIndex` and `page`.
 
 ```json
 {
@@ -74,7 +73,32 @@ One row per image:
   "imageWidth": 640,
   "imageHeight": 480,
   "rotatedByExif": false,
+  "textRotation": 0,
+  "page": 1,
+  "pageCount": 1,
+  "note": null,
   "ocrMs": 1076
+}
+```
+
+### Scanned PDF
+
+Input: `{"imageUrls": ["https://raw.githubusercontent.com/ocrmypdf/OCRmyPDF/main/tests/resources/cardinal.pdf"], "includeLines": false}`
+
+A 4-page scan with every page turned a different way gives 4 rows. Page 2, shortened:
+
+```json
+{
+  "inputIndex": 0,
+  "page": 2,
+  "pageCount": 4,
+  "ok": true,
+  "hasText": true,
+  "text": "The LinnSequencer\n32 Track MIDI Sequence Recorder\n\n...",
+  "wordCount": 709,
+  "meanConfidence": 95.8,
+  "imageFormat": "pdf",
+  "textRotation": 90
 }
 ```
 
@@ -93,6 +117,8 @@ Each row then also contains:
   "total": 30.3,
   "subtotal": 28.58,
   "tax": 1.72,
+  "tip": null,
+  "amountDue": null,
   "currency": "MYR",
   "documentNumber": "593101",
   "totalVerified": true,
@@ -100,7 +126,7 @@ Each row then also contains:
 }
 ```
 
-`totalVerified` is `true` when the total equals cash minus change, or subtotal plus tax, read from the same image. A field that was not found is `null`. `receipt` is `null` when the image does not look like a receipt or invoice. `dateAmbiguous: true` means a date like 03/04/2026 could be read both ways: set `dateOrder`.
+`totalVerified` is `true` when the total equals cash minus change, or subtotal plus tax (with the tip or minus a discount when printed), read from the same image. `amountDue` is the "Balance due" line of an invoice: 0 when it is paid, while `total` stays the invoice total. A field that was not found is `null`. `receipt` is `null` when the image does not look like a receipt or invoice. `dateAmbiguous: true` means a date like 03/04/2026 could be read both ways: set `dateOrder`.
 
 A failed image looks like `{"ok": false, "error": "HTTP 404", "text": null, ...}` and is not charged. An image without text gives `{"ok": true, "hasText": false, "text": ""}` and is not charged either.
 
@@ -108,21 +134,23 @@ Run totals (images with text, without text, failed, duplicates, charged) are sav
 
 ## Pricing
 
-**$0.0009 per image where text was found** ($0.90 per 1,000). Apify's standard start event ($0.00005 per GB of run memory, once per run) also applies. Free: images without text, download errors, HTTP errors, non-images, PDFs, HEIC, damaged files, too-large files, duplicates. The run respects your "max cost per run" limit and stops cleanly when it is reached.
+**$0.0009 per image where text was found** ($0.90 per 1,000). **A PDF page counts as two images: $0.0018 per page where text was found** ($1.80 per 1,000). A TIFF page counts as one image. Apify's standard start event ($0.00005 per GB of run memory, once per run) also applies. Free: images and pages without text, download errors, HTTP errors, web pages, damaged or password-protected files, too-large files, duplicates. The run respects your "max cost per run" limit and stops cleanly when it is reached.
 
 ## Who uses it
-- Back-office automation reading receipts, invoices and scanned forms
+- Back-office automation reading receipts, invoices, scanned PDFs and forms
+- Archives and law, medical or property offices turning old scans into searchable text
 - Developers and AI agents that need the text of a screenshot or photo
 - E-commerce and data teams extracting text from labels and product images
 
-## How much does it cost to extract text from images?
+## How much does it cost to extract text from images and PDFs?
 
-You pay $0.0009 for each image that contained readable text, plus Apify's start fee of $0.00005 per run (1 GB memory). There is no separate fee for images that were checked but had no text.
+You pay $0.0009 for each image and $0.0018 for each PDF page that contained readable text, plus Apify's start fee of $0.0002 per run (4 GB memory). There is no separate fee for images or pages that were checked but had no text.
 
 | Example run | Images | Cost |
 |---|---|---|
 | Quick test (prefilled input) | 1 | about $0.001 |
 | A batch of receipts | 1,000 | $0.90 |
+| A 100-page scanned PDF | 100 pages | $0.18 |
 | A product-label archive | 20,000 | $18.00 |
 
 Add `maxTotalChargeUsd` to cap one run.
@@ -145,18 +173,17 @@ for item in client.dataset(run["defaultDatasetId"]).iterate_items():
     print(item)
 ```
 
-Node.js (`npm install apify-client`), read receipts and keep only checked totals:
+Node.js (`npm i apify-client`):
 ```js
 import { ApifyClient } from 'apify-client';
 
 const client = new ApifyClient({ token: 'YOUR_APIFY_TOKEN' });
 const run = await client.actor('dealerstealer/image-ocr-text-extractor').call({
-  imageUrls: ['https://raw.githubusercontent.com/zzzDavid/ICDAR-2019-SROIE/master/data/img/105.jpg'],
-  receiptFields: true,
+  imageUrls: ['https://raw.githubusercontent.com/ocrmypdf/OCRmyPDF/main/tests/resources/cardinal.pdf'],
   includeLines: false,
 });
 const { items } = await client.dataset(run.defaultDatasetId).listItems();
-console.log(items.filter((r) => r.receipt?.totalVerified).map((r) => r.receipt));
+console.log(items.map((x) => `${x.page}/${x.pageCount}: ${x.text}`));
 ```
 
 ## Use with AI agents (MCP)
@@ -179,19 +206,25 @@ Set `includeLines: false` to get just the text and keep responses small.
 
 Tested on clean scans, screenshots, receipts, tables, a German invoice, Russian and Chinese text, and the classic Tesseract test images: clean printed text comes out almost perfectly (mean confidence 90–96).
 
-- **Receipt fields, measured on 260 scanned receipts** from the public SROIE dataset (worn, low-resolution Malaysian till receipts; the rules were tuned on part of them): total correct on 75%, date on 78%, merchant name on 74%. Of the 102 totals marked `totalVerified: true`, 101 were correct. Of the other totals found, about two in three were correct, so check those by eye. Most misses are OCR reading a faded digit wrong.
+- **Receipt fields, measured on 300 scanned receipts** from the public SROIE dataset (worn, low-resolution Malaysian till receipts): total correct on 71%, date on 68%. Of the 103 totals marked `totalVerified: true`, 101 were correct. Check the other totals by eye. Most misses are OCR reading a faded digit wrong.
 - Receipt fields are read with plain rules, not an AI model. Labels in English, German, French, Spanish, Italian, Dutch, Polish, Russian and Ukrainian are known; the accuracy above was measured on English receipts only. Line items are not split out.
 - **Best for printed text.** Handwriting is mostly not readable. Captchas are not supported.
 - Blurry, dark, skewed or low-resolution phone photos lose words. Check `meanConfidence`: above ~85 is usually clean, below ~60 expect mistakes.
 - Tables come out as text lines (columns separated by spaces), not as structured cells.
-- Text rotated 90° inside the image is not detected; phone photos with EXIF orientation are turned upright automatically.
-- **HEIC (iPhone), BMP and PDF files are not supported** yet — they fail for free. For PDFs with a text layer use a PDF-to-text Actor.
+- Pages turned by 90°, 180° or 270° are detected; a page tilted by 10–45° is not straightened.
+- PDF pages are always read as pictures, also when the PDF already contains text. For PDFs made on a computer (not scanned) our [PDF to Text Extractor](https://apify.com/dealerstealer/pdf-to-text-extractor) is faster and exact.
+- Files longer than `maxPagesPerFile` are cut; `note` tells you when that happened.
+- PDF pages are drawn at 200 DPI; very small print may need `pdfDpi: 300`.
+- A bare "$" is reported as USD unless the receipt shows Canadian or Australian tax words; with only "GST" on it, `currency` is `null`.
+- Amounts without cents ($11, ¥1,639) are read only on documents that print no cents at all and show a currency sign.
+- **BMP files and PDFs that need a password are not supported** — they fail for free.
 - Each extra language makes OCR slower. Choose only the languages that are really in the images.
-- Speed: about 1 second of CPU per typical image; a run with 1 GB memory handles roughly 15–60 images per minute depending on size. Use 2–4 GB memory for big batches.
+- Speed, measured on Apify with the default 4 GB of memory: 16 receipts in 6 seconds, 7 very dense A4 PDF pages in 16 seconds. The default 10-minute run therefore reads roughly 200 dense pages or 1,000 receipts; set a longer run timeout for more. A run that is short of time stops by itself, keeps what it has read and says so.
+- Do not lower the memory for PDFs: with 1 GB a dense page took more than 30 seconds.
 
 ## Privacy
 
-Images are processed in memory and are not stored; only the text you see in the dataset is saved.
+Files are processed in memory and are not stored; only the text you see in the dataset is saved.
 
 ## FAQ
 
@@ -201,7 +234,9 @@ Images are processed in memory and are not stored; only the text you see in the 
 
 **Can it read receipts and invoices?** Yes. Set `receiptFields: true` to get merchant, date, total, subtotal, tax, currency and document number next to the text. Filter on `receipt.totalVerified` to separate totals that passed a cross-check from those to review. Line items are not split out.
 
-**HEIC or PDF files?** Not supported yet; they fail for free.
+**Does it read scanned PDFs?** Yes, every page up to `maxPagesPerFile` (50 by default), one row per page. Blank pages are free.
+
+**iPhone HEIC photos?** Yes, no conversion needed.
 
 **Are my images stored?** No. They are processed in memory; only the text is saved to your dataset.
 

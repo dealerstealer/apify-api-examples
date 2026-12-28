@@ -15,6 +15,9 @@ It also converts a list of URLs, raw HTML, or HTML from another Actor's dataset.
 - **Updates down to the chunk.** Every chunk has an `id` that stays the same while its text stays the same. On a changed page, `isNew` marks the chunks to embed and `removedChunkIds` lists the ones to delete.
 - **Finds pages by itself.** It reads the sitemap and follows links, stays inside the section you gave, and respects robots.txt.
 - **Chunks that make sense.** They are cut at headings, paragraphs and sentences, and carry the full heading path. A long table repeats its header row in every piece; code blocks stay fenced.
+- **Documentation pages stay complete.** Reader-mode extraction is made for news and drops link cards, code panels and index lists. This Actor compares its result with the main part of the page and puts the lost blocks back. On `docs.apify.com/storage`, for example, reader mode alone leaves the section "Storage types" empty; here you get its three cards with links and text.
+- **Wikis and GitBook sites too.** Wikipedia articles keep their section headings and sources, without the "[edit]" links. GitBook pages come without the site menu and with their link lists. Index pages such as the PostgreSQL manual keep their full contents list.
+- **Code samples stay usable.** Highlighted code from Docusaurus, Shiki, Sphinx, Rouge and GitHub becomes a fenced block with its line breaks and language. Cells that span several rows are repeated, so every value stays in its own column.
 - **One file for a chat.** `combinedFile` saves all pages as one Markdown file for ChatGPT, Claude Projects or NotebookLM, at no extra charge.
 - **Cheap.** Plain HTTP requests, no browser. In our test 60 pages of the Python documentation took 10 seconds.
 
@@ -28,6 +31,7 @@ It also converts a list of URLs, raw HTML, or HTML from another Actor's dataset.
 | Download error, HTTP 403/404/500, page too large, not HTML | free |
 | Empty page, or page built only by JavaScript | free |
 | Duplicate address, or the same crawled page under two addresses | free |
+| Pages already returned, when the server restarts a run | free |
 
 | Example | Pages charged | Cost |
 |---|---|---|
@@ -90,16 +94,16 @@ One row per page. This one is from a real run, shortened:
   "title": "Dataset | Platform | Apify Documentation",
   "language": "en",
   "mode": "article",
-  "charCount": 14463,
-  "wordCount": 2163,
-  "contentHash": "7b355c7a041de742",
-  "markdown": "# Dataset | Platform | Apify Documentation\n\nDataset storage enables you to ...",
+  "charCount": 18123,
+  "wordCount": 2169,
+  "contentHash": "28d0e17443a7c03c",
+  "markdown": "# Dataset\n\nDataset storage enables you to ...",
   "chunks": [
     {
       "index": 2,
       "id": "34818ca9cb051f9a",
       "heading": "Dataset schema",
-      "headingPath": ["Dataset | Platform | Apify Documentation", "Dataset schema"],
+      "headingPath": ["Dataset", "Dataset schema"],
       "charCount": 325,
       "text": "- `fields` - JSON Schema describing each item's structure, ...",
       "isNew": true
@@ -109,7 +113,7 @@ One row per page. This one is from a real run, shortened:
 }
 ```
 
-`change` is `new`, `changed` or `removed` (the page answers 404 or 410, or now redirects elsewhere). When nothing changed, the run returns one free row with `change: "none"`. Failed pages have `ok: false` and a plain reason in `error`.
+`change` is `new`, `changed` or `removed` (the page answers 404 or 410, now redirects elsewhere, or now repeats the text of another page). When nothing changed, the run returns one free row with `change: "none"`. Failed pages have `ok: false` and a plain reason in `error`.
 
 ## Keep a RAG index up to date
 
@@ -117,7 +121,7 @@ One row per page. This one is from a real run, shortened:
 2. Schedule the same input daily or weekly.
 3. For `new` and `changed` rows, embed the chunks with `isNew: true` and delete `removedChunkIds`. For `removed` rows, delete everything stored for that address.
 
-Keep the content and chunk settings the same between runs. If you change them, every page is returned again once.
+Keep the content and chunk settings the same between runs. If you change them, every page is returned again once. Version 0.4 returns more of a documentation page and uses the heading on the page as the title line, so the first run after that update also returns every page once.
 
 ## Run it from code
 
@@ -172,6 +176,21 @@ https://mcp.apify.com?tools=dealerstealer/html-to-markdown
 
 Then ask, for example: *"Read the docs at https://docs.apify.com/storage and explain how datasets work."* To read one page, the agent sends `{"urls": ["https://example.com/post"], "keepLinks": false, "maxCharsPerPage": 30000}`.
 
+## Pay per request from AI agents
+
+AI agents can run this Actor and pay per request **without an Apify account**. The agent buys a prepaid Apify token from [Apify AGI](https://agi.apify.com) using **x402** (USDC on Base or Solana), MPP, Skyfire or a US card (minimum $1, hard spend cap, valid 14 days), then calls this Actor like any HTTP API. This Actor runs with limited permissions, so prepaid tokens work.
+
+The agent pays only the per-event price shown in Pricing ($0.0003 per page converted) plus a $0.00005 start fee. Add `maxTotalChargeUsd` to cap one run.
+
+```bash
+curl -X POST "https://api.apify.com/v2/acts/dealerstealer~html-to-markdown/run-sync-get-dataset-items?maxTotalChargeUsd=0.10" \
+  -H "Authorization: Bearer $APIFY_PREPAID_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"crawlSites":["https://docs.apify.com/storage"],"maxPages":20}'
+```
+
+Guide: [Apify agentic payments](https://docs.apify.com/agents/payments) and [x402 on Apify](https://docs.apify.com/integrations/x402).
+
 ## Who uses it
 
 - Developers who feed documentation, help centers and blogs into a RAG index
@@ -184,11 +203,19 @@ Then ask, for example: *"Read the docs at https://docs.apify.com/storage and exp
 - **No JavaScript.** Pages that build their text in the browser come back as a free error row. Use a browser-based Actor for those and send its HTML here through `datasetId`.
 - **No proxies and no way around blocks.** Sites that refuse automated requests return HTTP 403 or 429, free. Public pages only.
 - **robots.txt is respected in crawls.** Pages it closes are left out, and the log says how many. Single `urls` are opened as you list them.
-- **At most 5 pages of one website at a time.** A Crawl-delay in robots.txt is followed, up to 10 seconds.
-- Main-content detection uses Mozilla Readability and can keep a bit too much or too little on unusual layouts. Try `mode: "full"` then.
-- The memory for `onlyChanged` holds the latest 50,000 pages per `monitorName`. A changed link address alone does not count as a change.
+- **At most 5 pages of one website at a time.** A Crawl-delay in robots.txt is followed, up to 10 seconds. Timeouts, HTTP 429 and server errors are tried once more; when the site asks for a pause, the crawl waits up to 60 seconds.
+- If the address you give redirects to another host, such as `example.com/docs` to `docs.example.com/introduction`, the crawl reads the matching section there, not only that page.
+- Main-content detection uses Mozilla Readability plus a check against the main part of the page. It can keep a bit too much or too little on unusual layouts. Try `mode: "full"` then.
+- The memory for `onlyChanged` holds the latest 50,000 pages per `monitorName`. A changed link address alone does not count as a change. When we improve the text extraction, a page whose text comes out differently is returned once as changed.
 - For very large sites raise the run timeout. The Actor stops shortly before it and keeps what it has.
 
 ## Privacy
 
 Pages are read only to convert them. Results go to your own dataset; with `onlyChanged`, page addresses and text fingerprints are kept in a key-value store in your account.
+
+## More tools from us
+- [PDF to Text Extractor for bulk PDF links](https://apify.com/dealerstealer/pdf-to-text-extractor) – $2 per 1,000 PDFs
+- [Image OCR: image to text in 100+ languages](https://apify.com/dealerstealer/image-ocr-text-extractor) – $0.90 per 1,000 images
+- [Website Screenshot API & HTML to Image](https://apify.com/dealerstealer/website-screenshot-html-to-image) – $0.50 per 1,000
+- [Greenhouse, Lever & Ashby jobs scraper](https://apify.com/dealerstealer/greenhouse-lever-ashby-jobs)
+- [VIN report: specs, recalls, complaints (NHTSA)](https://apify.com/dealerstealer/vin-report-specs-recalls-complaints-nhtsa)
