@@ -19,7 +19,7 @@ Give it a list of feed URLs or website URLs. You get one clean row per feed item
 - Media RSS (`media:content`, `media:thumbnail`, `media:group`) — YouTube (video descriptions become the summary), news sites
 - Code in titles and texts stays readable: `Vec<T>` or "center a <div>" is not cut out as HTML
 - Any text encoding (UTF-8, Windows-1251, ISO-8859-1...), read from the HTTP header or the XML declaration (and corrected when a server announces the wrong one)
-- Feed discovery: give a homepage (`theverge.com`) and it reads `<link rel="alternate">`, then tries `/feed`, `/rss`, `/rss.xml`, `/feed.xml`, `/atom.xml`, `/index.xml`, `/feed.json`. Comment feeds are used last.
+- Feed discovery: give a homepage (`theverge.com`) and it reads `<link rel="alternate">`, then tries `/feed`, `/rss`, `/rss.xml`, `/feed.xml`, `/atom.xml`, `/index.xml`, `/feed.json`. If the homepage has no feed, it follows feed links on the page and looks on the site's own blog, news or changelog page. Comment feeds are used last.
 
 ## What you get for each item
 
@@ -105,7 +105,7 @@ Example item (illustrative values):
 A failed feed looks like this and is not charged:
 
 ```json
-{ "inputIndex": 2, "inputUrl": "https://example.com/", "ok": false, "error": "Web page without an RSS/Atom/JSON feed (none advertised, none at /feed, /rss.xml, /atom.xml...).", "httpStatus": 200, "title": null, "link": null }
+{ "inputIndex": 2, "inputUrl": "https://example.com/", "ok": false, "error": "Web page without an RSS/Atom/JSON feed (none advertised, none at /feed, /rss.xml, /atom.xml..., none on a blog or news page).", "httpStatus": 200, "title": null, "link": null }
 ```
 
 ## How much does it cost to read RSS feeds?
@@ -144,7 +144,7 @@ Add `maxTotalChargeUsd` to any API call to cap what one run can cost.
 | `contentFormat` | string | Include the full item body (content:encoded / Atom content / JSON Feed content). Default "none": only a short "summary" is returned. |
 | `maxSummaryChars` | integer | Cut "summary" to this many characters (0 = no limit). Default 500. |
 | `outputMode` | string | "items" (default): one dataset row per feed item, with feedTitle/feedUrl on each row. "feeds": one row per feed with feed info and an "items" array. |
-| `discoverFeeds` | boolean | If a URL is a web page, look for its feed (<link rel="alternate"> first, then /feed, /rss, /rss.xml, /feed.xml, /atom.xml, /index.xml, /feed.json). |
+| `discoverFeeds` | boolean | If a URL is a web page, look for its feed (<link rel="alternate"> first, then /feed, /rss, /rss.xml, /feed.xml, /atom.xml, /index.xml, /feed.json, then the site's blog or news page). |
 | `feedXml` | string | A feed you already have, pasted as text. Processed without downloading. |
 | `feedXmlBaseUrl` | string | Used to turn relative links in "feedXml" into absolute ones. Example: "https://example.com/feed". |
 | `onlyOk` | boolean | Do not output rows for failed or empty feeds (they are free either way). |
@@ -152,6 +152,8 @@ Add `maxTotalChargeUsd` to any API call to cap what one run can cost.
 | `maxConcurrency` | integer | How many feeds to download at the same time. Default 10. |
 | `timeoutSecs` | integer | Give up on a feed after this many seconds (free). Default 20. |
 | `maxFeedSizeMb` | integer | Feeds larger than this are skipped (free). Default 10 MB; huge podcast archives may need more memory too. |
+
+Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`, `startUrls`): they are read as the matching field here, and the last line of the run says how each one was read.
 
 ## Run it from code
 curl (returns the result rows directly):

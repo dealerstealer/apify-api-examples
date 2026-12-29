@@ -4,7 +4,7 @@ Runs on Apify: https://apify.com/datatools_lab/sports-scores-multi-league
 
 **Get new Product Hunt launches as clean JSON: product name, tagline, product link, launch date, days since launch and the categories it appeared in. Read many categories in one run, merged without duplicates, and switch on only-new mode for daily alerts.**
 
-- **Price: $0.80 per 1,000 launches** ($0.0008 per row; cheaper on Apify paid plans) plus Apify's $0.00005 start fee per run.
+- **Price: $0.29 per 1,000 launches** ($0.00029 per row; cheaper on Apify paid plans) plus Apify's $0.00005 start fee per run.
 - **Official public feeds only.** Reads Product Hunt's public Atom feeds (`/feed` and `/feed?category=<slug>`). No login, no API key, no proxies, no browser.
 - **Built for monitoring:** only-new mode remembers what it already returned, so a daily schedule gives you just the launches you have not seen.
 
@@ -40,6 +40,8 @@ What it does not return: upvote counts, ranks, comments or maker profiles. Those
 }
 ```
 
+Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`): they are read as the matching field here, and the last line of the run says how each one was read.
+
 ## Output
 
 One row per launch. A launch found in several category feeds is returned once, with all those categories listed.
@@ -69,9 +71,9 @@ Each feed holds the latest 50 launches. Three categories plus the main feed give
 
 | Run | Rows | Cost |
 |---|---|---|
-| 3 categories + main feed, no filters | about 150 | about $0.12 |
-| Daily only-new run, 3 categories | 10-40 | $0.008-$0.032 |
-| 10 categories, keyword filter | 30-100 | $0.024-$0.08 |
+| 3 categories + main feed, no filters | about 150 | about $0.04 |
+| Daily only-new run, 3 categories | 10-40 | $0.003-$0.012 |
+| 10 categories, keyword filter | 30-100 | $0.009-$0.029 |
 
 Use `keywords`, `launchedWithinDays` and `maxResults` to pay only for rows you want.
 

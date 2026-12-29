@@ -95,6 +95,8 @@ One recall record (illustrative values). Rows with `valid: false` carry an `erro
 | `includeDescription` | boolean | Optional. CPSC recall descriptions are long (they often list model numbers and UPCs). Set false to return description:null and keep output small. Default true. |
 | `openFdaApiKey` | string | Optional. Free key from open.fda.gov. Without it openFDA allows 1,000 requests/day per IP; with it 120,000/day. |
 
+Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`): they are read as the matching field here, and the last line of the run says how each one was read.
+
 ## Run it from code
 curl (returns the result rows directly):
 ```bash

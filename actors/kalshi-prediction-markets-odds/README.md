@@ -38,6 +38,8 @@ The Apify address keeps an older name; the actor is the Google Trends "Trending 
 { "geos": ["US", "GB", "CA", "AU"], "onlyNew": true, "minTraffic": 500, "stateKey": "english-hourly" }
 ```
 
+Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`): they are read as the matching field here, and the last line of the run says how each one was read.
+
 ## Output
 
 One row per trend and place:

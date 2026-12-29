@@ -26,10 +26,13 @@ Input: a list of links and/or HTML, or a dataset. Output: one row per image with
 - **Visual change monitoring**: `compareWithPrevious: true` compares each screenshot pixel by pixel with the one kept from your earlier run (see below).
 - **PDF**: `format: "pdf"` saves the page with selectable text, as one long page or as A4 / Letter pages (`pdfPaper`).
 - **Clean shots**: common cookie/consent banners and chat bubbles are hidden with CSS (nothing is clicked or accepted); hide more with `hideSelectors`, add your own `css`, dark mode with `darkMode: true`, transparent background for PNG/WebP.
+- **No ads, no trackers**: known ad and tracking services are not loaded (`blockAds: false` keeps them), so pages open faster and the picture shows the page, not the banners.
+- **Waits until the page looks finished**, not until its network is silent: pictures on the first screen are loaded, the content has stopped changing, fade-ins are at their last frame.
 - **Bulk**: up to 10,000 items per run from a list or another Actor's dataset (e.g. one screenshot per website found by a scraper), several pages in parallel. Your own file names via `fileName` or `datasetFileNameField`. Identical items are captured once.
 - **Images are stored for you** in the run's key-value store; every row has a ready `imageUrl` that opens without a token. Small images can also be returned inline as base64 (`inlineBase64MaxKb`) for AI agents that cannot open links.
 - **Runs inside the Actor** — no outside screenshot service. Pages may load images and fonts from the public web, but never local files or private network addresses.
-- **Honest billing**: you pay only for images actually delivered. Empty items, 404s, file downloads, JSON/API links, missing elements, timeouts and blocked links are free rows with a plain-English `error`. Your "max cost per run" is respected: money is reserved before each shot, so the Actor never delivers more than you allowed.
+- **Honest billing**: you pay only for images actually delivered. Empty items, 404s, file downloads, JSON/API links, missing elements, timeouts, blank pages, "Access Denied" and "Robot or human?" pages, bot checks and blocked links are free rows with a plain-English `error`. Your "max cost per run" is respected: money is reserved before each shot, so the Actor never delivers more than you allowed. If Apify restarts a run, finished pages are not captured or charged again. If a long list does not fit into the run time limit, the run stops cleanly before it and tells you how many pages are left.
+- **Does not give up easily**: one more try after a network error, HTTP 429 or 5xx; a tracker that never answers does not cost you the page (it is captured without it, with a note); an empty first screen gets a second look.
 
 ## Monitor a page for visual changes
 
@@ -117,7 +120,7 @@ Images stay in the run's default key-value store for your account's data-retenti
 |---|---|---|
 | Screenshot created | $0.0005 | One image or PDF made and saved. Two devices = two images. The comparison and the red picture are included |
 
-Apify's standard start event ($0.00005 per GB of run memory, once per run) also applies. 1,000 images = $0.50. Typical speed: ~0.2 s per HTML snippet or simple page in our tests (240 mobile @3x images in 52 s); real websites take as long as they take to load.
+Apify's standard start event ($0.00005 per GB of run memory, once per run) also applies. 1,000 images = $0.50. Speed in our test on 27 December 2026: 60 big home pages (Stripe, BBC, Apple, Notion, Zoom, IKEA...) took 4 min 43 s with the default 4 GB; 47 came back as clean pictures, 13 refused automated visits, asked for a human check or did not load, and were free. HTML snippets are much faster, about 0.2 s each.
 
 ## Who uses it
 - Developers rendering HTML snippets into images (order cards, social cards, receipts)
@@ -130,7 +133,7 @@ Apify's standard start event ($0.00005 per GB of run memory, once per run) also 
 | Field | Type | Description |
 |---|---|---|
 | `items` | array | Main input. Each item becomes one image. An item is a string (an http(s) link, a bare domain like "example.com", or HTML — detected automatically) or an object: {"url": "https://example.com", "fileName": "home", "selector":… |
-| `urls` | array | Web pages to capture, one per line. Example: ["https://example.com/pricing"]. Pages that fail to load are free. |
+| `urls` | array | Web pages to capture, one per line. Example: ["https://example.com/pricing"]. Pages that fail to load are free. With no input at all, one sample page is captured for free. |
 | `html` | string | Shortcut for one image: paste HTML here. Snippets are cut to their own size; full pages (<html>...</html>) use the viewport. Example: "<div style='padding:20px;background:#eee'>Hello</div>". |
 | `fileName` | string | Name of the image made from "html" above. Example: "banner-black-friday". |
 | `datasetId` | string | Make one image per item of another run's dataset. Example: "aBcD1234efGH". Use "datasetField" to say which field holds the link or HTML. Pick it from your Apify storages or paste its ID; the run gets read-only access to just this… |
@@ -155,28 +158,31 @@ Apify's standard start event ($0.00005 per GB of run memory, once per run) also 
 | `transparentBackground` | boolean | PNG/WebP with a transparent background where the page has none (great for HTML badges and logos). Ignored for JPEG. Example: true. Default false. |
 | `darkMode` | boolean | Ask the page for its dark theme (prefers-color-scheme: dark). Example: true. Default false. |
 | `hideCookieBanners` | boolean | Hide common consent banners (OneTrust, Cookiebot, Usercentrics, Didomi, Quantcast, ...) and chat widgets with CSS. Nothing is clicked or accepted. Example: false to keep them. Default true. |
+| `blockAds` | boolean | Do not load known ad and tracking services. Example: false to capture a page with its ads. Default true. |
 | `hideSelectors` | array | CSS selectors to make invisible before the shot. Example: [".ad-slot", "#newsletter-popup"]. |
 | `css` | string | CSS added to every page before the shot. Example: "body{font-size:18px}". |
 | `waitUntil` | string | When a page counts as loaded: networkidle (safest, default), load, or domcontentloaded (fastest). Example: "load". |
 | `waitForSelector` | string | Wait until this element appears before the shot (e.g. a chart). Example: ".chart-ready". Not found = free error row. |
 | `delayMs` | integer | Wait this long after loading, for animations. Example: 1000. Default 0. |
-| `timeoutSecs` | integer | Max seconds to load one page; slower pages are skipped (free). Example: 60. Default 30. |
+| `timeoutSecs` | integer | Max seconds to load one page. If the page itself does not answer in time, the row is free; if only some of its files are late, it is captured without them (with a note). Example: 60. Default 30. |
 | `javascript` | boolean | Let pages run their scripts. Example: false for faster, static shots. Default true. |
 | `locale` | string | Language the browser reports to sites. Example: "de-DE". Default "en-US". |
 | `inlineBase64MaxKb` | integer | Images up to this size are also put into the row as data:image/...;base64 (for AI agents that cannot open links). 0 = off. Example: 300. Default 0. |
 | `maxImageSizeMb` | integer | Bigger images are not saved (free error row). Example: 10. Default 20. |
 | `maxItems` | integer | Safety cap on items per run. Example: 500. Default 1000, max 10000. |
-| `maxConcurrency` | integer | How many pages to capture at once. Example: 4. Default: picked from memory (about 6 at 2 GB). |
+| `maxConcurrency` | integer | How many pages to capture at once. Example: 4. Default: picked from memory (6 websites at once at 4 GB, 3 at 2 GB). More than that makes pages time out. |
 | `dedupe` | boolean | The same link/HTML (with the same element) is captured once and charged once. Example: false to capture repeats. Default true. |
 | `onlyOk` | boolean | Leave failed items out of the dataset (they are free anyway). Example: true. Default false. |
 
+Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`, `startUrls`): they are read as the matching field here, and the last line of the run says how each one was read.
+
 ## How much does it cost to take website screenshots?
 
-You pay $0.0005 for each image saved, plus Apify's start fee of $0.0001 per run (2 GB memory for headless Chrome). Pages that fail to load, blocked links, missing elements, timeouts and duplicates cost nothing.
+You pay $0.0005 for each image saved, plus Apify's start fee of $0.0002 per run (4 GB memory for headless Chrome; $0.0001 if you set 2 GB, which takes about twice as long and loses more heavy pages). Pages that fail to load, blocked links, missing elements, timeouts and duplicates cost nothing.
 
 | Example run | Screenshots | Cost |
 |---|---|---|
-| Quick test (prefilled input) | 1 | about $0.0006 |
+| Quick test (prefilled input) | 1 | about $0.0007 |
 | Daily check of 10 pages on desktop and mobile, one month | 600 | about $0.30 |
 | 1,000 pages once | 1,000 | $0.50 |
 | Thumbnails for a directory | 10,000 | $5.00 |
@@ -201,14 +207,15 @@ for item in client.dataset(run["defaultDatasetId"]).iterate_items():
     print(item)
 ```
 
+
 Node.js (`npm install apify-client`):
 ```js
 import { ApifyClient } from 'apify-client';
 
 const client = new ApifyClient({ token: 'YOUR_APIFY_TOKEN' });
-const run = await client.actor('dealerstealer/website-screenshot-html-to-image').call({ urls: ['https://example.com'], devices: ['desktop', 'mobile'] });
+const run = await client.actor('dealerstealer/website-screenshot-html-to-image').call({ items: ['https://example.com'] });
 const { items } = await client.dataset(run.defaultDatasetId).listItems();
-console.log(items.map((i) => [i.device, i.imageUrl]));
+console.log(items);
 ```
 
 ## Use with AI agents (MCP)
@@ -223,10 +230,11 @@ The row's `base64` field holds the image directly, so a vision model can look at
 
 ## Limits — please read
 
-- Sites that block automated browsers (strong bot protection, logins, CAPTCHAs) give a free error row or a picture of their block page. This Actor uses no proxies and does not log in.
+- The default run time limit is 10 minutes, enough for about 100 heavy websites at 4 GB. For longer lists raise **Timeout** in the run options (or `timeout` in the API call); more memory also makes the run faster.
+- Sites that block automated browsers (strong bot protection, logins, CAPTCHAs) give a free error row; the common bot-check pages (Cloudflare, AWS WAF, Akamai, DataDome, Imperva, PerimeterX, Fastly) are recognised and never charged, an unknown one may come back as a picture. This Actor uses no proxies and does not log in.
 - Cookie banners are hidden by a list of known banner selectors; an unknown banner may still show — add it to `hideSelectors`.
 - PDF works for whole pages and HTML, not for a single `selector`.
-- Full-page images are capped at 16,000 real pixels per side (a browser limit) and at `maxFullPageHeight`.
+- Full-page images are capped at 16,000 real pixels per side (a browser limit) and at `maxFullPageHeight`. On `mobile` (density 3) that is 5,333 CSS px; set `deviceScaleFactor: 1` for longer pages.
 - Only public web pages: links to `localhost`, private IP ranges and cloud metadata addresses are refused.
 - You are responsible for having the right to capture and use the pages you screenshot.
 
@@ -244,7 +252,7 @@ The row's `base64` field holds the image directly, so a vision model can look at
 
 **Where is the image?** Each dataset row has a direct link to the file in the run's key-value store, plus width, height and page status.
 
-**Sites behind login or strong bot protection?** Not supported. They give a free error row or a picture of the block page; no proxies or logins are used.
+**Sites behind login or strong bot protection?** Not supported. They give a free error row (an unknown block page may come back as a picture); no proxies or logins are used.
 
 ## More tools from us
 - [URL & HTML to Markdown for LLMs and RAG](https://apify.com/dealerstealer/html-to-markdown) – $0.30 per 1,000 pages

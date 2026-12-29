@@ -93,6 +93,8 @@ Run it on Apify: https://apify.com/dealerstealer/dataset-cleaner-converter
 
 Rows with `valid: false` explain a problem (unknown batch, no matches and which filter caused it) and are not charged. If no batch in your input is usable, the run stops instead of returning other companies.
 
+Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`): they are read as the matching field here, and the last line of the run says how each one was read.
+
 ## Run it from code
 
 **curl**

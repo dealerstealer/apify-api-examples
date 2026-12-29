@@ -39,6 +39,8 @@ Data comes from the public, logged-out pages of apps.shopify.com. The actor read
 }
 ```
 
+Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`, `startUrls`): they are read as the matching field here, and the last line of the run says how each one was read.
+
 ## Example output
 
 Real values from the Judge.me page (December 2026), features shortened:

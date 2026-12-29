@@ -1,3 +1,3 @@
-# Mastodon Hashtag & Account Monitor: moved
+# Moved
 
-This page moved. Working examples and the current actor ID are here: [Mastodon Hashtag & Account Monitor](../mastodon-hashtag-posts-monitor/README.md).
+This actor is now **Mastodon Scraper: Hashtag & Account Monitor**: https://apify.com/dealerstealer/mastodon-hashtag-posts-monitor

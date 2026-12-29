@@ -1,3 +1,5 @@
-# Chrome Web Store Extension Tracker: moved
+# Moved
 
-This page moved. Working examples and the current actor ID are here: [Chrome Web Store Extension Tracker](../kalshi-prediction-markets-odds/README.md).
+This actor is now **Chrome Web Store Tracker: Users, Rating & Version Changes**: https://apify.com/datatools_lab/hacker-news-monitor
+
+The address keeps an older name; the actor is the Chrome Web Store Tracker.

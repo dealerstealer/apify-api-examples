@@ -95,6 +95,8 @@ Salary and equity come as numbers, so you can sort and chart them without parsin
 
 If nothing matches, or a company page is missing, you get one row with `valid: false` and an `error` text. Such rows are not charged.
 
+Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`): they are read as the matching field here, and the last line of the run says how each one was read.
+
 ## Run it from your code
 
 **curl**

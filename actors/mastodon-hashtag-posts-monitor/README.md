@@ -51,6 +51,8 @@ Example input:
 }
 ```
 
+Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`): they are read as the matching field here, and the last line of the run says how each one was read.
+
 ## Output
 One row per post (values below are illustrative):
 ```json

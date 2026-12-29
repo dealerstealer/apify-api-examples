@@ -47,6 +47,8 @@ Example:
 }
 ```
 
+Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`, `startUrls`): they are read as the matching field here, and the last line of the run says how each one was read.
+
 ## Output
 
 One row per image. A PDF or TIFF gives one row per page, with `page` and `pageCount`; rows can arrive out of order, so sort by `inputIndex` and `page`.

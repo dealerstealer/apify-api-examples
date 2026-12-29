@@ -1,3 +1,3 @@
-# App Store Top Charts Tracker: moved
+# Moved
 
-This page moved. Working examples and the current actor ID are here: [App Store Top Charts Tracker](../app-store-top-charts-tracker/README.md).
+This actor is now **App Store Top Charts Tracker**: https://apify.com/dealerstealer/app-store-top-charts-tracker

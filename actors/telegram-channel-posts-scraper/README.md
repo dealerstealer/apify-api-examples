@@ -1,3 +1,3 @@
-# Telegram Channel Scraper: moved
+# Telegram Scraper (retired)
 
-This page moved. Working examples and the current actor ID are here: [Telegram Channel Scraper](../bluesky-posts-monitor/README.md).
+This actor is deprecated and is being removed from the Apify Store. Please do not start new projects with it.

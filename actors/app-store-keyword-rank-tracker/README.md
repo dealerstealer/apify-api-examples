@@ -24,6 +24,8 @@ App Store keyword rank tracker for ASO: give keywords and your app IDs and get t
 | `onlyChanges` | Returns and bills only what moved since the last check (default off) |
 | `monitorName` | Separate memory for each schedule, e.g. `daily-us` (optional) |
 
+Field names of other App Store tools work too: `searchTerms`, `queries`, `apps`, `country`, `storefront` and `maxItems` are read as the matching field here, and the last line of the run says so.
+
 Example input:
 ```json
 { "keywords": ["photo editor", "collage maker"], "appIds": ["389801252", "com.duolingo.DuolingoMobile"], "countries": ["us", "gb"], "topN": 5 }
@@ -55,7 +57,7 @@ Rows then carry four more fields (example values):
 ```json
 { "type": "rank", "keyword": "learn spanish", "country": "us", "appName": "Duolingo: Learn Languages", "rank": 2, "previousRank": 5, "rankChange": 3, "change": "up", "previousCheckedAt": "2026-12-25T08:00:00.000Z" }
 ```
-`rankChange` is positive when the app climbed. `change` is `first check`, `up`, `down`, `same`, `entered`, `dropped out` or `still not found` for tracked apps, and `new in top` for apps that just joined the top list. Use `compareWithLastCheck` instead if you want all rows with these fields. The ranks are kept in a storage named `app-store-keyword-rank-history` in your own Apify account.
+`rankChange` is positive when the app climbed. `change` is `first check`, `up`, `down`, `same`, `entered`, `dropped out` or `still not found` for tracked apps, and `new in top` for apps that just joined the top list. Use `compareWithLastCheck` instead if you want all rows with these fields. If your max cost per run cuts a check short, the rows you already got are not billed again: the next run returns the rest. The ranks are kept in a storage named `app-store-keyword-rank-history` in your own Apify account.
 
 ## Run from code
 ```bash

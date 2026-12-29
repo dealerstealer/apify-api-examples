@@ -61,6 +61,8 @@ A company name that is not in the directory is checked live on all four systems.
 | `atsPlatforms` | `workable`, `smartrecruiters`, `recruitee`, `personio`. Empty = all. |
 | `searchAllCompanies` | Search the directory in addition to the named companies. |
 
+Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`, `startUrls`): they are read as the matching field here, and the last line of the run says how each one was read.
+
 ## Output example
 
 ```json

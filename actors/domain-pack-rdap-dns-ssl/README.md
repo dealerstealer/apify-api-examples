@@ -2,7 +2,8 @@
 
 **Run it on Apify:** https://apify.com/dealerstealer/domain-pack-rdap-dns-ssl
 
-Bulk-checks whether domains are available or registered by querying each TLD registry's official RDAP server (server list from the IANA bootstrap at https://data.iana.org/rdap/dns.json). Startup endings that the IANA list misses (`.io`, `.me`, `.sh`, `.ac`, `.vc`) are asked at their registry too, so you get a real yes or no with registrar and expiry date. No WHOIS scraping, no proxies, and no API key required. Returns a definite "available" or "registered" status for $0.49 per 1,000 domains with a definite answer and the only start charge is Apify's standard $0.00005 per run. Optional DNS records (with SPF/DMARC check) and SSL certificate details for registered domains at the same price. Unknown answers (registry has no RDAP, timeout, rate limit), invalid input, errors and domains left out by onlyAvailable are free.
+
+Bulk-checks whether domains are available or registered by querying each TLD registry's official RDAP server (server list from the IANA bootstrap at https://data.iana.org/rdap/dns.json). Endings that the IANA list misses are asked at their registry too, so you get a real yes or no there as well: `.co`, `.io`, `.me`, `.sh`, `.ac`, `.vc` over RDAP, and `.us`, `.de`, `.it`, `.dk`, `.ie`, `.mx`, `.cn`, `.sk`, `.lt`, `.hu`, `.tr` over the registry's official WHOIS server. No proxies and no API key required. Returns a definite "available" or "registered" status for $0.49 per 1,000 domains with a definite answer and the only start charge is Apify's standard $0.00005 per run. Optional DNS records (with SPF/DMARC check) and SSL certificate details for registered domains at the same price. Unknown answers (no registry service, timeout, rate limit), names the registry has blocked, invalid input, errors and domains left out by onlyAvailable are free.
 
 **Watch a list for changes:** set `onlyChanges` and schedule the run. You get only the domains that became available, were registered, moved to another registrar, changed nameservers or status, were renewed, or are about to expire. Unchanged domains are free.
 
@@ -10,20 +11,20 @@ Bulk-checks whether domains are available or registered by querying each TLD reg
 
 - **domain** – checked domain name
 - **tld** – top-level domain
-- **status** – `available`, `registered`, `unavailable` (not registered, but the registry blocks or rejects the name), or `unknown`
-- **checkedVia** – `rdap` (registry answer) or `dns` (live nameservers prove it is registered, no WHOIS details; free)
+- **status** – `available`, `registered`, `unavailable` (nobody has it, but you cannot buy it: blocked, reserved, or an ending closed to the public such as `.gov`), or `unknown`
+- **checkedVia** – `rdap` or `whois` (registry answer) or `dns` (live nameservers prove it is registered, no WHOIS details; free)
 - **requestedAs** – the hostnames you sent when they were subdomains: `docs.github.com` is checked as `github.com`
 - **available** – boolean (true/false/null)
 - **likelyAvailable** – `true` on some `unknown` rows: the registry gave no answer, but DNS says the name does not exist. A free hint, confirm it at a registrar
 - **registrar** – registrar name (registered only)
 - **registrarIanaId** – IANA registrar ID (registered only)
-- **createdAt**, **updatedAt**, **expiresAt** – ISO timestamps (registered only)
+- **createdAt**, **updatedAt**, **expiresAt** – ISO timestamps, or a plain date where the registry gives no time zone (registered only)
 - **daysUntilExpiry**, **domainAgeDays** – integers (registered only)
 - **expiringSoon** – boolean flag if within `expiringWithinDays` threshold
 - **registryStatus** – array of EPP status codes (registered only)
 - **nameservers** – array of nameserver hostnames
 - **dnssec** – boolean (registered only)
-- **rdapUrl** – RDAP endpoint used for the check
+- **rdapUrl** – RDAP endpoint used for the check (empty for WHOIS answers)
 - **reason** – explanation for `unknown` or `available` status
 - **valid** – true when the answer is definite (available or registered)
 - **change**, **changes** – only with `onlyChanges`: what happened and each field before and after
@@ -55,6 +56,8 @@ Bulk-checks whether domains are available or registered by querying each TLD reg
 | ssl | boolean | For registered domains, also return SSL certificate issuer, validity dates and days left. Same price |
 | maxDomains | integer | Default 1000, maximum 10000 |
 
+Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`, `startUrls`): they are read as the matching field here, and the last line of the run says how each one was read.
+
 ## Example input
 
 ```json
@@ -65,6 +68,12 @@ Bulk-checks whether domains are available or registered by querying each TLD reg
   "expiringWithinDays": 30
 }
 ```
+
+## Tested on real lists (28 Dec 2026)
+
+- 3 names across 90 endings, 268 domains: 34 seconds, 218 clear answers, 50 free `unknown` rows. The version before gave 189 on the same list, four of them wrong (see the last point).
+- 99 domains of well-known sites in 60+ endings: 34 seconds, 98 clear answers.
+- `google.studio`, `google.agency`, `google.life` and `google.world` have no owner in the registry, yet nobody can buy them: a blocking service holds the names. They come back as `unavailable` with that reason, not as `available`.
 
 ## Example output (real run, 22 Dec 2026)
 
@@ -185,15 +194,19 @@ Each result row includes a clear `status` field (`available`, `registered`, `una
 
 ## Pricing
 
-$0.00049 per domain with a definite answer (`available` or `registered`) = $0.49 per 1,000. The only start charge is Apify's standard $0.00005 per run. Unknown answers (registry has no RDAP, timeout, rate limit), invalid input, and errors are free.
+$0.00049 per domain with a definite answer (`available` or `registered`) = $0.49 per 1,000. The only start charge is Apify's standard $0.00005 per run. Unknown answers (no registry service, timeout, rate limit), blocked names, registered names without registrar and dates, invalid input, and errors are free.
 
 ## Limits
 
-- TLDs without a usable public RDAP server (for example `.co`, `.de`, `.us`, `.ch`) can only be confirmed as `registered`, through DNS and for free. If DNS has no such name the status is `unknown` with `likelyAvailable: true`, never `available`: a registered name without nameservers looks the same.
+- Endings whose registry offers no public service we may use (for example `.ch`, `.eu`, `.es`, `.se`, `.be`, `.at`, `.jp`) can only be confirmed as `registered`, through DNS and for free. If DNS has no such name the status is `unknown` with `likelyAvailable: true`, never `available`: a registered name without nameservers looks the same.
 - `.io`, `.me`, `.sh`, `.ac` and `.vc` share one registry service that limits automated lookups: up to 500 of them get a registry answer per run, the rest are checked through DNS for free.
+- Registries behind WHOIS and `.co` are asked gently, one or a few at a time, with a limit per run: 100 names each for `.co` and `.us`, 200 for each other WHOIS ending. Names above the limit are checked through DNS for free: split a longer list into several runs.
+- `.de` and `.co` registries only confirm that a name is taken. Such rows have no registrar or dates and are free; `available` rows are normal paid answers. `.hu` returns only the creation date. `.de` names with special letters (`münchen.de`) are checked through DNS only.
+- If a registry keeps refusing lookups, the rest of its names are checked through DNS instead of waiting.
 - `.br` is not queried: its registry forbids commercial use of RDAP data. Such domains are only confirmed as `registered` through DNS.
 - Subdomains are checked as their registrable domain (Public Suffix List); a bare suffix such as `co.uk` is skipped.
-- `available` means the registry has no record (RDAP 404); premium or reserved names can still be blocked at checkout.
+- `available` means the registry has no record (RDAP 404 or the WHOIS equivalent); premium or reserved names can still be blocked at checkout.
 - Personal registrant contact data is **not** returned (only registrar, dates, status, nameservers).
 - Maximum 10,000 domains per run (default 1,000).
-- Up to 6 domains are checked in parallel; one slow registry does not block the others.
+- Up to 30 domains are checked at the same time, at most 6 at one registry, so one slow registry does not hold up the others.
+- The run stops cleanly shortly before its time limit and says how many domains are left. After a restart of the same run, delivered domains are not checked or billed again.

@@ -1,3 +1,3 @@
-# ATS Jobs Scraper (13 ATS): moved
+# Moved
 
-This page moved. Working examples and the current actor ID are here: [ATS Jobs Scraper (13 ATS)](../ats-jobs-scraper-company-careers/README.md).
+This actor is now **ATS Jobs Scraper**: https://apify.com/dealerstealer/ats-jobs-scraper-company-careers

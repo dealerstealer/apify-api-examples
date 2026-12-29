@@ -69,6 +69,8 @@ Example input:
 }
 ```
 
+Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`, `startUrls`): they are read as the matching field here, and the last line of the run says how each one was read.
+
 ## Output example
 
 Real output for the two files above (without `chunkSize`):

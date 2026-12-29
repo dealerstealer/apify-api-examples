@@ -96,6 +96,8 @@ Example input for RAG:
 }
 ```
 
+Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`, `startUrls`): they are read as the matching field here, and the last line of the run says how each one was read.
+
 ## Output example
 
 Real output for the second link above (Markdown and chunk texts shortened, one chunk of 112 shown):

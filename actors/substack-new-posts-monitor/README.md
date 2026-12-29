@@ -1,3 +1,3 @@
-# Substack New Posts Monitor: moved
+# Substack Scraper (retired)
 
-This page moved. Working examples and the current actor ID are here: [Substack New Posts Monitor](../hacker-news-monitor/README.md).
+This actor is no longer available on the Apify Store.

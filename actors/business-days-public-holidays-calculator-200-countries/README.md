@@ -1,39 +1,85 @@
 # Business Days & Public Holidays Calculator (200+ Countries)
 
-Add or count business days, check if a date is a working day, list public holidays for 200+ countries. Clean JSON, no API key, fast, built for LLM agents and automations. Errors are free. For logistics, payroll and scheduling tools.
+**Run it on Apify:** https://apify.com/dealerstealer/business-days-public-holidays-calculator-200-countries (pay per result, no subscription)
 
-**Run it on Apify:** https://apify.com/dealerstealer/business-days-public-holidays-calculator-200-countries
+Call this when you need to know a deadline or due date in working days, how many working days are between two dates, whether a date is a public holiday, or the public holidays of a country/state for a year. Input: a list of requests like `{"operation":"addBusinessDays","country":"US","date":"2026-12-24","days":5}`. Output: one JSON item per request (e.g. `"resultDate":"2027-01-04"` plus the holidays it skipped). Cost: **$0.0005 per calculation** ($0.50 per 1,000); invalid requests are free.
 
-## Price
-**$0.50 per 1,000** (Calculation: $0.0005 each). Apify's standard start event ($0.00005 per GB of run memory, once per run) also applies. Pay per result, no subscription.
+Works offline from the open-source [date-holidays](https://github.com/commenthol/date-holidays) calendar: 207 countries and their states/regions (US states, German Länder, UK nations, Canadian provinces, Australian states, ...). No API key, nothing is sent anywhere, runs in seconds.
+
+## What it can do
+
+| `operation` | Needs | Returns |
+|---|---|---|
+| `addBusinessDays` | `date`, `days` (negative = go back) | `resultDate`, `resultWeekday`, `calendarDays`, `holidaysSkipped` |
+| `businessDaysBetween` | `startDate`, `endDate` | `businessDays`, `calendarDays`, `weekendDays`, `holidaysOnWeekdays` |
+| `isBusinessDay` | `date` | `isBusinessDay`, `reason` (weekend / holiday name), `holidays`, `nextBusinessDay`, `previousBusinessDay` |
+| `nextBusinessDay` | `date` | same as above + `nextBusinessDayOnOrAfter` (the date itself if it is a business day) |
+| `listHolidays` | `year` (default: this year) | `holidays` [{date, weekday, name, type, onWeekend}]; half-day holidays also have `partialDay` and `startTime` |
+
+Every request can set `country` (a name like `Germany` or a code like `US`, `GB`, `DE`, `US-CA`), `region` (`Bavaria` or `BY`), `holidayTypes` and `weekend`; otherwise the run-level defaults apply. Yes/no options (`includeStartDate`, `countPartialDayHolidays`, `allTypes`) accept `true`/`false`, `"true"`/`"false"` or `1`/`0`; anything else returns a free error row instead of a guess.
+
+## Pricing
+
+| What | Price |
+|---|---|
+| One answered request (any operation) | **$0.0005** ($0.50 per 1,000) |
+| Invalid request (bad date, unknown country/region, missing field) | free |
+| Run start (Apify's standard start event) | $0.00005 per GB of memory, once per run |
+
+Set a max cost per run in Apify and the Actor stops when it is reached.
+
+## Input
+
+```json
+{
+  "country": "US",
+  "requests": [
+    { "operation": "addBusinessDays", "date": "2026-12-24", "days": 5 },
+    { "operation": "businessDaysBetween", "country": "GB", "region": "ENG", "startDate": "2026-12-01", "endDate": "2026-12-31" },
+    { "operation": "isBusinessDay", "country": "DE", "region": "BY", "date": "2026-01-06" },
+    { "operation": "listHolidays", "country": "CA", "region": "ON", "year": 2026 }
+  ]
+}
+```
+
+| Field | What it does |
+|---|---|
+| `requests` (required) | Up to 10,000 calculations per run; anything beyond is skipped and one free row says how many. Dates are best written as `YYYY-MM-DD`; `Dec 24, 2026`, `24.12.2026`, `12/24/2026`, `today`, `tomorrow` and `yesterday` (UTC) also work. A date that can be read two ways, such as `04/05/2026`, returns a free error instead of a guess. Years 1970–2100. `days`/`year` must be whole numbers (`5`, `"-3"`). |
+| `country` | Default country, a name (`Germany`, `USA`) or an ISO code (`DE`, `US`). Default `US`. |
+| `region` | Default state or region, name or code (`California` or `CA`, `BY`, `ENG`, `ON`...). An unknown code returns the list of valid ones. |
+| `holidayTypes` | Which holiday types count as days off: `public` (default), `bank`, `school`, `optional`, `observance`. |
+| `weekend` | Override weekend days, e.g. `["fri","sat"]` or `["friday","saturday"]` (3+ letters of the day name). The string form `"fri,sat"` works inside `requests[]` items only; the run-level field must be a list (Apify checks its type). Empty = country default. Default is the country's usual weekend (Sat+Sun; Fri+Sat in SA, IL, EG, KW, QA, BH, OM, JO and others; Fri in IR). |
+| `includeStartDate` | `businessDaysBetween` only. Default `false` = business days after the start date up to and including the end date (deadline style). `true` counts both ends, like Excel `NETWORKDAYS`. |
+| `countPartialDayHolidays` | Half-day holidays (e.g. Dec 24 afternoon in Germany) stay business days by default; set `true` to treat them as days off. Either way the holiday is returned with `partialDay: true` and its `startTime` (e.g. `"13:00"`). |
+
+## Output example
+
+```json
+{
+  "inputIndex": 0, "operation": "addBusinessDays", "valid": true, "error": null,
+  "country": "US", "region": null, "date": "2026-12-24", "days": 5,
+  "resultDate": "2027-01-04", "resultWeekday": "Monday", "calendarDays": 11,
+  "holidaysSkipped": [ { "date": "2026-12-25", "name": "Christmas Day" }, { "date": "2027-01-01", "name": "New Year’s Day" } ],
+  "holidaysSkippedCount": 2, "weekend": ["Saturday", "Sunday"], "holidayTypes": ["public"]
+}
+```
+
+A bad request never fails the run; it returns `{"valid": false, "error": "Unknown country \"XX\". Use a name like \"Germany\" or an ISO 2-letter code..."}` and is not charged.
 
 ## Who uses it
 - Logistics and e-commerce teams calculating delivery and dispatch dates
 - Payroll, HR and finance tools working out due dates and working days
 - Scheduling apps and AI agents that must know whether a date is a working day in a country
 
-## Input
-| Field | Type | Description |
-|---|---|---|
-| `requests` (required) | array | List of calculations, one JSON object each (max 10,000 per run). Field "operation" is one of: addBusinessDays {date, days} (days can be negative); businessDaysBetween {startDate, endDate, includeStartDate?}; isBusinessDay {date};… |
-| `country` | string | ISO 3166-1 alpha-2 code used when a request has no "country", e.g. US, GB, DE, FR, CA, AU, UA. "US-CA" style (country-region) also works. Default: US. |
-| `region` | string | Optional state/region code for regional holidays, e.g. CA or TX (US), BY (Germany), ENG or SCT (UK), ON (Canada). Leave empty for national holidays only. An unknown code returns the list of valid ones. |
-| `holidayTypes` | array | Which holiday types make a day non-working. Values: public, bank, school, optional, observance. Default: ["public"]. Add "bank" for banking/settlement calendars. |
-| `weekend` | array | Optional. Day names that are weekend, e.g. ["sat","sun"] or ["fri","sat"]. Default: the country's usual weekend (Sat+Sun; Fri+Sat for SA, IL, EG, KW, QA, BH, OM, JO, etc.; Fri for IR). |
-| `includeStartDate` | boolean | Default false: counts business days after startDate up to and including endDate (deadline style). true: counts both ends, like Excel NETWORKDAYS. |
-| `countPartialDayHolidays` | boolean | Some holidays start at noon (half days). Default false: they stay business days but are reported in "holidays". |
-
-## Quick start
-Get a free API token at https://console.apify.com/account/integrations and replace `YOUR_APIFY_TOKEN`.
-
-### curl
+## Run it from code
+curl (returns the result rows directly):
 ```bash
 curl -X POST "https://api.apify.com/v2/acts/dealerstealer~business-days-public-holidays-calculator-200-countries/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"requests":[{"operation":"addBusinessDays","country":"US","date":"2026-12-24","days":5}]}'
 ```
 
-### Python
+Python (`pip install apify-client`):
 ```python
 from apify_client import ApifyClient
 
@@ -43,18 +89,25 @@ for item in client.dataset(run["defaultDatasetId"]).iterate_items():
     print(item)
 ```
 
-### Node.js
-```javascript
-import { ApifyClient } from 'apify-client';
+## Use with AI agents (MCP)
 
-const client = new ApifyClient({ token: 'YOUR_APIFY_TOKEN' });
-const run = await client.actor('dealerstealer/business-days-public-holidays-calculator-200-countries').call({"requests":[{"operation":"addBusinessDays","country":"US","date":"2026-12-24","days":5}]});
-const { items } = await client.dataset(run.defaultDatasetId).listItems();
-console.log(items);
+Add `https://mcp.apify.com?tools=dealerstealer/business-days-public-holidays-calculator-200-countries` to your MCP client. Example call input:
+
+```json
+{ "requests": [ { "operation": "addBusinessDays", "country": "US", "date": "today", "days": 10 } ] }
 ```
 
-## Use with AI agents (MCP)
-Add `https://mcp.apify.com?tools=dealerstealer/business-days-public-holidays-calculator-200-countries` to any MCP client (Claude, Cursor, ChatGPT) and the agent can call this actor as a tool.
+The Actor runs with limited permissions and finishes in a few seconds, so it fits agent prepaid tokens.
 
-## Full documentation
-Input details, output fields and limits: https://apify.com/dealerstealer/business-days-public-holidays-calculator-200-countries
+## Limitations (honest)
+
+- Holidays are the statutory calendar from the date-holidays project. Government one-off days off announced at short notice may be missing until the data is updated.
+- **Ukraine:** under martial law (since February 2022) public holidays are not days off; results still follow the statutory calendar and include a `note`. Use `holidayTypes`/`weekend` as you need.
+- **China:** adjusted working weekends around Spring Festival / Golden Week are not modelled (a `note` is returned).
+- Supported dates are 1970-01-01 to 2100-12-31. A result outside that range is returned as a free error; `nextBusinessDay`/`previousBusinessDay` beyond it are `null` (with `rangeNote`).
+- Dates are calendar dates with no time zone; `"today"` means today in UTC.
+- Islamic and Jewish holidays begin the evening before; the date returned is the main (daytime) day off. Islamic dates are calculated, so the real date can differ by a day or more from moon sighting.
+
+## Data license and attribution
+
+Calculation code: this Actor. Holiday calendar code: [date-holidays](https://github.com/commenthol/date-holidays) by commenthol, ISC license. **Holiday data: © date-holidays contributors, based on Wikipedia articles, licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (some parts CC BY-SA 3.0).** The `holidays` lists this Actor returns are a derivative of that data and are shared under the same CC BY-SA license; please keep this attribution if you republish them.

@@ -65,6 +65,8 @@ A company name that is not in the directory is checked live on all three systems
 
 The older field names `boards`, `titleContains`, `locationContains` and `maxJobsPerBoard` still work.
 
+Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`, `startUrls`): they are read as the matching field here, and the last line of the run says how each one was read.
+
 ## Output example
 
 ```json

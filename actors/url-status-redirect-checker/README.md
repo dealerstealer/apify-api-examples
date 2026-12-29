@@ -121,6 +121,8 @@ With `onlyProblems: true` you only get (and pay for) the redirects that are wron
 | `userAgent` | Optional. Default is a current desktop Chrome User-Agent. |
 | `urlsText` / `redirectMapText` | For people in the Apify Console: paste one per line. |
 
+Field names common in other Actors work too (`startUrls`, `url`, `maxItems`, `limit`): they are read as the matching field here, and the last line of the run says how each one was read.
+
 ## Output example
 
 ```json

@@ -58,6 +58,8 @@ It reads the public product data that Shopify stores publish and respects each s
 { "stores": ["allbirds.com"], "maxProductsPerStore": 5000, "onlyChanges": true, "changeTypes": ["price_drop", "back_in_stock"], "minPriceChangePercent": 5, "monitorName": "competitors" }
 ```
 
+Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`): they are read as the matching field here, and the last line of the run says how each one was read.
+
 ## Output
 Values below are illustrative.
 

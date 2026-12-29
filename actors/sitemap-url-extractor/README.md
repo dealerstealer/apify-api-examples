@@ -89,6 +89,8 @@ Free: duplicate URLs, filtered-out URLs, URLs already seen ("only new" mode), th
 | `useRobotsTxt` | boolean | Read Sitemap: lines from robots.txt before guessing /sitemap.xml, /sitemap_index.xml, /wp-sitemap.xml, /sitemap.txt. |
 | `timeoutSecs` | integer | Download timeout for one sitemap file. |
 
+Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`, `startUrls`): they are read as the matching field here, and the last line of the run says how each one was read.
+
 ## Run it from code
 curl (returns the result rows directly):
 ```bash

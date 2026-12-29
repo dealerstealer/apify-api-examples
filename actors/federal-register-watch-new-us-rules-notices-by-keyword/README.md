@@ -1,3 +1,3 @@
-# Shopify App Store Tracker: moved
+# Moved
 
-This page moved. Working examples and the current actor ID are here: [Shopify App Store Tracker](../shopify-app-store-tracker/README.md).
+This actor is now **Shopify App Store Tracker**: https://apify.com/dealerstealer/shopify-app-store-tracker

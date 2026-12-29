@@ -56,6 +56,8 @@ Good for: lead lists ("all Shopify stores in this list", "who uses HubSpot"), co
 | `maxConcurrency` | 10 | Sites loaded in parallel (1–30; at most 10 per GB of run memory). |
 | `timeoutSecs` | 20 | Per-site timeout; timeouts are free. |
 
+Field names common in other Actors work too (`startUrls`, `url`, `domains`): they are read as the matching field here, and the last line of the run says how each one was read.
+
 ## Output (one item per website, values illustrative)
 
 ```json

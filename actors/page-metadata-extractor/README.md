@@ -62,6 +62,8 @@ Example output (shortened):
 { "urls": ["https://www.theverge.com/23752959/apple-vision-pro-headset-hands-on-demo-impressions"] }
 ```
 
+Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`, `startUrls`): they are read as the matching field here, and the last line of the run says how each one was read.
+
 ## How it works and honest limits
 
 - Plain HTTP download, **no browser and no proxy** — fast and cheap (about 5 ms of parsing per page; 256 MB memory is enough).

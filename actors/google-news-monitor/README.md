@@ -55,6 +55,8 @@
 
 Accents do not matter: `beyonce` also finds "Beyoncé". The search looks at the headline and summary, not at the full text.
 
+Field names common in other Actors work too (`keywords`, `query`, `searchTerms`, `maxItems`, `maxResults`, `limit`): they are read as the matching field here, and the last line of the run says how each one was read.
+
 ## Example input
 
 ```json

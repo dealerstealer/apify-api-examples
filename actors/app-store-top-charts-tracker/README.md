@@ -56,6 +56,8 @@ Example input (watch your apps):
 }
 ```
 
+Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`): they are read as the matching field here, and the last line of the run says how each one was read.
+
 ## Output
 ```json
 {
