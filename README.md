@@ -50,7 +50,7 @@ Cheaper alternatives, priced per 1,000 results:
 | [Product Hunt Launches Monitor](https://apify.com/datatools_lab/sports-scores-multi-league) | New launches by category from the official public feeds, only-new mode. | $0.80 per 1,000 (launch) |
 | [Google Play App Tracker](https://apify.com/datatools_lab/crypto-prices-market-cap-api) | Installs, rating, last update, What's new, plus changes since your last run. | $0.50 per 1,000 (app) |
 | [Chrome Web Store Tracker](https://apify.com/datatools_lab/kalshi-prediction-markets-odds) | Extension users, rating and version, plus changes since your last run. | $0.50 per 1,000 (extension) |
-| [UK Companies House Lookup](https://apify.com/datatools_lab/apple-podcasts-search-episodes-charts) | UK company status, address, SIC codes, filing deadlines and overdue flags. | $1.00 per 1,000 (company) |
+| [Google Ads Monitor](https://apify.com/datatools_lab/google-ads-transparency-competitor-ads) | Competitor websites → their Google ads with text, dates and days running. Only-new mode. | $0.79 per 1,000 (ad) |
 
 Some store addresses keep an older slug from a previous version of the actor; the title and the description on the page are the current ones.
 
