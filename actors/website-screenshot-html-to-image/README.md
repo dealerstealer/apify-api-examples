@@ -69,7 +69,7 @@ Save this input as a Task and put it on a schedule (hourly, daily, weekly):
 }
 ```
 
-One screenshot per dataset item (e.g. websites from a Google Maps scrape): `{"datasetId": "<id>", "datasetField": "website", "datasetFileNameField": "title"}`.
+One screenshot per dataset item (e.g. websites from a Google Maps scrape): `{"datasetId": "<id>", "datasetField": "website", "datasetFileNameField": "title"}`. The sample items of the form are left out when you give a dataset, `urls` or `html`.
 
 ## Output example
 
@@ -120,7 +120,7 @@ Images stay in the run's default key-value store for your account's data-retenti
 |---|---|---|
 | Screenshot created | $0.0005 | One image or PDF made and saved. Two devices = two images. The comparison and the red picture are included |
 
-Apify's standard start event ($0.00005 per GB of run memory, once per run) also applies. 1,000 images = $0.50. Speed in our test on 27 December 2026: 60 big home pages (Stripe, BBC, Apple, Notion, Zoom, IKEA...) took 4 min 43 s with the default 4 GB; 47 came back as clean pictures, 13 refused automated visits, asked for a human check or did not load, and were free. HTML snippets are much faster, about 0.2 s each.
+Apify's standard start event ($0.00005 per GB of run memory, once per run) also applies. 1,000 images = $0.50. Speed in our test on 27 December 2026: 60 big home pages (Stripe, BBC, Apple, Notion, Zoom, IKEA...) took 4 min 43 s with 4 GB of memory (the default for lists); 47 came back as clean pictures, 13 refused automated visits, asked for a human check or did not load, and were free. HTML snippets are much faster, about 0.2 s each.
 
 ## Who uses it
 - Developers rendering HTML snippets into images (order cards, social cards, receipts)
@@ -178,11 +178,11 @@ Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`, 
 
 ## How much does it cost to take website screenshots?
 
-You pay $0.0005 for each image saved, plus Apify's start fee of $0.0002 per run (4 GB memory for headless Chrome; $0.0001 if you set 2 GB, which takes about twice as long and loses more heavy pages). Pages that fail to load, blocked links, missing elements, timeouts and duplicates cost nothing.
+You pay $0.0005 for each image saved, plus Apify's start fee per run: $0.0001 for up to 4 images (2 GB of memory), $0.0002 for longer lists and datasets (4 GB). The memory is picked from your input; you can set another value in the run options. Pages that fail to load, blocked links, missing elements, timeouts and duplicates cost nothing.
 
 | Example run | Screenshots | Cost |
 |---|---|---|
-| Quick test (prefilled input) | 1 | about $0.0007 |
+| Quick test (prefilled input: one page, one HTML card) | 2 | about $0.0011 |
 | Daily check of 10 pages on desktop and mobile, one month | 600 | about $0.30 |
 | 1,000 pages once | 1,000 | $0.50 |
 | Thumbnails for a directory | 10,000 | $5.00 |

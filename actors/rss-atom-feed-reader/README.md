@@ -19,7 +19,7 @@ Give it a list of feed URLs or website URLs. You get one clean row per feed item
 - Media RSS (`media:content`, `media:thumbnail`, `media:group`) — YouTube (video descriptions become the summary), news sites
 - Code in titles and texts stays readable: `Vec<T>` or "center a <div>" is not cut out as HTML
 - Any text encoding (UTF-8, Windows-1251, ISO-8859-1...), read from the HTTP header or the XML declaration (and corrected when a server announces the wrong one)
-- Feed discovery: give a homepage (`theverge.com`) and it reads `<link rel="alternate">`, then tries `/feed`, `/rss`, `/rss.xml`, `/feed.xml`, `/atom.xml`, `/index.xml`, `/feed.json`. If the homepage has no feed, it follows feed links on the page and looks on the site's own blog, news or changelog page. Comment feeds are used last.
+- Feed discovery: give a homepage (`theverge.com`), a blog page or a category page, and the feed of exactly that page is looked for first: the ones the page advertises, then `/feed`, `/rss.xml`, `/feed.xml`, `/atom.xml`, `/index.xml`, `/feed.rss` under it. Then come the site's usual addresses, feed links on the page, and its blog, news or changelog page. A feed of another section (press releases for a `/blog` page) is not returned or charged: you get a free row with its address. Comment feeds and feeds with nothing new for a year are used last.
 
 ## What you get for each item
 
@@ -63,6 +63,7 @@ Example item (illustrative values):
 ## Input
 
 - `feedUrls` — feed or website URLs (main field for API and AI agents). Bare domains work.
+- `opmlUrl` — public link to an OPML file, the subscription list you export from Feedly, Inoreader or NetNewsWire: all its feeds are read.
 - `feedUrlsText` — the same, pasted one per line (handy in the Console).
 - `onlyNew` — return only items that earlier runs have not returned (see below).
 - `maxItemsPerFeed` — default 50, `0` = all. Counted after the filters.
@@ -134,6 +135,7 @@ Add `maxTotalChargeUsd` to any API call to cap what one run can cost.
 | Field | Type | Description |
 |---|---|---|
 | `feedUrls` | array | RSS, Atom, RDF or JSON Feed URLs, or website URLs (the feed is found automatically). Bare domains like "example.com" work. Example: ["https://hnrss.org/frontpage", "theverge.com"]. Duplicates are skipped for free. |
+| `opmlUrl` | string | Public link to an OPML file exported from a feed reader. All feeds in it are read. A link ending in .opml also works in "feedUrls"; the text of the file can be pasted into "feedXml". |
 | `feedUrlsText` | string | Alternative to "feedUrls" for pasting: one URL per line (or comma-separated). API users should use "feedUrls". |
 | `onlyNew` | boolean | Return only items that earlier runs with this option have not returned yet. Feeds with nothing new are free. Default false. |
 | `maxItemsPerFeed` | integer | The first N items that pass your filters, in the order of the feed (usually newest first). 0 = all items. Default 50. |
@@ -144,7 +146,7 @@ Add `maxTotalChargeUsd` to any API call to cap what one run can cost.
 | `contentFormat` | string | Include the full item body (content:encoded / Atom content / JSON Feed content). Default "none": only a short "summary" is returned. |
 | `maxSummaryChars` | integer | Cut "summary" to this many characters (0 = no limit). Default 500. |
 | `outputMode` | string | "items" (default): one dataset row per feed item, with feedTitle/feedUrl on each row. "feeds": one row per feed with feed info and an "items" array. |
-| `discoverFeeds` | boolean | If a URL is a web page, look for its feed (<link rel="alternate"> first, then /feed, /rss, /rss.xml, /feed.xml, /atom.xml, /index.xml, /feed.json, then the site's blog or news page). |
+| `discoverFeeds` | boolean | If a URL is a web page, look for the feed of that page first, then for the feed of the site and its blog or news page. |
 | `feedXml` | string | A feed you already have, pasted as text. Processed without downloading. |
 | `feedXmlBaseUrl` | string | Used to turn relative links in "feedXml" into absolute ones. Example: "https://example.com/feed". |
 | `onlyOk` | boolean | Do not output rows for failed or empty feeds (they are free either way). |
@@ -214,6 +216,8 @@ Guide: [Apify agentic payments](https://docs.apify.com/agents/payments) and [x40
 ## FAQ
 
 **Do I need the exact feed URL?** No. Give a homepage or a bare domain like `theverge.com` and the feed is found automatically.
+
+**Can I import my Feedly or Inoreader subscriptions?** Yes. Export them as OPML and give a public link in `opmlUrl`, or paste the text of the file into `feedXml`. Each feed that returns items costs $0.001.
 
 **Am I charged per item?** No. One feed costs $0.001 with all its items (up to `maxItemsPerFeed`, default 50).
 

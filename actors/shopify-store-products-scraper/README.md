@@ -13,7 +13,7 @@ Shopify scraper for any public Shopify store. It does two jobs:
 
 It reads the public product data that Shopify stores publish and respects each store's robots.txt. No browser and no proxy needed.
 
-**Price: $0.0004 per returned row ($0.40 per 1,000).** Error rows, the first check of a monitor, unchanged products, repeated products and empty results are free.
+**Price: $0.0004 per returned row ($0.40 per 1,000).** Error rows, the first check of a monitor, unchanged products, repeated products and empty results are free. If a run is interrupted and restarted, rows already in its dataset are not charged again.
 
 **Included in the price, no add-on fees:** barcodes (UPC, EAN, GTIN) and exact stock counts where the store publishes them, prices and currency for the country you choose, and stores with their own front end (Shopify Hydrogen).
 
@@ -58,8 +58,6 @@ It reads the public product data that Shopify stores publish and respects each s
 { "stores": ["allbirds.com"], "maxProductsPerStore": 5000, "onlyChanges": true, "changeTypes": ["price_drop", "back_in_stock"], "minPriceChangePercent": 5, "monitorName": "competitors" }
 ```
 
-Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`): they are read as the matching field here, and the last line of the run says how each one was read.
-
 ## Output
 Values below are illustrative.
 
@@ -74,7 +72,7 @@ One catalog product (`onlyChanges: false`):
 { "store": "example-store.com", "productId": "7234567890", "title": "Classic Tee", "handle": "classic-tee", "url": "https://example-store.com/products/classic-tee", "vendor": "Example", "productType": "T-Shirts", "tags": ["cotton", "new"], "price": 20, "priceMax": 22, "compareAtPrice": 25, "onSale": true, "discountPercent": 20, "available": true, "variantsCount": 2, "options": [{ "name": "Size", "values": ["S", "M"] }], "image": "https://cdn.shopify.com/.../tee.jpg", "images": ["https://cdn.shopify.com/.../tee.jpg"], "createdAt": "2026-10-01T10:00:00-04:00", "updatedAt": "2026-12-10T08:30:00-05:00", "publishedAt": "2026-10-02T09:00:00-04:00", "description": "Soft cotton tee.", "variants": [{ "variantId": "41234567", "variantTitle": "S", "sku": "TEE-S", "price": 20, "compareAtPrice": 25, "available": true, "option1": "S", "option2": null, "option3": null, "grams": 150, "requiresShipping": true }], "valid": true, "scrapedAt": "2026-12-14T21:00:00.000Z", "storeCurrency": "USD", "currency": "USD", "priceCountry": "US" }
 ```
 
-`onSale` is true only when a variant costs less than its own compare-at price; `discountPercent` is the biggest such discount in the product (`null` when nothing is on sale). `price` is the lowest and `compareAtPrice` the highest value across variants, so take the discount from `discountPercent`, not from those two. In a catalog export a product that appears in several of your links or collections is returned and charged once.
+`onSale` is true only when a variant costs less than its own compare-at price; `discountPercent` is the biggest such discount in the product (`null` when nothing is on sale). `price` is the lowest and `compareAtPrice` the highest value across variants, so take the discount from `discountPercent`, not from those two. In a catalog export a product that appears in several of your links or collections is returned and charged once. In a monitor the same change found through two links (a store and its sale collection) is also charged once.
 
 Free rows have `valid: false`: an `error` with the reason, or `status` = `baseline_saved` (first check), `no_changes` or `duplicates_skipped`. Filter on `valid: true` to keep products only.
 
@@ -107,7 +105,7 @@ curl -X POST "https://api.apify.com/v2/acts/datatools_lab~shopify-store-products
   -d '{"stores":["allbirds.com"]}'
 ```
 
-Python (`pip install apify-client`):
+Python (`pip install "apify-client>=3"`):
 ```python
 from apify_client import ApifyClient
 
@@ -115,9 +113,11 @@ client = ApifyClient("YOUR_APIFY_TOKEN")
 run = client.actor("datatools_lab/shopify-store-products-scraper").call(
     run_input={"stores": ["allbirds.com"], "maxProductsPerStore": 5000, "onlyChanges": True}
 )
-for item in client.dataset(run["defaultDatasetId"]).iterate_items():
+for item in client.dataset(run.default_dataset_id).iterate_items():
     if item["valid"]:
         print(item["title"], item["changeTypes"], item["oldPrice"], item["newPrice"])
+    else:
+        print(item.get("message") or item.get("error"))  # first check, no changes, errors
 ```
 
 Node.js (`npm install apify-client`):
@@ -131,6 +131,9 @@ console.log(items.filter((p) => p.valid));
 ```
 
 ## Use with AI agents / MCP
+
+Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`): they are read as the matching field here, and the last line of the run says how each one was read.
+
 MCP server URL with this actor preselected: `https://mcp.apify.com?tools=datatools_lab/shopify-store-products-scraper`.
 
 Flat input and predictable rows, so an agent can call it as a tool: "what is on sale and in stock at allbirds.com?" becomes `{ "stores": ["allbirds.com"], "onSaleOnly": true, "inStockOnly": true, "includeDescription": false }`. Check `valid` on each row.

@@ -73,7 +73,7 @@ Pay per event: **$0.001 per recall returned** ($1 per 1,000). Apify's standard s
 ## Honest limits
 
 - NHTSA publishes recalls a few days after it receives them, so the newest recall is usually several days old.
-- NHTSA files recalls under the company name (e.g. "Grand Design RV, LLC"). Common brand names are translated for you; for a car model, use `keywords`. Words match from the start of a word, and words of up to 3 letters match only as a whole word, so "ram" does not return "frame".
+- NHTSA files recalls under the company name (e.g. "Grand Design RV, LLC"). Common brand names are translated for you; for a car model, use `keywords`. A keyword with several words, like `brake fluid leak`, also finds "the brake hose may leak brake fluid"; write `"\"brake fluid leak\""` for the exact phrase. Words match from the start of a word, and words of up to 3 letters match only as a whole word, so "ram" does not return "frame".
 - `completionRatePct` is filled only after NHTSA publishes quarterly completion reports, so it is usually null for new recalls.
 - This is a data service, not legal or safety advice. Always confirm on nhtsa.gov.
 
@@ -88,7 +88,7 @@ NHTSA "Recalls Data" (dataset 6axg-epim) on https://datahub.transportation.gov, 
 | `until` | string | Latest report date, format YYYY-MM-DD, e.g. 2026-11-30. Default: today (no upper limit). |
 | `manufacturers` | array | Optional. Part of the manufacturer name, case-insensitive, any match counts, e.g. ["Ford", "Toyota", "Grand Design"]. Brands work too: Chevrolet, Jeep, Ram, Audi or Lexus return the recalls their parent company filed that name the brand; GM and VW return everything the company filed. Default: all. |
 | `components` | array | Optional. Part of the NHTSA component name, e.g. ["AIR BAGS", "BRAKES", "STEERING", "FUEL SYSTEM", "ELECTRICAL SYSTEM", "TIRES"]. Default: all. |
-| `keywords` | array | Optional. Words searched in the recall subject and defect summary, any match counts, e.g. ["inflator", "fire"]. Default: none. |
+| `keywords` | array | Optional. Words searched in the recall subject and defect summary, any entry can match, e.g. ["inflator", "brake fluid leak"]. An entry with several words needs all of them, in any order; put it in double quotes for the exact phrase. Default: none. |
 | `recallTypes` | array | Optional. Any of: Vehicle, Equipment, Tire, Child Seat. Default: all four. |
 | `doNotDriveOnly` | boolean | true = only recalls where NHTSA tells owners not to drive the vehicle. Default: false. |
 | `parkOutsideOnly` | boolean | true = only recalls with fire risk when parked. Default: false. |

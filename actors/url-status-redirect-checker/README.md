@@ -119,6 +119,7 @@ With `onlyProblems: true` you only get (and pay for) the redirects that are wron
 | `datasetId` + `urlField` | Read URLs from another Actor's dataset (for example a crawler or sitemap extractor). |
 | `maxConcurrency` / `maxConcurrencyPerHost` | Default 20 in total and 4 per website, to stay polite. |
 | `userAgent` | Optional. Default is a current desktop Chrome User-Agent. |
+| `csvUrl` | URLs from a public CSV, TSV or TXT link, a Google Sheet, Dropbox or GitHub (up to 25 MB). The column with the links is found by itself, or name it in `urlField`. |
 | `urlsText` / `redirectMapText` | For people in the Apify Console: paste one per line. |
 
 Field names common in other Actors work too (`startUrls`, `url`, `maxItems`, `limit`): they are read as the matching field here, and the last line of the run says how each one was read.

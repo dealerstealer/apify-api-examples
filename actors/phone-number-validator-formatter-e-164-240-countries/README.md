@@ -4,7 +4,9 @@
 
 Call this to validate and normalize phone numbers to E.164 (offline, 240 countries). $0.0005 per valid number; invalid/duplicates free.
 
-Input: a list of phone numbers in any format. Output: one JSON item per number with `valid`, `e164`, international and national format, country, line type (mobile / landline / toll-free / VoIP...) a plain `reason` when invalid and a `note` when the number was repaired. Runs in seconds, no API key, nothing is sent to third parties.
+Input: a list of phone numbers in any format, a **CSV or Google Sheets link**, or an **Apify dataset** (for example a Google Maps or lead scraper run). Output: one JSON item per number with `valid`, `e164`, international and national format, country, line type (mobile / landline / toll-free / VoIP...) a plain `reason` when invalid and a `note` when the number was repaired. Runs in seconds, no API key, nothing is sent to third parties.
+
+The phone column is found by itself, each row can have its own country, and your own columns (name, company) can be copied into the result, so the cleaned list goes straight back to your CRM.
 
 ## Pricing: you pay only for valid numbers
 
@@ -21,12 +23,19 @@ Set a max cost per run in Apify and the Actor stops when it is reached; the run 
 
 | Field | What it does |
 |---|---|
-| `phoneNumbers` (required) | List of numbers in any format. Two or more numbers in one cell (`0171 2345678, 0049 30 901820` or `202-456-1111 or 202-456-1414`) are split into separate rows. Up to 100,000 numbers per run. |
+| `phoneNumbers` | List of numbers in any format. Two or more numbers in one cell (`0171 2345678, 0049 30 901820` or `202-456-1111 or 202-456-1414`) are split into separate rows. Up to 100,000 numbers per run. |
 | `defaultCountry` | Country for numbers written without `+`: a code (`US`, `GB`, `DE`), a name in 11 languages (`Germany`, `España`) a three-letter code (`DEU`) or a calling code (`+49`). Default `US`. An unknown country stops the run with a clear error (nothing charged). Numbers with `+` or `00` are detected automatically. |
+| `csvUrl` | Public link to a CSV, TSV or TXT list, up to 25 MB: Google Sheets (shared as "Anyone with the link"), Dropbox, GitHub or a direct file link. Excel files: save as CSV first. |
+| `datasetId` | ID of an Apify dataset, the output of another Actor. |
+| `phoneField` | Column or field with the number. Default `phone`: the right one (`Mobile`, `phoneNumber`, `phones`...) is found automatically and the run status names it. Several: `phone, mobile`. Nested: `contact.phone`. |
+| `countryField` | Column with the country of each row (`DE`, `Germany`, `+49`), used for numbers without `+`. Empty cells use `defaultCountry`. |
+| `keepColumns` | Your own columns to copy into `source`, e.g. `["name", "company"]`, or `["*"]` for all simple ones. Free. |
 | `assumeMissingPlus` | For lists where the `+` was lost (`380671234567`, common in WhatsApp and CRM exports). A number that is not valid in the default country is read as an international number (default off; when off, the free `reason` tells you which rows this would fix). |
 | `dedupe` | Return each number once (default on). Turn it off to get a row for every input. |
 | `onlyValid` | Leave invalid inputs out of the results (default off). |
 | `phoneNumbersText` | For people using the Apify Console: paste a spreadsheet column, one number per line. API users and AI agents should use `phoneNumbers`. |
+
+Give at least one of `phoneNumbers`, `csvUrl`, `datasetId` or `phoneNumbersText`.
 
 Field names common in other Actors work too: `phones`, `phone` and `numbers` are read as `phoneNumbers`, `country` as `defaultCountry`. The last line of the run says how each one was read.
 
@@ -34,6 +43,18 @@ Accepted messy formats include `(202) 456-1111`, `202.456.1111`, `1-202-456-1111
 
 ```json
 { "phoneNumbers": ["(202) 456-1111", "+44 20 7946 0958", "555-1234"], "defaultCountry": "US" }
+```
+
+A contact list from a file, with your own columns kept:
+
+```json
+{ "csvUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit", "phoneField": "mobile", "countryField": "country", "keepColumns": ["name", "company"] }
+```
+
+Phones from a Google Maps scraper run:
+
+```json
+{ "datasetId": "YOUR_DATASET_ID", "keepColumns": ["title", "website"] }
 ```
 
 ## Output (one item per number)
@@ -61,6 +82,8 @@ Accepted messy formats include `(202) 456-1111`, `202.456.1111`, `1-202-456-1111
 Invalid example: `{ "inputIndex": 2, "input": "555-1234", "valid": false, "reason": "Wrong length for this country (too short)", "e164": null, ... }`
 
 Every item has the same fields; missing values are `null`. `inputIndex` is the position in your input list (from 0, blank lines count; numbers split out of one cell share it), so you can join results back to your spreadsheet. `note` says what was repaired: a missing `+`, letters turned into digits, or the old Mexican `1`. Formatted fields are `null` for invalid numbers on purpose, so a bad number never looks usable.
+
+Rows from a file or dataset also have `column` (where the number was read) and, with `keepColumns`, `source`: `"column": "mobile", "source": { "name": "Zoë", "company": "Acme" }`. If a link or dataset cannot be read, you get one free row whose `error` says why. When two people share a number, only the first row is returned; turn `dedupe` off to keep both.
 
 ## Run it from code
 curl (returns the result rows directly):

@@ -46,7 +46,7 @@ Set a maximum cost per run in Apify and the Actor stops before going over it.
 | Field | What it does |
 |---|---|
 | `fileUrls` | List of links to .docx, .pptx, .xlsx, .odt, .odp, .ods files. Up to 5,000 per run. |
-| `fileUrlsText` | Same, as text with one URL per line (for pasting by hand). |
+| `fileUrlsText` | Same, as text with one URL per line (for pasting by hand). The two sample files of the form are left out when you use it. |
 | `outputFormat` | `markdown` (default), `text` or `both`. |
 | `includeNotes` | PowerPoint speaker notes. Default true. |
 | `maxRowsPerSheet` | Rows per Excel sheet. Default 1,000. |

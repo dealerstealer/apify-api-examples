@@ -22,6 +22,7 @@ All three cost the same. With chunks your RAG answer can cite the page: "see pag
 
 - **RAG and search builders**: load reports, manuals and papers into a vector database with page citations.
 - **Researchers**: turn a list of arXiv, DOI or journal links into text.
+- **Legal and compliance teams**: EU regulations, directives and judgments from EUR-Lex links, in the language of the link.
 - **Data teams**: pull text and metadata from thousands of public PDFs, such as filings, forms and price lists.
 - **AI agents**: read one PDF by link, with `maxCharsPerPdf` to save tokens.
 
@@ -37,7 +38,9 @@ Handy extras:
 
 - **Running headers, footers and page numbers are left out** of Markdown and chunks (switch off with `removeHeadersFooters: false`). The plain `text` is never changed.
 - **arXiv links work as-is**: `https://arxiv.org/abs/1706.03762` is turned into the PDF link.
-- **Paper landing pages** that carry a standard `citation_pdf_url` tag are followed to the PDF. Checked live (Dec 2026): arXiv, DOI links (doi.org), PLOS, MDPI, Nature, Springer, Frontiers.
+- **EU law links from EUR-Lex** (`CELEX`, `OJ` and `eli` addresses, any of the 24 languages) are read from the official EU Publications Office, because EUR-Lex itself does not give the file to programs. Checked live (Dec 2026): GDPR in English and German, the AI Act, a Court of Justice judgment. A document stored as several files returns the first one, with links to the others in `note`.
+- **Paper landing pages** that carry a standard `citation_pdf_url` tag are followed to the PDF. Checked live (Dec 2026): arXiv, Hugging Face paper pages, DOI links (doi.org), PLOS, MDPI, Nature, Springer, Frontiers, NeurIPS.
+- **Pages that show a PDF in a viewer** are followed to that file. If a page only links to PDFs, the free error row lists the links, so you can pick one.
 - **Page ranges**: `"1-3,5,10-"`. **Password-protected PDFs**: pass `password`.
 
 ## Pricing: you pay only for PDFs that gave text

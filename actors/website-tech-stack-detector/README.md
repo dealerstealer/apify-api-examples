@@ -2,7 +2,7 @@
 
 **$1 per 1,000 websites · invalid URLs, duplicates, sites that fail to load or show a bot challenge, and sites with nothing detected are free · no login, no API key · press Start: the prefilled example checks 3 sites (WordPress, Shopify, Next.js) in seconds.**
 
-Call this to find out what a list of websites is built with: CMS, ecommerce platform, analytics, ad pixels, CDN, hosting, JavaScript frameworks, payment and chat widgets, and the company's email provider. Input: domains or URLs (or another Actor's dataset). Keep only sites that use (or do not use) a technology, or run it on a schedule and get **only what changed**. Output: one row per website with ready columns (`cms`, `ecommercePlatform`, `analytics`, `cdn`, `hosting`, `emailProvider`), the site's **tracking IDs** (GTM, GA4, Google Ads, Meta Pixel...) and the full `technologies` list (name, version, confidence, categories), from ~7,700 open Wappalyzer-style fingerprints plus an optional DNS check. Cost: **$0.001 per website analyzed** ($1 per 1,000) plus Apify's start fee of $0.00005 per GB of memory, once per run.
+Call this to find out what a list of websites is built with: CMS, ecommerce platform, analytics, ad pixels, CDN, hosting, JavaScript frameworks, payment and chat widgets, and the company's email provider. Input: domains or URLs, **a link to a CSV file or Google Sheet**, or another Actor's dataset; your own columns (company, city...) come back in the result. Keep only sites that use (or do not use) a technology, or run it on a schedule and get **only what changed**. Output: one row per website with ready columns (`cms`, `ecommercePlatform`, `analytics`, `cdn`, `hosting`, `emailProvider`), the site's **tracking IDs** (GTM, GA4, Google Ads, Meta Pixel...) and the full `technologies` list (name, version, confidence, categories), from ~7,700 open Wappalyzer-style fingerprints plus an optional DNS check. Cost: **$0.001 per website analyzed** ($1 per 1,000) plus Apify's start fee of $0.00005 per GB of memory, once per run.
 
 ## Who uses it
 - Sales and lead-gen teams building lists of Shopify, WordPress or HubSpot users
@@ -19,6 +19,7 @@ Call this to find out what a list of websites is built with: CMS, ecommerce plat
 - **Tracking IDs in the page source:** Google Tag Manager, GA4, Universal Analytics, Google Ads, AdSense, Meta Pixel, TikTok, LinkedIn, Microsoft Ads, Hotjar and Clarity. The same ID on two sites usually means the same company or agency.
 - Optional DNS check (on by default): the **email provider** (Google Workspace, Microsoft 365, Zoho and about 25 more), a mail filter in front of it (Proofpoint, Mimecast, Barracuda...), the DNS host and tools verified on the domain (Stripe, Atlassian, HubSpot, Slack...). For `shop.example.co.uk` the mail records of `example.co.uk` are read.
 - **Spreadsheet mode:** `outputFormat: "technology"` gives one row per website and technology. The price stays per website.
+- **Your list as it is:** give a link to a CSV file or a Google Sheet in `csvUrl`. The website column is found by itself (in a Google Maps export `website`, not the map link), and `keepColumns` copies your own columns into each row as `source`.
 - **Filters:** `mustUse: ["Shopify", "Klaviyo"]` returns only sites that use them, `mustNotUse: ["HubSpot"]` leaves out sites that do. Sites that do not match are free.
 - **Change monitoring:** `onlyChanges: true` compares every site with its previous check and returns only sites where a technology was added, removed or changed version. Unchanged sites are free.
 - Adds implied technologies the way Wappalyzer does (WordPress → PHP + MySQL; Shopify theme → Shopify).
@@ -40,7 +41,9 @@ Good for: lead lists ("all Shopify stores in this list", "who uses HubSpot"), co
 
 | Field | Default | What it does |
 |---|---|---|
-| `urls` | — | Domains or URLs. `https://` is added if missing; falls back to `http://` if HTTPS fails. Emails work too (the domain is checked). |
+| `urls` | — | Domains or URLs. `https://` is added if missing; if the address does not answer, `www.` and `http://` are tried too. Emails work too (the domain is checked). |
+| `csvUrl` | — | Public link to a CSV, TSV or TXT file, a Google Sheet (shared as "Anyone with the link"), Dropbox or GitHub, up to 25 MB. Excel files: save as CSV first. |
+| `keepColumns` | — | Columns of your file or dataset to return in `source`, e.g. `["Company", "City"]`; `["*"]` keeps all simple columns. |
 | `categories` | all | Only return these categories (case-insensitive). A site with nothing in them is free. |
 | `mustUse` | — | Return only sites that use at least one of these technologies or categories (exact names, case-insensitive). |
 | `mustUseMode` | any | `any` = one match is enough, `all` = the site must use every name in `mustUse`. |
@@ -52,7 +55,8 @@ Good for: lead lists ("all Shopify stores in this list", "who uses HubSpot"), co
 | `checkDns` | true | Find the email provider, mail filter, DNS host and verified tools from public DNS records. |
 | `includeEvidence` | false | Add where each technology was found (`header:server`, `scriptSrc`, `meta:generator`, `dns:MX`...). |
 | `includeWebsite` | false | Add each technology's homepage URL. |
-| `datasetId` + `urlField` | — / `url` | Read websites from another actor's dataset (read-only access). |
+| `datasetId` | — | Read websites from another actor's dataset (read-only access). |
+| `urlField` | found by itself | Column of the file or field of the dataset with the website, e.g. `website` or `company.domain`. Set it only to choose another one. |
 | `maxConcurrency` | 10 | Sites loaded in parallel (1–30; at most 10 per GB of run memory). |
 | `timeoutSecs` | 20 | Per-site timeout; timeouts are free. |
 
@@ -89,6 +93,14 @@ Field names common in other Actors work too (`startUrls`, `url`, `domains`): the
 }
 ```
 
+### Example: a CSV list, with your own columns kept
+
+```json
+{ "csvUrl": "https://github.com/cisagov/dotgov-data/blob/main/current-federal.csv", "keepColumns": ["Organization name", "City"] }
+```
+
+Each row then also has `"source": { "Organization name": "Access Board", "City": "Washington" }`. This public list has over 1,000 websites: set a max cost per run to try only some of them.
+
 ### Example: find Shopify stores without Klaviyo
 
 ```json
@@ -122,7 +134,7 @@ Rows that are not charged have `ok: false` (or `technologiesCount: 0`) and a pla
 | Website analyzed (page loaded with HTTP 2xx/3xx and ≥1 technology found) | $0.001 |
 | Invalid URL, duplicate, timeout, DNS error, bot challenge, HTTP error, nothing detected, site does not match your filters, site unchanged (with `onlyChanges`) | free |
 
-Apify adds a start charge of $0.00005 per GB of memory ($0.0001 per run with the default 2 GB). The actor respects your "Max cost per run": it reserves budget before loading sites, so it never returns more paid rows than you allowed.
+Apify adds a start charge of $0.00005 per GB of memory ($0.0001 per run with the default 2 GB). The actor respects your "Max cost per run": it reserves budget before loading sites, so it never returns more paid rows than you allowed. Sites that fail do not use up the budget: the run goes on to the next ones.
 
 ## How much does it cost to detect the tech stack of websites?
 
@@ -202,7 +214,7 @@ CMS, Ecommerce, Analytics, Tag managers, Advertising, Retargeting, Marketing aut
 
 **What happens to a monitored site that stops using the technology in `mustUse`?** You get it as a change with the technology in `removed`. A tracked site is never filtered away silently.
 
-**How do I enrich a list I already scraped?** Pass that run's dataset with `datasetId` and the field that holds the website in `urlField`. Emails work too: the domain is checked.
+**How do I enrich a list I already scraped?** Pass that run's dataset with `datasetId`, or a CSV file or Google Sheet with `csvUrl`. The website column is found by itself, `keepColumns` returns your own columns next to the result. For a column with emails set `urlField`: the domain is checked.
 
 **Is this the paid Wappalyzer service?** No. It uses the open community fingerprint set in the same rule format, pinned at build time.
 

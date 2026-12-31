@@ -4,13 +4,15 @@ Run it on Apify: [https://apify.com/dealerstealer/image-ocr-text-extractor](http
 
 **$0.90 per 1,000 images · $1.80 per 1,000 scanned PDF pages · no text, broken links and duplicates are free · no API key · nothing required: press Start and the prefilled image is read in seconds.**
 
-Call this when you need the text inside images: screenshots, scanned PDFs, receipts, invoices, product labels, signs. Input: image or PDF links (or another Actor's dataset). Output: one JSON item per image or PDF page with the full text, lines with confidence and position, and (optional) receipt fields: merchant, date, total, tax. Cost: $0.0009 per image and $0.0018 per PDF page with readable text; images and pages without text, broken links and duplicates are free.
+Call this when you need the text inside images: screenshots, scanned PDFs, receipts, invoices, product labels, signs. Input: image or PDF links (or another Actor's dataset). Output: one JSON item per image or PDF page with the full text, lines with confidence and position, and (optional) receipt fields (merchant, date, total, tax), QR codes and barcodes. Cost: $0.0009 per image and $0.0018 per PDF page with readable text; images and pages without text, broken links and duplicates are free.
 
 Give it links. It downloads each file, draws the pages of a PDF, cleans it up (turns phone photos upright, removes transparency, enlarges small screenshots) and reads it with **Tesseract 5**, the open-source OCR engine. You get the text, and for every line its confidence and its position in the image.
 
 - **Formats:** scanned PDF (every page), JPEG, PNG, WebP, AVIF, HEIC iPhone photos, TIFF (every page), GIF (first frame), SVG, `data:` base64 URIs. GitHub file pages and Dropbox or Google Drive share links are turned into direct links
 - **Languages:** 12 built in — English, German, French, Spanish, Italian, Portuguese, Dutch, Polish, Russian, Ukrainian, Chinese (simplified), Japanese — plus 100+ more (Arabic, Hindi, Korean, Turkish, Greek, Hebrew, Thai, Vietnamese…) downloaded once per run. Up to 5 languages at once.
 - **Receipts and invoices:** switch on `receiptFields` and each row also gets merchant, date, total, subtotal, tax, tip, amount still due, currency and document number, at no extra charge. `totalVerified` tells you which totals agree with the other amounts on the same receipt, so you know which ones to check by eye.
+- **PDFs made on a computer:** the text stored in the page is used when it matches what the page shows. It is exact, tables come row by row, and it is much faster than OCR. `textSource` says `pdf` or `ocr` for every page.
+- **QR codes and barcodes:** switch on `readCodes` and each row also gets `codes` with type, value and position, at no extra charge.
 - **Layout:** automatic page layout reads tables and receipts line by line; a "sparse" mode for screenshots and labels.
 - **Turned pages:** scans and photos turned by 90°, 180° or 270° are read correctly; `textRotation` tells you how far the page was turned.
 - **Positions:** line (and optionally word) boxes in original image pixels — useful for highlighting, redaction or cropping.
@@ -27,6 +29,8 @@ Give it links. It downloads each file, draws the pages of a PDF, cleans it up (t
 | `languages` | Language codes, e.g. `["eng"]`, `["eng","deu"]`, `["zh"]` | `["eng"]` |
 | `receiptFields` | Add `receipt` with merchant, date, total, subtotal, tax, currency, document number and a total check | `false` |
 | `dateOrder` | How to read 03/04/2026 on receipts: `auto`, `dmy`, `mdy` | `auto` |
+| `readCodes` | Add `codes`: QR codes and barcodes with type, value and position | `false` |
+| `pdfText` | `auto` uses the text stored in a PDF page when it is good, `ocr` always reads the picture | `auto` |
 | `pageLayout` | `auto`, `sparse`, `singleBlock`, `singleColumn`, `singleLine` | `auto` |
 | `includeLines` / `includeWords` | Add line / word details with confidence and boxes | `true` / `false` |
 | `minWordConfidence` | Drop words below this confidence (0–99) | `0` |
@@ -78,6 +82,8 @@ One row per image. A PDF or TIFF gives one row per page, with `page` and `pageCo
   "textRotation": 0,
   "page": 1,
   "pageCount": 1,
+  "codes": null,
+  "textSource": "ocr",
   "note": null,
   "ocrMs": 1076
 }
@@ -129,6 +135,18 @@ Each row then also contains:
 ```
 
 `totalVerified` is `true` when the total equals cash minus change, or subtotal plus tax (with the tip or minus a discount when printed), read from the same image. `amountDue` is the "Balance due" line of an invoice: 0 when it is paid, while `total` stays the invoice total. A field that was not found is `null`. `receipt` is `null` when the image does not look like a receipt or invoice. `dateAmbiguous: true` means a date like 03/04/2026 could be read both ways: set `dateOrder`.
+
+### QR codes and barcodes
+
+Input: `{"imageUrls": ["https://raw.githubusercontent.com/zxing/zxing/master/core/src/test/resources/blackbox/ean13-1/1.png"], "readCodes": true}`
+
+```json
+"codes": [
+  { "type": "EAN13", "value": "8413000065504", "bbox": { "x0": 181, "y0": 152, "x1": 505, "y1": 296 } }
+]
+```
+
+Also read: QR, Micro QR, Data Matrix, Aztec, PDF417, EAN-8, UPC-A, UPC-E, Code 128, Code 39, Code 93. `codes` is an empty list when nothing was found. An image with a code but no readable text is free.
 
 A failed image looks like `{"ok": false, "error": "HTTP 404", "text": null, ...}` and is not charged. An image without text gives `{"ok": true, "hasText": false, "text": ""}` and is not charged either.
 
@@ -213,15 +231,17 @@ Tested on clean scans, screenshots, receipts, tables, a German invoice, Russian 
 - **Best for printed text.** Handwriting is mostly not readable. Captchas are not supported.
 - Blurry, dark, skewed or low-resolution phone photos lose words. Check `meanConfidence`: above ~85 is usually clean, below ~60 expect mistakes.
 - Tables come out as text lines (columns separated by spaces), not as structured cells.
+- Blurred, tilted or very small QR codes and barcodes can be missed: 8 of 9 test photos of the ZXing project were read.
 - Pages turned by 90°, 180° or 270° are detected; a page tilted by 10–45° is not straightened.
-- PDF pages are always read as pictures, also when the PDF already contains text. For PDFs made on a computer (not scanned) our [PDF to Text Extractor](https://apify.com/dealerstealer/pdf-to-text-extractor) is faster and exact.
+- Stored PDF text is not used when pictures cover more than a tenth of the page, when most of the page is drawings, or when the text is hidden or broken: that page is read by OCR. For long PDFs made on a computer our [PDF to Text Extractor](https://apify.com/dealerstealer/pdf-to-text-extractor) costs less: $0.002 per file, not per page.
+- With `textSource: "pdf"` the confidence is always 100, because nothing was guessed.
 - Files longer than `maxPagesPerFile` are cut; `note` tells you when that happened.
 - PDF pages are drawn at 200 DPI; very small print may need `pdfDpi: 300`.
 - A bare "$" is reported as USD unless the receipt shows Canadian or Australian tax words; with only "GST" on it, `currency` is `null`.
 - Amounts without cents ($11, ¥1,639) are read only on documents that print no cents at all and show a currency sign.
 - **BMP files and PDFs that need a password are not supported** — they fail for free.
 - Each extra language makes OCR slower. Choose only the languages that are really in the images.
-- Speed, measured on Apify with the default 4 GB of memory: 16 receipts in 6 seconds, 7 very dense A4 PDF pages in 16 seconds. The default 10-minute run therefore reads roughly 200 dense pages or 1,000 receipts; set a longer run timeout for more. A run that is short of time stops by itself, keeps what it has read and says so.
+- Speed, measured on Apify with the default 4 GB of memory: 30 dense pages of PDFs made on a computer in 8 seconds (stored text), the same 30 pages by OCR in 200 seconds, 16 receipts in 6 seconds. The default 10-minute run therefore reads roughly 90 dense scanned pages or 1,000 receipts; set a longer run timeout for more. A run that is short of time stops by itself, keeps what it has read and says so.
 - Do not lower the memory for PDFs: with 1 GB a dense page took more than 30 seconds.
 
 ## Privacy
@@ -237,6 +257,8 @@ Files are processed in memory and are not stored; only the text you see in the d
 **Can it read receipts and invoices?** Yes. Set `receiptFields: true` to get merchant, date, total, subtotal, tax, currency and document number next to the text. Filter on `receipt.totalVerified` to separate totals that passed a cross-check from those to review. Line items are not split out.
 
 **Does it read scanned PDFs?** Yes, every page up to `maxPagesPerFile` (50 by default), one row per page. Blank pages are free.
+
+**Can it read QR codes and barcodes?** Yes. Set `readCodes: true`; the values come in `codes`, free of charge.
 
 **iPhone HEIC photos?** Yes, no conversion needed.
 

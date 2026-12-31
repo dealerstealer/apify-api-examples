@@ -2,7 +2,7 @@
 
 **$0.50 per 1,000 pages · failed pages, errors and duplicates are free · no login, no API key · press Start: the prefilled example returns metadata for 2 pages in a few seconds.**
 
-**What it does:** reads web pages (URLs, bare domains, raw HTML or another actor's dataset) and pulls out all their metadata.
+**Call this when you need the title, description, preview image, author, dates or structured data of a list of web pages.** It reads URLs, bare domains, raw HTML or another Actor's dataset and pulls out all their metadata.
 
 **What you get:** one clean JSON row per page: title, description, canonical URL, language, author, dates, preview image, favicon, Open Graph, Twitter Card, schema.org JSON-LD, hreflang and RSS feeds.
 
@@ -20,16 +20,16 @@
 |---|---|
 | `title`, `titleTag` | Best title (`<title>`, else og:title / twitter:title / first H1) and the exact `<title>` |
 | `description` | Meta description, else og:description / twitter:description |
-| `canonicalUrl` | Absolute canonical URL |
+| `canonicalUrl` | Absolute canonical URL (from the page or the `Link` HTTP header) |
 | `language`, `siteName` | `<html lang>` / content-language / og:locale; og:site_name |
-| `author`, `publishedAt`, `modifiedAt` | From meta tags, JSON-LD, parse.ly or `<time datetime>` (dates exactly as written on the page) |
+| `author`, `publishedAt`, `modifiedAt` | From meta tags, JSON-LD, parse.ly or `<time datetime>` (dates exactly as written on the page). Reviewers, commenters and list entries are not mistaken for the page's own author or date; several authors are joined with commas |
 | `image` | Absolute preview image (og:image → twitter:image → JSON-LD image) |
 | `favicon`, `icon` | Declared favicon (or `/favicon.ico`) and the largest declared icon |
 | `openGraph`, `twitter` | The main og:* and twitter:* values |
 | `jsonLdTypes`, `jsonLd` | Every schema.org `@type` found (Product, NewsArticle, Organization…) and the parsed JSON-LD blocks |
 | `hreflang`, `feeds` | Language alternates and RSS/Atom/JSON feeds |
 | `keywords`, `robots`, `themeColor`, `h1` | Other useful tags |
-| `issues` | Plain-English problems: missing title or description, title > 60 chars, no og:image, no twitter:card, no canonical, `noindex`, invalid JSON-LD |
+| `issues` | Plain-English problems: missing title or description, title > 60 chars, description > 160 chars, no og:title, no og:image, no twitter:card, no canonical, no page language, `noindex` (robots or googlebot tag, or the X-Robots-Tag HTTP header), invalid JSON-LD |
 | `ok`, `error`, `httpStatus`, `finalUrl` | Status of each page; failed pages say why |
 
 Example output (shortened):
@@ -52,9 +52,10 @@ Example output (shortened):
 
 ## Input
 
-- `urls` — list of page links or domains (main field for API and AI agents).
-- `urlsText` — the same, pasted one per line (handy in the Console).
+- `urls` — list of page links or domains (main field for API and AI agents). Several links in one line, with a comma or a space between them, are split.
+- `urlsText` — the same, pasted one per line or separated by spaces or commas (handy in the Console).
 - `html` + `htmlBaseUrl` — HTML you already have; nothing is downloaded.
+- `csvUrl` — pages from a public CSV, TSV or TXT link, a Google Sheet, Dropbox or GitHub (up to 25 MB). The column with the links is found by itself, or name it in `urlField`.
 - `datasetId` (+ `htmlField`, `urlField`) — read pages from another Actor's dataset. Items with HTML are processed directly; items with only a URL are downloaded.
 - Options: `includeJsonLd` (default on), `includeRawTags` (every meta tag as found), `onlyOk`, `dedupe`, `maxPages`, `maxConcurrency`, `timeoutSecs`, `maxPageSizeMb`.
 
@@ -62,14 +63,16 @@ Example output (shortened):
 { "urls": ["https://www.theverge.com/23752959/apple-vision-pro-headset-hands-on-demo-impressions"] }
 ```
 
-Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`, `startUrls`): they are read as the matching field here, and the last line of the run says how each one was read.
-
 ## How it works and honest limits
 
 - Plain HTTP download, **no browser and no proxy** — fast and cheap (about 5 ms of parsing per page; 256 MB memory is enough).
 - Pages that build their metadata only with JavaScript, or that block bots (Cloudflare challenge, 403/429), return `ok: false` and are **free**. Use your own browser-based crawler for those and pass its HTML via `datasetId`.
 - Only the first `maxPageSizeMb` (default 3 MB) of a page is read; metadata is almost always near the top.
 - Dates are returned exactly as the page writes them, not reformatted.
+- A page that answers with HTTP 5xx or 429, or drops the connection, is tried once more. A bare domain that has no HTTPS is also tried over `http://`.
+- Rows arrive in the order pages finish; `inputIndex` gives the position in your input.
+- Safe restarts: if Apify moves the run to another server, it continues where it stopped and does not charge delivered rows again.
+- For thousands of pages, set a longer run timeout (for example 3,600 seconds). If the time runs out, you keep what was read plus a free note row; resurrect the run to continue.
 - The Actor reads only what the page publishes for search engines and link previews. It does not collect personal data.
 - Your "maximum cost per run" is respected exactly: the run stops before it would go over.
 
@@ -80,7 +83,7 @@ Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`, 
 | Page with metadata extracted (URL, raw HTML or dataset item) | **$0.0005** |
 | Run start (Apify's standard start event) | $0.00005 per GB of memory, once per run |
 | Download error, timeout, HTTP 403/404/429/5xx | free |
-| Not an HTML page (PDF, image, JSON) | free |
+| Not an HTML page (PDF, image, JSON, RSS feed, XML sitemap) | free |
 | Empty page or bot-challenge page | free |
 | Duplicate URL in the same run | free |
 
@@ -124,6 +127,8 @@ for row in client.dataset(run["defaultDatasetId"]).iterate_items():
 
 ## Use with AI agents (MCP)
 
+Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`, `startUrls`): they are read as the matching field here, and the last line of the run says how each one was read.
+
 This Actor works as a tool in Claude, Cursor and other MCP clients via the Apify MCP server:
 
 ```
@@ -166,7 +171,7 @@ Guide: [Apify agentic payments](https://docs.apify.com/agents/payments) and [x40
 
 **Can I use HTML I already have?** Yes. Put it in `html` (and `htmlBaseUrl` so relative links become absolute), or point `datasetId` at another Actor's dataset with an `html` field. Nothing is downloaded then.
 
-**What does the `issues` field check?** Missing title or description, titles over 60 characters, no og:image, no twitter:card, no canonical, `noindex` and invalid JSON-LD.
+**What does the `issues` field check?** Missing title or description, titles over 60 and descriptions over 160 characters, no og:title or og:image, no twitter:card, no canonical, no page language, `noindex` (also when it is sent only as an HTTP header) and invalid JSON-LD.
 
 **Are dates normalized?** No. `publishedAt` and `modifiedAt` are returned exactly as the page writes them.
 
@@ -179,22 +184,15 @@ Guide: [Apify agentic payments](https://docs.apify.com/agents/payments) and [x40
 - [URL Status & Redirect Checker](https://apify.com/dealerstealer/url-status-redirect-checker) – $0.30 per 1,000 URLs
 - [Website Tech Stack Detector](https://apify.com/dealerstealer/website-tech-stack-detector) – $1 per 1,000 sites
 
-## Repository layout
+## Run from Node.js
 
-```
-.actor/actor.json          Actor name, title, SEO texts, schemas
-.actor/input_schema.json   Input form (every field has title, description, editor)
-.actor/dataset_schema.json Output fields and dataset views
-.actor/output_schema.json  Run output links
-.actor/pay_per_event.json  Event "page-metadata" ($0.0005)
-src/main.js                Input handling, downloads, budget-safe charging
-src/core.js                HTML -> metadata extraction (pure functions)
-Dockerfile, package.json   apify/actor-node:20, apify ^3.4.0
-```
+Install the client with `npm install apify-client`.
 
-## Run locally
+```javascript
+import { ApifyClient } from 'apify-client';
 
-```bash
-npm install -g apify-cli
-apify run --input '{"urls":["https://apify.com"]}'
+const client = new ApifyClient({ token: process.env.APIFY_TOKEN });
+const run = await client.actor('dealerstealer/page-metadata-extractor').call({ urls: ['https://stripe.com', 'apify.com'] });
+const { items } = await client.dataset(run.defaultDatasetId).listItems();
+console.log(items);
 ```

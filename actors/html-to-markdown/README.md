@@ -4,16 +4,17 @@ Run it on Apify: https://apify.com/dealerstealer/html-to-markdown
 
 **$0.30 per 1,000 pages. Unchanged pages, removed pages, errors and duplicates are free. No login and no third-party keys.**
 
-Give a website or one section of it, such as `https://docs.example.com`. You get every page as clean Markdown: headings, lists, tables, absolute links, title, description, language, author and date. Menus, footers and ads are left out. Switch on chunks and each page is also split into pieces for a vector database.
+Give a website, one section of it, or its `llms.txt`, such as `https://docs.example.com`. You get every page as clean Markdown: headings, lists, tables, absolute links, title, description, language, author and date. Menus, footers and ads are left out. Switch on chunks and each page is also split into pieces for a vector database.
 
 Run it again with **Only new and changed pages** and you get just the pages, and the chunks inside them, that are new, changed or gone. Your RAG index stays up to date without embedding the whole site again.
 
-It also converts a list of URLs, raw HTML, or HTML from another Actor's dataset.
+It also converts a list of URLs, a CSV file or Google Sheet with page addresses, raw HTML, or HTML from another Actor's dataset.
 
 ## Why use it
 
 - **Updates down to the chunk.** Every chunk has an `id` that stays the same while its text stays the same. On a changed page, `isNew` marks the chunks to embed and `removedChunkIds` lists the ones to delete.
-- **Finds pages by itself.** It reads the sitemap and follows links, stays inside the section you gave, and respects robots.txt.
+- **Finds pages by itself.** It reads the sitemap and `llms.txt` and follows links, stays inside the section you gave, and respects robots.txt.
+- **Reads llms.txt.** Give the address of an `llms.txt` file and you get exactly the pages it lists, including the smaller lists it points to. When a listed page is empty without JavaScript or answers 404, the site's own Markdown copy (`page.md`) is used instead.
 - **Chunks that make sense.** They are cut at headings, paragraphs and sentences, and carry the full heading path. A long table repeats its header row in every piece; code blocks stay fenced.
 - **Documentation pages stay complete.** Reader-mode extraction is made for news and drops link cards, code panels and index lists. This Actor compares its result with the main part of the page and puts the lost blocks back. On `docs.apify.com/storage`, for example, reader mode alone leaves the section "Storage types" empty; here you get its three cards with links and text.
 - **Wikis and GitBook sites too.** Wikipedia articles keep their section headings and sources, without the "[edit]" links. GitBook pages come without the site menu and with their link lists. Index pages such as the PostgreSQL manual keep their full contents list.
@@ -28,9 +29,9 @@ It also converts a list of URLs, raw HTML, or HTML from another Actor's dataset.
 | Page converted | **$0.0003** ($0.30 per 1,000) |
 | Run start (Apify's standard start event) | $0.00005 per GB of memory, once per run |
 | Unchanged page, removed page (with `onlyChanged`) | free |
-| Download error, HTTP 403/404/500, page too large, not HTML | free |
-| Empty page, or page built only by JavaScript | free |
-| Duplicate address, or the same crawled page under two addresses | free |
+| Download error, HTTP 403/404/500, page too large, not HTML or Markdown | free |
+| Empty page, or page built only by JavaScript without a Markdown copy | free |
+| Duplicate address (also with `#section` or `utm_` tags), the same crawled page under two addresses, or a page of your list that the crawl meets again | free |
 | Pages already returned, when the server restarts a run | free |
 
 | Example | Pages charged | Cost |
@@ -43,14 +44,14 @@ Set a maximum cost per run in Apify and the Actor stops before going over it. Wi
 
 ## Input
 
-Use `crawlSites`, or one of `urls`, `html`, `datasetId`.
+Use `crawlSites`, or one of `urls`, `csvUrl`, `html`, `datasetId`.
 
 | Field | What it does |
 |---|---|
-| `crawlSites` | Websites or sections to crawl. `https://example.com/help` reads only pages below `/help`. |
-| `maxPages` | Most pages to read in one run. Default 1000. |
+| `crawlSites` | Websites or sections to crawl. `https://example.com/help` reads only pages below `/help`; `https://example.com/llms.txt` reads the pages listed there. |
+| `maxPages` | Most pages to read in one run. Default 1000. Several websites in one run get equal parts; what a small one leaves goes to the others. |
 | `includePaths`, `excludePaths` | Path filters, e.g. `/blog/` or `/blog/2026-*`. |
-| `discovery` | `both` (sitemap and links, default), `sitemap` or `links`. |
+| `discovery` | `both` (sitemap, llms.txt and links, default), `sitemap`, `links` or `llms`. |
 | `wholeSite` | Read the whole domain, not only the given section. |
 | `followQueryLinks` | Also open links with `?` parameters. Off by default. |
 | `onlyChanged` | Return only new, changed and removed pages since the previous run. |
@@ -61,7 +62,9 @@ Use `crawlSites`, or one of `urls`, `html`, `datasetId`.
 | `keepLinks`, `keepImages` | Links are kept and images dropped by default. |
 | `maxCharsPerPage` | Cut the output after N characters. 0 = no limit. |
 | `chunkSize`, `chunkOverlap` | Chunks of about N characters. 0 = off. |
-| `urls`, `urlsText` | Single pages to convert; links are not followed. |
+| `urls`, `urlsText` | Single pages or Markdown files (`page.md`) to convert; links are not followed. |
+| `csvUrl` | Public link to a CSV, TSV or TXT file, a Google Sheet, Dropbox or GitHub, up to 25 MB. The address column is found by itself, or name it in `urlField`. |
+| `keepColumns` | Your own columns of that list or dataset, copied into `source` of every result. `["*"]` keeps all simple ones. |
 | `html`, `htmlBaseUrl` | Raw HTML you already have, and its address for relative links. |
 | `datasetId`, `htmlField`, `urlField` | Convert HTML saved by another Actor. |
 | `onlyOk` | Leave out rows of failed pages. |
@@ -202,13 +205,14 @@ Guide: [Apify agentic payments](https://docs.apify.com/agents/payments) and [x40
 
 ## Honest limits
 
-- **No JavaScript.** Pages that build their text in the browser come back as a free error row. Use a browser-based Actor for those and send its HTML here through `datasetId`.
+- **No JavaScript.** Pages that build their text in the browser come back as a free error row, unless the site's `llms.txt` names a Markdown copy. Use a browser-based Actor for those and send its HTML here through `datasetId`.
 - **No proxies and no way around blocks.** Sites that refuse automated requests return HTTP 403 or 429, free. Public pages only.
 - **robots.txt is respected in crawls.** Pages it closes are left out, and the log says how many. Single `urls` are opened as you list them.
 - **At most 5 pages of one website at a time.** A Crawl-delay in robots.txt is followed, up to 10 seconds. Timeouts, HTTP 429 and server errors are tried once more; when the site asks for a pause, the crawl waits up to 60 seconds.
+- If a website does not answer under the address you give, it is tried once with `www.` and once without https. `finalUrl` shows the address that was read.
 - If the address you give redirects to another host, such as `example.com/docs` to `docs.example.com/introduction`, the crawl reads the matching section there, not only that page.
 - Main-content detection uses Mozilla Readability plus a check against the main part of the page. It can keep a bit too much or too little on unusual layouts. Try `mode: "full"` then.
-- The memory for `onlyChanged` holds the latest 50,000 pages per `monitorName`. A changed link address alone does not count as a change. When we improve the text extraction, a page whose text comes out differently is returned once as changed.
+- The memory for `onlyChanged` holds the latest 50,000 pages per `monitorName`. A changed link address alone does not count as a change, and neither do random sample ids that a page prints anew on every load (`ch_3Mml...` in the Stripe docs). When we improve the text extraction, a page whose text comes out differently is returned once as changed.
 - For very large sites raise the run timeout. The Actor stops shortly before it and keeps what it has.
 
 ## Privacy

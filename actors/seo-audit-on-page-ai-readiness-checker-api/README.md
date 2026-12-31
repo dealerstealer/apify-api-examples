@@ -4,7 +4,7 @@
 
 **$2.00 per 1,000 pages ($0.002 per page), report included. Pages that fail to load, broken pages, bot-check pages and bad input are free. Apify adds its standard $0.00005 run-start fee.**
 
-Give it a list of pages or one website address. You get:
+Give it a list of pages, one website address, a sitemap, or a link to a CSV file or Google Sheet. You get:
 
 - **A row per page**: SEO score 0–100 and grade, issues sorted by priority with a plain-English fix for each, title, description, headings, canonical, word count, images, links, structured data, response time.
 - **A report for the whole run**, free: average score, what to fix first and on how many pages, broken pages with the page that links to them, titles and descriptions used on several pages. Print it, save it as PDF or send it to a client with your name on it.
@@ -19,9 +19,21 @@ It reads the HTML your server sends, without a browser, so it is fast and works 
 { "urls": ["example.com"], "crawlPages": 200, "reportBrandName": "Bright SEO Agency" }
 ```
 
-`crawlPages` is the number of extra pages per site, up to 1,000. They are found through the links of the site and its sitemap. The report is in the **Output** tab, its link is also in the log. As JSON the same facts are in the `SUMMARY` record of the run's key-value store.
+`crawlPages` is the number of extra pages per site, up to 1,000. They are found through the links of the site and its sitemap. When the site has more, the last line of the run and the report say so, with the number of pages found but not opened (`foundOverCrawlLimit` in `SUMMARY`). The report is in the **Output** tab, its link is also in the log. As JSON the same facts are in the `SUMMARY` record of the run's key-value store.
 
 Only a part of the site: `"includeUrlPatterns": ["/blog/"]`. Leave out noise: `"excludeUrlPatterns": ["/tag/", "?page="]`. A pattern is a part of the address, `*` stands for any text. The pages in `urls` are always audited.
+
+## A list from a file, a Google Sheet or a sitemap
+
+```json
+{ "csvUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit", "keepColumns": ["Company", "City"] }
+```
+
+- `csvUrl` takes a Google Sheet (shared as "Anyone with the link"), a CSV, TSV or TXT file, a Dropbox or GitHub link. `datasetId` takes the output of another Actor, for example a Google Maps scraper.
+- The address column is found by itself. To choose another one, name it in `urlField`.
+- `keepColumns` copies your own columns into each result as `source`, so scores and company names stay together.
+- A sitemap address in `urls` (`example.com/sitemap.xml`) stands for the pages in it: the first 100, or as many as `crawlPages` says.
+- A site that answers only as `www.example.com`, or only without https, is audited there; `finalUrl` shows the address that worked.
 
 ## Weekly check: what changed since the last audit
 
@@ -32,9 +44,9 @@ Only a part of the site: `"includeUrlPatterns": ["/blog/"]`. Leave out noise: `"
 The first run audits every page and remembers it. Later runs return only new and changed pages; **unchanged pages are free** and still count in the report. Put it on an Apify schedule, or run it before and after a release or a client fix.
 
 - Each row gets `change` (`first audit`, `new page`, `changed`, `unchanged`), `previousSeoScore`, `scoreChange`, `newIssues`, `fixedIssues` and `changedFields` (title, meta description, H1, canonical, indexing).
-- A page that worked last time and now answers with an error is a free row with `change: "stopped working"`.
+- A page that worked last time and now answers with an error or does not load is a free row with `change: "stopped working"`.
 - The report and `SUMMARY` get a section with the changes, and the last line of the run says it in one sentence.
-- A new robots.txt, sitemap or llms.txt is listed in the report, but does not make every page a changed page. Server speed varies from run to run, so it can move a score by a few points and is never listed as a change.
+- A new robots.txt, sitemap or llms.txt is listed in the report, but does not make every page a changed page. A file that the site refused to show us is `null` in the results, never "missing". Server speed varies from run to run, so it can move a score by a few points and is never listed as a change.
 - To get all pages again with the comparison, use `"compareWithPreviousAudit": true` instead of `onlyChanges`.
 
 The memory is a small key-value store named `seo-audit-memory` in your own Apify account.
@@ -69,7 +81,11 @@ You pay per audited page: **$0.002 per page = $2.00 per 1,000 pages**. Pages tha
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `urls` | array of strings | required | Pages to audit. `example.com` works too, also several in one line. |
+| `urls` | array of strings | – | Pages to audit. `example.com` works too, also several in one line, or a sitemap address. |
+| `csvUrl` | string | – | Link to a list: Google Sheet, CSV, TSV or TXT, up to 25 MB and 10,000 addresses |
+| `datasetId` | string | – | Read the addresses from an Apify dataset |
+| `urlField` | string | url | Column or field with the address. Found by itself when left alone |
+| `keepColumns` | array of strings | – | Your columns to copy into the result as `source`, `["*"]` = all simple ones |
 | `crawlPages` | integer | 0 | Also audit up to N more pages of each site, found by links and sitemap (max 1,000) |
 | `includeUrlPatterns` | array of strings | – | Crawl only addresses that contain one of these parts, `*` = any text |
 | `excludeUrlPatterns` | array of strings | – | Leave these addresses out of the crawl |
@@ -165,6 +181,7 @@ curl -X POST "https://api.apify.com/v2/acts/dealerstealer~seo-audit-on-page-ai-r
 **Python**
 
 ```python
+# pip install "apify-client<3"
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
@@ -180,22 +197,9 @@ for page in client.dataset(run["defaultDatasetId"]).iterate_items():
         print("  -", issue["severity"], issue["message"], "->", issue["fix"])
 ```
 
-**Node.js**
-
-```js
-import { ApifyClient } from "apify-client";
-
-const client = new ApifyClient({ token: "YOUR_APIFY_TOKEN" });
-const run = await client.actor("dealerstealer/seo-audit-on-page-ai-readiness-checker-api").call({ urls: ["https://example.com"], crawlPages: 20 });
-const { items } = await client.dataset(run.defaultDatasetId).listItems();
-for (const page of items) if (page.valid !== false) console.log(page.seoScore, page.grade, page.url);
-const summary = await client.keyValueStore(run.defaultKeyValueStoreId).getRecord("SUMMARY");
-console.log(summary?.value.issues);
-```
-
 ## Use with AI agents / MCP
 
-Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`, `startUrls`): they are read as the matching field here, and the last line of the run says how each one was read.
+Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`, `startUrls`, `sitemapUrl`): they are read as the matching field here (next to a file or dataset, a limit means rows of the list), and the last line of the run says how each one was read.
 
 Add the actor to any MCP client (Claude, Cursor, ChatGPT agents) through the Apify MCP server:
 
@@ -213,6 +217,19 @@ Then ask: *"Audit https://example.com and list the three most important SEO fixe
 
 **Is it gentle to the site?** Yes. At most 4 pages of one site at a time, about 10 per second at most, and it slows down when the site answers "too many requests".
 
-**Does it respect robots.txt?** Yes. If a site's robots.txt disallows crawlers on a URL, the page is not fetched and you get a free row that says so.
+**Does it respect robots.txt?** Yes. If a site's robots.txt disallows crawlers on a URL, the page is not fetched and you get a free row that says so. The same happens when robots.txt itself answers with a server error twice.
 
 **Can I audit a whole site?** Yes. Set `crawlPages` up to 1,000 per site. For a bigger site pass the page addresses as `urls`. A run stops cleanly at its time limit (600 seconds by default) and says how many pages are left, the same when your cost limit is reached; for many pages give the run a longer timeout.
+
+**Node.js**
+
+```js
+import { ApifyClient } from "apify-client";
+
+const client = new ApifyClient({ token: "YOUR_APIFY_TOKEN" });
+const run = await client.actor("dealerstealer/seo-audit-on-page-ai-readiness-checker-api").call({ urls: ["https://example.com"], crawlPages: 20 });
+const { items } = await client.dataset(run.defaultDatasetId).listItems();
+for (const page of items) if (page.valid !== false) console.log(page.seoScore, page.grade, page.url);
+const summary = await client.keyValueStore(run.defaultKeyValueStoreId).getRecord("SUMMARY");
+console.log(summary?.value.issues);
+```

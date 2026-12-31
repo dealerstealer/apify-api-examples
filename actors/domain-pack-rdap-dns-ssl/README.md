@@ -5,6 +5,8 @@
 
 Bulk-checks whether domains are available or registered by querying each TLD registry's official RDAP server (server list from the IANA bootstrap at https://data.iana.org/rdap/dns.json). Endings that the IANA list misses are asked at their registry too, so you get a real yes or no there as well: `.co`, `.io`, `.me`, `.sh`, `.ac`, `.vc` over RDAP, and `.us`, `.de`, `.it`, `.dk`, `.ie`, `.mx`, `.cn`, `.sk`, `.lt`, `.hu`, `.tr` over the registry's official WHOIS server. No proxies and no API key required. Returns a definite "available" or "registered" status for $0.49 per 1,000 domains with a definite answer and the only start charge is Apify's standard $0.00005 per run. Optional DNS records (with SPF/DMARC check) and SSL certificate details for registered domains at the same price. Unknown answers (no registry service, timeout, rate limit), names the registry has blocked, invalid input, errors and domains left out by onlyAvailable are free.
 
+**Your list can stay where it is:** give the link of a Google Sheet or CSV file in `csvUrl`, or the ID of a dataset (for example a Google Maps export). The column with the domains or websites is found by itself, and `keepColumns` copies your own columns, such as the company name, into each result.
+
 **Watch a list for changes:** set `onlyChanges` and schedule the run. You get only the domains that became available, were registered, moved to another registrar, changed nameservers or status, were renewed, or are about to expire. Unchanged domains are free.
 
 ## What you get
@@ -28,6 +30,7 @@ Bulk-checks whether domains are available or registered by querying each TLD reg
 - **reason** – explanation for `unknown` or `available` status
 - **valid** – true when the answer is definite (available or registered)
 - **change**, **changes** – only with `onlyChanges`: what happened and each field before and after
+- **source** – your own columns from the file or dataset (only with `keepColumns`)
 - **checkedAt** – ISO timestamp of the check
 - **warnings** – plain-language flags for registered domains (expires in under 30 days, SSL expiring or untrusted, no SPF, no DMARC)
 - **dns**, **ssl** – extra objects when the `dns` / `ssl` options are on
@@ -44,7 +47,11 @@ Bulk-checks whether domains are available or registered by querying each TLD reg
 
 | field | type | description |
 |-------|------|-------------|
-| domains | array[string] | Exact domain names; URLs are cleaned, IDN converted to punycode |
+| domains | array[string] | Exact domain names, one per line or several separated by commas; URLs and email addresses are cleaned to the domain, IDN converted to punycode. An entry that is not a domain comes back as a free row with `status: "invalid"` |
+| csvUrl | string | Public link to a CSV, TSV or TXT file, a Google Sheet ("Anyone with the link"), Dropbox or GitHub, up to 25 MB |
+| datasetId | string | ID of an Apify dataset to read domains or websites from |
+| urlField | string | Column or field with the domain. Empty = found by itself |
+| keepColumns | array[string] | Your own columns to copy into `source` of each result. `*` = every column, up to 40 |
 | names | array[string] | Bare second-level names (e.g., `brightmoth`) |
 | tlds | array[string] | TLDs to combine with `names` (e.g., `com`, `io`, `co.uk`) |
 | tldPreset | string | Preset list: `startup`, `generic`, `country`, `top25` |
@@ -69,8 +76,26 @@ Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`, 
 }
 ```
 
-## Tested on real lists (28 Dec 2026)
+## Check a Google Sheet or CSV file
 
+```json
+{
+  "csvUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit#gid=0",
+  "keepColumns": ["Company", "Owner"],
+  "expiringWithinDays": 60
+}
+```
+
+- Links, `www.` and subdomains in the column are fine: `https://www.example.com/about` is checked as `example.com`. A domain that stands in several rows is checked and paid once, with the columns of the first row.
+- Title or note lines above the real header (up to 5) and empty rows are skipped.
+- A list of bare names (no dot in any row) is combined with `tlds` or `tldPreset`. In a list with domains, cells such as `none` or `n/a` are free `invalid` rows.
+- A link that cannot be opened, or a wrong column name, gives one free row that says what to fix and lists the columns.
+- Up to 50,000 rows are read. `maxDomains` (default 1,000) decides how many domains are checked.
+- With `onlyChanges` and a schedule, the sheet is read again on every run, so you edit the list in the sheet.
+
+## Tested on real lists (Dec 2026)
+
+- A public Google Sheet with 805 startups, 230 of them with a website (30 Dec 2026): 20 seconds, 206 paid answers, 24 free rows. Two of those domains came back as `available`: they are no longer registered, and the company name from the sheet stands next to them.
 - 3 names across 90 endings, 268 domains: 34 seconds, 218 clear answers, 50 free `unknown` rows. The version before gave 189 on the same list, four of them wrong (see the last point).
 - 99 domains of well-known sites in 60+ endings: 34 seconds, 98 clear answers.
 - `google.studio`, `google.agency`, `google.life` and `google.world` have no owner in the registry, yet nobody can buy them: a blocking service holds the names. They come back as `unavailable` with that reason, not as `available`.
