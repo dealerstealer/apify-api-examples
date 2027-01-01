@@ -1,0 +1,1047 @@
+{
+  "name": "Sync web pages and their linked PDFs to a PGVector knowledge base with Apify",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 6 * * *"
+            }
+          ]
+        }
+      },
+      "id": "4f668c85",
+      "name": "Every day 6:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "ca5d5029",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2b50f0d9",
+              "name": "pageUrls",
+              "value": "https://www.irs.gov/forms-pubs/about-form-w-9",
+              "type": "string"
+            },
+            {
+              "id": "71e9395f",
+              "name": "extraPdfUrls",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "9d38cc4d",
+              "name": "chunkSize",
+              "value": 2000,
+              "type": "number"
+            },
+            {
+              "id": "819d774b",
+              "name": "maxPdfsPerRun",
+              "value": 50,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7778144a",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "CREATE EXTENSION IF NOT EXISTS vector;\nCREATE TABLE IF NOT EXISTS kb_chunks (\n  id uuid NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,\n  text text, metadata jsonb, embedding vector);\nCREATE INDEX IF NOT EXISTS kb_chunks_source ON kb_chunks ((metadata->>'source'));\nCREATE TABLE IF NOT EXISTS kb_sources (\n  source text PRIMARY KEY, kind text NOT NULL, found_on text, title text,\n  version text, file_hash text, chunks int,\n  last_checked timestamptz, last_changed timestamptz,\n  problem text, missing int NOT NULL DEFAULT 0);\n-- chunks of a run that broke halfway\nDELETE FROM kb_chunks c USING kb_sources s\nWHERE c.metadata->>'source' = s.source AND c.metadata->>'version' IS DISTINCT FROM s.version;",
+        "options": {}
+      },
+      "id": "6783c702",
+      "name": "Create tables, clear leftovers",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        440,
+        300
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/dealerstealer~html-to-markdown/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "280"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ urls: $('Settings').first().json.pageUrls.split(/[\\n,]+/).map(u => u.trim()).filter(Boolean), mode: 'article', outputFormat: 'markdown', keepLinks: true, chunkSize: Number($('Settings').first().json.chunkSize), chunkOverlap: Math.floor(Number($('Settings').first().json.chunkSize) / 10) }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "7fddbcb2",
+      "name": "Convert pages to Markdown",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        300
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pages from Settings + every PDF they link to + PDFs added by hand\nconst s = $('Settings').first().json;\nconst list = t => String(t || '').split(/[\\n,]+/).map(u => u.trim()).filter(Boolean);\nconst sources = new Map();\nconst pages = $input.all().map(i => i.json).filter(p => p.url);\nfor (const p of pages) sources.set(p.url, { source: p.url, kind: 'page', found_on: null });\n\nconst pdfLink = /\\]\\(<?(https?:\\/\\/(?:[^\\s()<>]|\\([^\\s()<>]*\\))+)/gi;\nfor (const p of pages) {\n  if (!p.ok) continue;\n  for (const m of String(p.markdown || '').matchAll(pdfLink)) {\n    const url = m[1].split('#')[0]; // file.pdf#page=3 is the same file\n    if (/\\.pdf(\\?|$)/i.test(url) && !sources.has(url)) {\n      sources.set(url, { source: url, kind: 'pdf', found_on: p.url });\n    }\n  }\n}\nfor (const url of list(s.extraPdfUrls)) {\n  if (!sources.has(url)) sources.set(url, { source: url, kind: 'pdf', found_on: null });\n}\nif (!pages.length) throw new Error('The page converter returned nothing. Check pageUrls in Settings.');\nreturn [{ json: { sources: [...sources.values()] } }];"
+      },
+      "id": "a6f5daa0",
+      "name": "Collect PDF links",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH inp AS (\n  SELECT * FROM jsonb_to_recordset($1::jsonb) AS x(source text, kind text, found_on text)\n), up AS (\n  INSERT INTO kb_sources (source, kind, found_on) SELECT source, kind, found_on FROM inp\n  ON CONFLICT (source) DO UPDATE SET found_on = COALESCE(EXCLUDED.found_on, kb_sources.found_on)\n  RETURNING source, kind, version, file_hash, last_checked\n)\nSELECT * FROM up\nUNION ALL\nSELECT source, kind, version, file_hash, last_checked FROM kb_sources s\nWHERE kind = 'pdf' AND NOT EXISTS (SELECT 1 FROM inp WHERE inp.source = s.source)",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.sources)] }}"
+        }
+      },
+      "id": "f5241899",
+      "name": "Update the register",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One item per PDF in the register, whether or not its page changed today\nconst pdfs = $input.all().map(i => i.json).filter(r => r.kind === 'pdf');\nif (!pdfs.length) return [{ json: { pdfCount: 0 } }];\nreturn pdfs.map(r => ({ json: { ...r, pdfCount: pdfs.length } }));"
+      },
+      "id": "43d588be",
+      "name": "List every known PDF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2564a120",
+              "leftValue": "={{ $json.pdfCount }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "edf6a288",
+      "name": "Any PDFs?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.source }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 5,
+              "batchInterval": 1000
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "id": "d0b5aae8",
+      "name": "Download PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        200
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "binaryData": true,
+        "type": "SHA256",
+        "dataPropertyName": "fileHash"
+      },
+      "id": "d0d9e51a",
+      "name": "Hash the file",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        1980,
+        200
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Compare file hashes. Only new or changed files go to the paid step.\nconst s = $('Settings').first().json;\nconst known = $('List every known PDF').all().map(i => i.json).filter(r => r.kind === 'pdf');\nconst got = known.length ? $input.all().map(i => i.json) : [];\nif (got.length !== known.length) throw new Error('Downloads and register do not match, nothing was changed.');\n\nconst checks = [], changed = [];\nknown.forEach((pdf, i) => {\n  const r = got[i];\n  const type = String(r.headers?.['content-type'] || '');\n  const check = { source: pdf.source, gone: false, problem: null };\n  if ([404, 410].includes(r.statusCode)) Object.assign(check, { gone: true, problem: `HTTP ${r.statusCode}` });\n  else if (r.statusCode !== 200) check.problem = r.statusCode ? `HTTP ${r.statusCode}` : 'Download failed';\n  else if (/html/i.test(type)) check.problem = 'The link returns a web page, not a PDF';\n  else if (!r.fileHash) check.problem = 'Empty file';\n  else {\n    // a new chunk size in Settings also means: read again\n    const fileHash = `${r.fileHash}:${s.chunkSize}`;\n    if (fileHash !== pdf.file_hash) {\n      changed.push({ source: pdf.source, fileHash, isNew: !pdf.version, seen: String(pdf.last_checked || '') });\n      return;\n    }\n  }\n  checks.push(check);\n});\n// changed files first (a stale answer is worse than a missing one), then files never tried before\nchanged.sort((a, b) => a.isNew - b.isNew || Number(!!a.seen) - Number(!!b.seen));\nconst max = Number(s.maxPdfsPerRun) || 50;\nconst now = changed.slice(0, max);\nreturn [{ json: { pdfUrls: now.map(c => c.source), changed: now, waiting: changed.length - now.length, checks } }];"
+      },
+      "id": "c59d8c26",
+      "name": "Find changed files",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e8db0f30",
+              "leftValue": "={{ $json.pdfUrls.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "60f1365d",
+      "name": "Changed PDFs?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2420,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/dealerstealer~pdf-to-text-extractor/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "280"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ pdfUrls: $json.pdfUrls, outputFormat: 'markdown', chunkSize: Number($('Settings').first().json.chunkSize), chunkOverlap: Math.floor(Number($('Settings').first().json.chunkSize) / 10) }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "2d2f42e7",
+      "name": "Extract PDF text by page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        200
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Decide per page and PDF: unchanged, problem, or a new version to store\nconst s = $('Settings').first().json;\nconst found = $('Find changed files').first().json;\nconst register = new Map($('Update the register').all().map(i => [i.json.source, i.json]));\nconst checks = [...found.checks], docs = [];\n\nfunction add(source, kind, r, version, fileHash, foundOn) {\n  const chunks = (r.chunks || []).filter(c => String(c.text || '').trim());\n  if (!chunks.length) return checks.push({ source, gone: false, problem: 'No text found' });\n  const old = register.get(source) || {};\n  // same text in a new file (for example a new date stamp): keep the stored chunks\n  if (version === old.version) return checks.push({ source, gone: false, problem: null, same_text_file_hash: fileHash });\n  checks.push({ source, gone: false, problem: null });\n  docs.push({ source, kind, version, fileHash, foundOn, title: r.title || source, chunks });\n}\n\nfor (const p of $('Convert pages to Markdown').all().map(i => i.json)) {\n  if (!p.url) continue;\n  if (p.ok) add(p.url, 'page', p, `${p.contentHash}:${s.chunkSize}`, null, null);\n  else checks.push({ source: p.url, gone: [404, 410].includes(p.httpStatus), problem: p.error || 'Page not read' });\n}\n\n// Small text hash, because the Code node has no crypto module by default\nfunction textHash(t) {\n  let a = 0xdeadbeef, b = 0x41c6ce57;\n  for (let i = 0; i < t.length; i++) {\n    const c = t.charCodeAt(i);\n    a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677);\n  }\n  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);\n  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);\n  return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0');\n}\nconst links = new Map($('Collect PDF links').first().json.sources.map(x => [x.source, x.found_on]));\nconst answers = found.pdfUrls.length ? new Map($input.all().map(i => [i.json.url, i.json])) : new Map();\nfor (const c of found.changed) {\n  const r = answers.get(c.source);\n  if (!r?.ok) { checks.push({ source: c.source, gone: false, problem: r?.error || 'PDF not read' }); continue; }\n  add(c.source, 'pdf', r, `${textHash(r.markdown || '')}:${s.chunkSize}`, c.fileHash, links.get(c.source) || null);\n}\nreturn [{ json: { checks, docs, waiting: found.waiting } }];"
+      },
+      "id": "49a30170",
+      "name": "Compare with the register",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH inp AS (\n  SELECT * FROM jsonb_to_recordset($1::jsonb)\n  AS x(source text, gone boolean, problem text, same_text_file_hash text)\n), up AS (\n  UPDATE kb_sources s SET last_checked = now(), problem = inp.problem,\n    missing = CASE WHEN inp.gone THEN s.missing + 1 WHEN inp.problem IS NULL THEN 0 ELSE s.missing END,\n    file_hash = CASE WHEN inp.gone AND s.missing >= 1 THEN NULL ELSE COALESCE(inp.same_text_file_hash, s.file_hash) END,\n    version = CASE WHEN inp.gone AND s.missing >= 1 THEN NULL ELSE s.version END\n  FROM inp WHERE inp.source = s.source\n  RETURNING s.source, s.missing, inp.gone\n), del AS (\n  DELETE FROM kb_chunks c USING up\n  WHERE up.gone AND up.missing >= 2 AND c.metadata->>'source' = up.source\n  RETURNING up.source\n)\nSELECT (SELECT count(*)::int FROM inp) AS checked,\n       (SELECT count(DISTINCT source)::int FROM del) AS removed",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.checks)] }}"
+        }
+      },
+      "id": "158a35f7",
+      "name": "Save check results",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        3080,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7a0acc47",
+              "leftValue": "={{ $('Compare with the register').first().json.docs.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5411d6da",
+      "name": "Anything to write?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $('Compare with the register').first().json.docs.map(d => ({ json: d }));"
+      },
+      "id": "abb44490",
+      "name": "One item per document",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3520,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "64bfe016",
+      "name": "Loop over documents",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        3740,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Each chunk keeps its file, page and heading, so an answer can be checked\nconst d = $input.first().json;\nreturn d.chunks.map(c => ({ json: {\n  text: c.text, source: d.source, version: d.version, kind: d.kind, title: d.title,\n  page: c.pageStart ? (c.pageEnd > c.pageStart ? `${c.pageStart}-${c.pageEnd}` : String(c.pageStart)) : '',\n  heading: c.heading || '', foundOn: d.foundOn || '',\n} }));"
+      },
+      "id": "3fcfac3c",
+      "name": "Chunks with source and page",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3960,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": "kb_chunks",
+        "embeddingBatchSize": 100,
+        "options": {}
+      },
+      "id": "04bc235c",
+      "name": "Insert new chunks",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1.3,
+      "position": [
+        4180,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "id": "ed682141",
+      "name": "Embeddings",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        4120,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }}",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "source",
+                "value": "={{ $json.source }}"
+              },
+              {
+                "name": "version",
+                "value": "={{ $json.version }}"
+              },
+              {
+                "name": "kind",
+                "value": "={{ $json.kind }}"
+              },
+              {
+                "name": "title",
+                "value": "={{ $json.title }}"
+              },
+              {
+                "name": "page",
+                "value": "={{ $json.page }}"
+              },
+              {
+                "name": "heading",
+                "value": "={{ $json.heading }}"
+              },
+              {
+                "name": "foundOn",
+                "value": "={{ $json.foundOn }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "b45a7e34",
+      "name": "Chunk loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        4300,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "chunkSize": "={{ Number($('Settings').first().json.chunkSize) * 2 }}",
+        "chunkOverlap": 0,
+        "options": {}
+      },
+      "id": "d2327fb1",
+      "name": "Keep chunks whole",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        4380,
+        760
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH n AS (\n  SELECT count(*)::int AS c FROM kb_chunks WHERE metadata->>'source' = $1 AND metadata->>'version' = $2\n), up AS (\n  UPDATE kb_sources SET version = $2, file_hash = $3, title = $4, chunks = $5::int, last_changed = now()\n  WHERE source = $1 AND (SELECT c FROM n) = $5::int RETURNING source\n), del AS (\n  DELETE FROM kb_chunks USING up\n  WHERE metadata->>'source' = up.source AND metadata->>'version' <> $2 RETURNING 1\n)\nSELECT $1 AS source, (SELECT count(*) FROM up) = 1 AS switched,\n       $5::int AS new_chunks, (SELECT count(*)::int FROM del) AS old_chunks_deleted",
+        "options": {
+          "queryReplacement": "={{ (d => [d.source, d.version, d.fileHash, d.title, d.chunks.length])($('Loop over documents').first().json) }}"
+        }
+      },
+      "id": "ebff91e0",
+      "name": "Switch to the new version",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        4520,
+        340
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Read this in the execution list, or connect Slack or email here\nconst { checks, docs, waiting } = $('Compare with the register').first().json;\nconst written = docs.length ? $input.all().map(i => i.json) : [];\nreturn [{ json: {\n  checked: checks.length,\n  updated: written.filter(w => w.switched).map(w => ({ source: w.source, newChunks: w.new_chunks, oldChunksDeleted: w.old_chunks_deleted })),\n  notStored: written.filter(w => !w.switched).map(w => w.source),\n  problems: checks.filter(c => c.problem).map(c => `${c.source}: ${c.problem}`),\n  removed: $('Save check results').first().json.removed,\n  waitingForNextRun: waiting,\n} }];"
+      },
+      "id": "6262f9c6",
+      "name": "Run report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3960,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "dc8125ba",
+      "name": "Ask a test question",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        2420,
+        900
+      ],
+      "webhookId": "e4675e6f"
+    },
+    {
+      "parameters": {
+        "mode": "load",
+        "tableName": "kb_chunks",
+        "prompt": "={{ $json.chatInput }}",
+        "topK": 4,
+        "options": {}
+      },
+      "id": "0b5cad81",
+      "name": "Search the knowledge base",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1.3,
+      "position": [
+        2640,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "id": "232e9c8c",
+      "name": "Embeddings for search",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        2640,
+        1100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const hits = $input.all().map(i => i.json.document);\nif (!hits.length) return [{ json: { output: 'Nothing stored yet. Run the sync first.' } }];\nreturn [{ json: { output: hits.map(h => {\n  const m = h.metadata;\n  return `**${m.title}**${m.page ? `, page ${m.page}` : ''}\\n${m.source}\\n\\n${h.pageContent.slice(0, 600)}`;\n}).join('\\n\\n---\\n\\n') } }];"
+      },
+      "id": "f3e2ad92",
+      "name": "Show text and source",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2960,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Sync web pages and their linked PDFs to a knowledge base\n\nFor anyone whose AI answers come from a website that links price lists, manuals or forms as PDF files.\n\n### How it works\n1. Every morning your pages are read and every PDF link on them is saved in a register.\n2. Every PDF in the register is downloaded and hashed, even if its page did not change. A file replaced at the same address is noticed.\n3. Only new or changed files are read and embedded. Each chunk keeps file, page and heading.\n4. New chunks are stored first, then the old version is deleted.\n\n### Setup\n- **Postgres** with pgvector (Supabase works too): select it in all Postgres nodes. Both tables are created for you. On Supabase, turn on Row Level Security for them.\n- **OpenAI**: select it in the two Embeddings nodes.\n- **Apify token**: create a *Bearer Auth* credential for the two Apify nodes.\n- Put one page address per line in **Settings**. Links that do not end in .pdf go to `extraPdfUrls`.\n- Run it, then ask a question in the chat.\n\n### Cost\n$0.0003 per page per run, $0.002 per new or changed PDF. Unchanged PDFs cost nothing. OpenAI bills embeddings separately.\n\n### Limits\nNo OCR: scanned PDFs are listed under problems. No login pages. Do not run it twice at the same time.",
+        "width": 480,
+        "height": 820
+      },
+      "id": "918cd091",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Read the pages\nConverts your pages to Markdown and collects every link to a PDF.",
+        "width": 860,
+        "height": 520,
+        "color": 7
+      },
+      "id": "aa8a7504",
+      "name": "Section 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Check every known PDF\nAlso the ones on pages that did not change today. The file is downloaded and hashed for free.",
+        "width": 1280,
+        "height": 520,
+        "color": 7
+      },
+      "id": "c102aa22",
+      "name": "Section 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1060,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Read only what changed\nA new file with the same text is not embedded again. A file or page that is missing twice in a row is removed.",
+        "width": 1060,
+        "height": 520,
+        "color": 7
+      },
+      "id": "fee68fe7",
+      "name": "Section 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2380,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Replace one document at a time\nNew chunks go in first. Old ones are deleted only when all new ones are stored.",
+        "width": 1240,
+        "height": 1040,
+        "color": 7
+      },
+      "id": "22f04687",
+      "name": "Section 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3480,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5. Test it\nAsk for a fact in the chat. You get the stored text with its file and page.",
+        "width": 780,
+        "height": 520,
+        "color": 7
+      },
+      "id": "dc958203",
+      "name": "Section 5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2380,
+        740
+      ]
+    }
+  ],
+  "connections": {
+    "Every day 6:00": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Create tables, clear leftovers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create tables, clear leftovers": {
+      "main": [
+        [
+          {
+            "node": "Convert pages to Markdown",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert pages to Markdown": {
+      "main": [
+        [
+          {
+            "node": "Collect PDF links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect PDF links": {
+      "main": [
+        [
+          {
+            "node": "Update the register",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update the register": {
+      "main": [
+        [
+          {
+            "node": "List every known PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List every known PDF": {
+      "main": [
+        [
+          {
+            "node": "Any PDFs?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any PDFs?": {
+      "main": [
+        [
+          {
+            "node": "Download PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Find changed files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download PDF": {
+      "main": [
+        [
+          {
+            "node": "Hash the file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hash the file": {
+      "main": [
+        [
+          {
+            "node": "Find changed files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find changed files": {
+      "main": [
+        [
+          {
+            "node": "Changed PDFs?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Changed PDFs?": {
+      "main": [
+        [
+          {
+            "node": "Extract PDF text by page",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Compare with the register",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract PDF text by page": {
+      "main": [
+        [
+          {
+            "node": "Compare with the register",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare with the register": {
+      "main": [
+        [
+          {
+            "node": "Save check results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save check results": {
+      "main": [
+        [
+          {
+            "node": "Anything to write?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything to write?": {
+      "main": [
+        [
+          {
+            "node": "One item per document",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Run report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per document": {
+      "main": [
+        [
+          {
+            "node": "Loop over documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop over documents": {
+      "main": [
+        [
+          {
+            "node": "Run report",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Chunks with source and page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chunks with source and page": {
+      "main": [
+        [
+          {
+            "node": "Insert new chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert new chunks": {
+      "main": [
+        [
+          {
+            "node": "Switch to the new version",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch to the new version": {
+      "main": [
+        [
+          {
+            "node": "Loop over documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask a test question": {
+      "main": [
+        [
+          {
+            "node": "Search the knowledge base",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search the knowledge base": {
+      "main": [
+        [
+          {
+            "node": "Show text and source",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Insert new chunks",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chunk loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Insert new chunks",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep chunks whole": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Chunk loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings for search": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Search the knowledge base",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

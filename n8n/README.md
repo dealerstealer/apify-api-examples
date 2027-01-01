@@ -7,6 +7,7 @@ Ready n8n workflows that call these Apify actors with a plain HTTP Request node.
 | [lead-list-cleanup.json](lead-list-cleanup.json) | CSV of leads → every email checked (MX, disposable, typos, role) and every phone validated (E.164, country, line type) → rows with an `import_ok` flag before HubSpot / Pipedrive / Sheets | ≈ $0.70 per 1,000 leads |
 | [web-pages-to-markdown-kb.json](web-pages-to-markdown-kb.json) | Every morning: list of URLs → clean Markdown (main content only) → chunks for RAG / AI agent knowledge base | $0.30 per 1,000 pages |
 | [pdf-to-rag-chunks.json](pdf-to-rag-chunks.json) | PDF links → text with title/author/pages → overlapping chunks for a vector store | $2 per 1,000 PDFs |
+| [website-and-pdf-kb-sync.json](website-and-pdf-kb-sync.json) | Daily: web pages + every PDF they link to → one PGVector knowledge base. Notices a PDF replaced at the same address | $0.0003 per page, $0.002 per new or changed PDF |
 
 ## Import
 
@@ -21,3 +22,4 @@ Raw import links:
 - https://raw.githubusercontent.com/dealerstealer/apify-api-examples/main/n8n/lead-list-cleanup.json
 - https://raw.githubusercontent.com/dealerstealer/apify-api-examples/main/n8n/web-pages-to-markdown-kb.json
 - https://raw.githubusercontent.com/dealerstealer/apify-api-examples/main/n8n/pdf-to-rag-chunks.json
+- https://raw.githubusercontent.com/dealerstealer/apify-api-examples/main/n8n/website-and-pdf-kb-sync.json
