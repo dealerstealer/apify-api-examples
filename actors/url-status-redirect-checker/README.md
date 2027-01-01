@@ -22,7 +22,7 @@ Call this to find broken links on a website, to see what a list of URLs or a sit
 | With `onlyChanges: true`: URLs that are the same as in the last run | free |
 | Run start (Apify platform charge, once per run) | $0.00005 |
 
-A run of 20 URLs costs $0.006. Set "Max cost per run" in Apify and the Actor stops cleanly when it is reached.
+A run of 20 URLs costs $0.006. Set "Max cost per run" in Apify and the Actor stops cleanly when it is reached: a list longer than your limit is not checked in vain, and the last line of the run says how many inputs were left.
 
 ## What you get for each URL
 

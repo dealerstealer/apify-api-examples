@@ -40,7 +40,7 @@ Extra fields (always present, `null` or `[]` when the source lacks them): `recal
   "includeDescription": true
 }
 ```
-- Give at least one of `queries`, `upcs`, `models`, or a date range. Each entry is one search across the chosen sources.
+- Give at least one of `queries`, `upcs`, `models`, or a date range. Each entry is one search across the chosen sources. The two sample searches of the form are ignored when you fill in `upcs` or `models`.
 - Only a date range (no words) = all recalls in that period (raise `maxResults`).
 - A product/brand word is matched against CPSC recall titles, product names, manufacturers, importers and distributors, and against FDA product descriptions and recalling firms.
 - Spelling variants are found for you: `Fisher Price` = `Fisher-Price`, `Trader Joes` = `Trader Joe's`, `air-fryer` = `air fryer`, `Nestlé` = `Nestle`, `strollers` = `stroller`. Only whole words count: `ring` does not return "String Lights".

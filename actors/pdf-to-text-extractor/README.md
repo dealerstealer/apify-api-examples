@@ -24,23 +24,29 @@ All three cost the same. With chunks your RAG answer can cite the page: "see pag
 - **Researchers**: turn a list of arXiv, DOI or journal links into text.
 - **Legal and compliance teams**: EU regulations, directives and judgments from EUR-Lex links, in the language of the link.
 - **Data teams**: pull text and metadata from thousands of public PDFs, such as filings, forms and price lists.
+- **Teams with a spreadsheet**: a Google Sheet or CSV of reports in, the text of each one out, still tied to your own ID or company name.
 - **AI agents**: read one PDF by link, with `maxCharsPerPdf` to save tokens.
 
 ## What you get for each PDF
 
 - `text`, `markdown`, `chunks`: as chosen above
 - `pageCount`, `pagesExtracted`, `charCount`, `wordCount`
+- `formFields`: values typed into a fillable form, as `{page, name, value}` (empty fields are left out)
+- `pagesWithoutText`: how many pages are scanned images or blank, so you know when a mixed PDF is incomplete
 - metadata: `title`, `author`, `subject`, `keywords`, `creator`, `producer`, `createdAt`, `modifiedAt` (ISO dates)
 - optional `pages`: plain text of every page separately
 - `ok` and a plain-English `error` when something went wrong
 
 Handy extras:
 
+- **A list from a Google Sheet, CSV, JSON or another run's dataset**: give `csvUrl` or `datasetId`. The column with the PDF links is found by itself, and `keepColumns` copies your own columns into `source`. DOIs in a column work too.
 - **Running headers, footers and page numbers are left out** of Markdown and chunks (switch off with `removeHeadersFooters: false`). The plain `text` is never changed.
 - **arXiv links work as-is**: `https://arxiv.org/abs/1706.03762` is turned into the PDF link.
 - **EU law links from EUR-Lex** (`CELEX`, `OJ` and `eli` addresses, any of the 24 languages) are read from the official EU Publications Office, because EUR-Lex itself does not give the file to programs. Checked live (Dec 2026): GDPR in English and German, the AI Act, a Court of Justice judgment. A document stored as several files returns the first one, with links to the others in `note`.
 - **Paper landing pages** that carry a standard `citation_pdf_url` tag are followed to the PDF. Checked live (Dec 2026): arXiv, Hugging Face paper pages, DOI links (doi.org), PLOS, MDPI, Nature, Springer, Frontiers, NeurIPS.
 - **Pages that show a PDF in a viewer** are followed to that file. If a page only links to PDFs, the free error row lists the links, so you can pick one.
+- **Chinese, Japanese and Korean PDFs** work, also when the fonts are not embedded in the file.
+- **GitHub file pages** (`github.com/.../blob/...pdf`) are turned into the file itself.
 - **Page ranges**: `"1-3,5,10-"`. **Password-protected PDFs**: pass `password`.
 
 ## Pricing: you pay only for PDFs that gave text
@@ -54,7 +60,12 @@ Handy extras:
 | Link is not a PDF (HTML page with no PDF link) | free |
 | Site answers with a bot check / captcha | free |
 | Scanned / image-only PDF with no text layer | free |
-| Duplicate URL in the same run | free |
+| Scan whose only text is a stamp repeated on every page | free |
+| PDF whose fonts give mostly unreadable characters | free |
+| Dynamic XFA form that only holds a "Please wait..." page | free |
+| One-page PDF with fewer than 20 characters of text (the text is returned, with a `note`) | free |
+| The same file twice in one run (also as an arXiv page and its PDF, or a DOI and its PDF) | free |
+| PDFs already returned when Apify restarts a run | free, never charged twice |
 
 Set a maximum cost per run in Apify and the Actor stops when it is reached.
 
@@ -72,8 +83,12 @@ Set a maximum cost per run in Apify and the Actor stops when it is reached.
 
 | Field | What it does |
 |---|---|
-| `pdfUrls` | List of PDF links. Up to 5,000 per run. Give this or `pdfUrlsText`. |
+| `pdfUrls` | List of PDF links. Up to 5,000 per run. Or use one of the next three. |
 | `pdfUrlsText` | Same, as text with one URL per line (for pasting by hand). |
+| `csvUrl` | Public link to a Google Sheet, CSV, TSV, TXT, JSON or JSONL file with PDF links, up to 25 MB. |
+| `datasetId` | Another run's dataset with PDF links. |
+| `urlField` | Column or field with the link. Empty = found by itself. |
+| `keepColumns` | Columns of the file or dataset copied into `source`. `["*"]` = all simple ones. |
 | `pageRange` | Pages to read, e.g. `"1-3,5,10-"`. Empty = all. |
 | `maxCharsPerPdf` | Cut text and Markdown after N characters, skip chunks beyond it. 0 = no limit (default). |
 | `outputFormat` | `text` (default), `markdown` or `both`. |
@@ -99,7 +114,17 @@ Example input for RAG:
 }
 ```
 
-Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`, `startUrls`): they are read as the matching field here, and the last line of the run says how each one was read.
+Example input for a spreadsheet of annual reports (a public list on GitHub, first 5 rows):
+
+```json
+{
+  "csvUrl": "https://github.com/patronus-ai/financebench/blob/main/data/financebench_document_information.jsonl",
+  "keepColumns": ["company", "doc_period"],
+  "maxPdfs": 5
+}
+```
+
+Each row then starts with `"source": {"company": "3M", "doc_period": 2015}`. Rows without a link are skipped. If the same PDF is in the list twice, it is read and charged once and only the first row comes back; set `dedupe` to `false` to get both.
 
 ## Output example
 
@@ -114,6 +139,7 @@ Real output for the second link above (Markdown and chunk texts shortened, one c
   "error": null,
   "pageCount": 14,
   "pagesExtracted": 14,
+  "pagesWithoutText": 0,
   "title": null,
   "author": null,
   "subject": null,
@@ -128,6 +154,7 @@ Real output for the second link above (Markdown and chunk texts shortened, one c
   "truncated": false,
   "note": null,
   "text": null,
+  "formFields": null,
   "markdown": "# Trace-based Just-in-Time Type Specialization for Dynamic Languages\n\n ...",
   "chunks": [
     {
@@ -201,6 +228,8 @@ console.log(items[0].markdown);
 
 ## Use with AI agents (MCP)
 
+Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`, `startUrls`): they are read as the matching field here, and the last line of the run says how each one was read.
+
 Add this Actor as a tool through the Apify MCP server:
 
 `https://mcp.apify.com?tools=dealerstealer/pdf-to-text-extractor`
@@ -234,11 +263,13 @@ Use it on documents you are allowed to read and process. The Actor does not bypa
 
 ## FAQ
 
+**Can I upload a spreadsheet?** Give its public link in `csvUrl`: a Google Sheet shared as "Anyone with the link", or a CSV on Dropbox or GitHub. Excel files must be saved as CSV first.
+
 **Does it do OCR on scanned PDFs?** No. Scanned PDFs without a text layer return a free row with `ok: false`. For images use an OCR actor.
 
 **Can I get only some pages?** Yes, set a page range; you still pay one price per PDF.
 
-**Do arXiv or journal page links work?** Yes. Common paper pages (arXiv abstract pages, pages with a citation PDF link) are followed to the PDF.
+**Do arXiv, journal or EUR-Lex page links work?** Yes. Common paper pages (arXiv abstract pages, pages with a citation PDF link) and EU law pages are followed to the PDF.
 
 **Is the text changed by AI?** No. The text is read with pdf.js from the file. Markdown and chunks are built from the same words by fixed rules.
 

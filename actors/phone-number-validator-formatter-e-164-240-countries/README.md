@@ -23,12 +23,12 @@ Set a max cost per run in Apify and the Actor stops when it is reached; the run 
 
 | Field | What it does |
 |---|---|
-| `phoneNumbers` | List of numbers in any format. Two or more numbers in one cell (`0171 2345678, 0049 30 901820` or `202-456-1111 or 202-456-1414`) are split into separate rows. Up to 100,000 numbers per run. |
+| `phoneNumbers` | List of numbers in any format. Two or more numbers in one cell (`0171 2345678, 0049 30 901820` or `202-456-1111 or 202-456-1414`) are split into separate rows, also with labels (`T: 202-456-1111 F: 202-456-1112`). WhatsApp links (`https://wa.me/447400123456`) and the letter O typed instead of a zero are read too. Up to 100,000 numbers per run. |
 | `defaultCountry` | Country for numbers written without `+`: a code (`US`, `GB`, `DE`), a name in 11 languages (`Germany`, `España`) a three-letter code (`DEU`) or a calling code (`+49`). Default `US`. An unknown country stops the run with a clear error (nothing charged). Numbers with `+` or `00` are detected automatically. |
 | `csvUrl` | Public link to a CSV, TSV or TXT list, up to 25 MB: Google Sheets (shared as "Anyone with the link"), Dropbox, GitHub or a direct file link. Excel files: save as CSV first. |
 | `datasetId` | ID of an Apify dataset, the output of another Actor. |
 | `phoneField` | Column or field with the number. Default `phone`: the right one (`Mobile`, `phoneNumber`, `phones`...) is found automatically and the run status names it. Several: `phone, mobile`. Nested: `contact.phone`. |
-| `countryField` | Column with the country of each row (`DE`, `Germany`, `+49`), used for numbers without `+`. Empty cells use `defaultCountry`. |
+| `countryField` | Column with the country of each row (`DE`, `Germany`, `+49`), used for numbers without `+`. Empty cells use `defaultCountry`. Left empty, a column named like `countryCode` or `country` is used by itself, and the run status says so. |
 | `keepColumns` | Your own columns to copy into `source`, e.g. `["name", "company"]`, or `["*"]` for all simple ones. Free. |
 | `assumeMissingPlus` | For lists where the `+` was lost (`380671234567`, common in WhatsApp and CRM exports). A number that is not valid in the default country is read as an international number (default off; when off, the free `reason` tells you which rows this would fix). |
 | `dedupe` | Return each number once (default on). Turn it off to get a row for every input. |
@@ -56,6 +56,8 @@ Phones from a Google Maps scraper run:
 ```json
 { "datasetId": "YOUR_DATASET_ID", "keepColumns": ["title", "website"] }
 ```
+
+Places from several countries can stay in one dataset. A Google Maps row holds `countryCode` and `phoneUnformatted` next to `phone`, so `089 21800` in a German row becomes `+498921800` and `312 345 6789` in an Italian row becomes `+393123456789`, not a US number.
 
 ## Output (one item per number)
 

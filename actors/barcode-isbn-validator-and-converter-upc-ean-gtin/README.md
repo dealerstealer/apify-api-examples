@@ -30,12 +30,12 @@ Set a max cost per run in Apify and the Actor stops when it is reached (it never
 
 | Field | What it does |
 |---|---|
-| `codes` | List of codes (you need `codes` or `codesText`; field names of other tools such as `barcodes`, `upc` or `isbns` are read too). Dashes, spaces, prefixes like `ISBN-13: ` or `UPC-A `, `="036000291452"`, GS1 text like `(01)10012345678902` and spreadsheet values like `012345678905.0` are fine. Several codes in one entry (`036000291452, 4006381333931`) are split, and a product link gives the code in it. Up to 100,000 per run. |
+| `codes` | List of codes (you need `codes` or `codesText`; field names of other tools such as `barcodes`, `upc` or `isbns` are read too). Dashes, spaces, prefixes like `ISBN-13: ` or `UPC-A `, `="036000291452"`, GS1 text like `(01)10012345678902` and spreadsheet values like `012345678905.0` are fine. Several codes in one entry (`036000291452, 4006381333931`) are split, and a product link gives the code in it. A code with text around it (`036000291452 Coke 12 oz`, `#036000291452`, `978-0-306-40615-7 (hardcover)`) is found when the text holds exactly one full code with a correct check digit; `note` then says so. Up to 100,000 per run. |
 | `type` | `auto` (default), `gtin`, `isbn` or `issn`. Use `issn` if your ISSNs have no dash (8 digits are otherwise read as EAN-8 or UPC-E). Use `gtin` for product lists: 10-digit values are then UPCs that lost two zeros, not ISBN-10. Use `isbn` for book lists: non-book barcodes are marked invalid. |
 | `fixLeadingZeros` | Restore leading zeros lost in Excel (default on). One lost zero is restored in any mode; two or more only when `type` is `gtin`, `isbn` or `issn`, because short numbers such as SKUs pass a check digit by luck 1 time in 10. |
 | `dedupe` | Return each product once (default on). |
 | `onlyValid` | Leave invalid inputs out of the results (default off). |
-| `codesText` | For people using the Apify Console: paste a spreadsheet column, one code per line. Codes on the same line share one `inputIndex`. API users and AI agents should use `codes`. |
+| `codesText` | For people using the Apify Console: paste a spreadsheet column, one code per line. Codes on the same line share one `inputIndex`. The 3 sample codes in this box are ignored when you fill in `codes`. API users and AI agents should use `codes`. |
 
 ```json
 { "codes": ["036000291452", "36000291452", "978-0-306-40615-7", "0028-0836", "4006381333932"] }

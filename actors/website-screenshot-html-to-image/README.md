@@ -14,7 +14,7 @@ Give it links or HTML and get pictures or PDFs back. Three jobs in one tool:
 2. **What changed on this page?** Run it on a schedule with `compareWithPrevious` and every row says if the page looks different, by how many percent and where, with a picture that shows the changes in red.
 3. **HTML to image or PDF**: social cards, order badges, charts, email previews, saved web pages.
 
-Input: a list of links and/or HTML, or a dataset. Output: one row per image with a direct link, its size and the page status. Cost: $0.0005 per image or PDF ($0.50 per 1,000); bad input, pages that fail to load and duplicates are free.
+Input: a list of links and/or HTML, a CSV file, a Google Sheet, or a dataset. Output: one row per image with a direct link, its size and the page status. Cost: $0.0005 per image or PDF ($0.50 per 1,000); bad input, pages that fail to load and duplicates are free.
 
 ## What it does
 
@@ -28,11 +28,11 @@ Input: a list of links and/or HTML, or a dataset. Output: one row per image with
 - **Clean shots**: common cookie/consent banners and chat bubbles are hidden with CSS (nothing is clicked or accepted); hide more with `hideSelectors`, add your own `css`, dark mode with `darkMode: true`, transparent background for PNG/WebP.
 - **No ads, no trackers**: known ad and tracking services are not loaded (`blockAds: false` keeps them), so pages open faster and the picture shows the page, not the banners.
 - **Waits until the page looks finished**, not until its network is silent: pictures on the first screen are loaded, the content has stopped changing, fade-ins are at their last frame.
-- **Bulk**: up to 10,000 items per run from a list or another Actor's dataset (e.g. one screenshot per website found by a scraper), several pages in parallel. Your own file names via `fileName` or `datasetFileNameField`. Identical items are captured once.
+- **Bulk**: up to 10,000 items per run from a list, a CSV file, a Google Sheet or another Actor's dataset (e.g. one screenshot per website found by a scraper), several pages in parallel. Your own file names via `fileName` or `datasetFileNameField`. Identical items are captured once.
 - **Images are stored for you** in the run's key-value store; every row has a ready `imageUrl` that opens without a token. Small images can also be returned inline as base64 (`inlineBase64MaxKb`) for AI agents that cannot open links.
 - **Runs inside the Actor** — no outside screenshot service. Pages may load images and fonts from the public web, but never local files or private network addresses.
 - **Honest billing**: you pay only for images actually delivered. Empty items, 404s, file downloads, JSON/API links, missing elements, timeouts, blank pages, "Access Denied" and "Robot or human?" pages, bot checks and blocked links are free rows with a plain-English `error`. Your "max cost per run" is respected: money is reserved before each shot, so the Actor never delivers more than you allowed. If Apify restarts a run, finished pages are not captured or charged again. If a long list does not fit into the run time limit, the run stops cleanly before it and tells you how many pages are left.
-- **Does not give up easily**: one more try after a network error, HTTP 429 or 5xx; a tracker that never answers does not cost you the page (it is captured without it, with a note); an empty first screen gets a second look.
+- **Does not give up easily**: one more try after a network error, HTTP 429 or 5xx; a tracker that never answers does not cost you the page (it is captured without it, with a note); an empty first screen gets a second look; if `example.com` does not answer at all, `www.example.com` and the address without https are tried, and the row says which one opened.
 
 ## Monitor a page for visual changes
 
@@ -69,7 +69,9 @@ Save this input as a Task and put it on a schedule (hourly, daily, weekly):
 }
 ```
 
-One screenshot per dataset item (e.g. websites from a Google Maps scrape): `{"datasetId": "<id>", "datasetField": "website", "datasetFileNameField": "title"}`. The sample items of the form are left out when you give a dataset, `urls` or `html`.
+One screenshot per row of a Google Sheet (shared as "Anyone with the link") or a CSV file: `{"csvUrl": "https://docs.google.com/spreadsheets/d/<id>/edit", "datasetFileNameField": "Company"}`. The column with the addresses is found by itself; name it in `datasetField` to choose another one.
+
+One screenshot per dataset item (e.g. websites from a Google Maps scrape): `{"datasetId": "<id>", "datasetFileNameField": "title"}`. In Google Maps results the field `website` is used, not the link to the map. The sample items of the form are left out when you give a file, a dataset, `urls` or `html`.
 
 ## Output example
 
@@ -136,9 +138,10 @@ Apify's standard start event ($0.00005 per GB of run memory, once per run) also 
 | `urls` | array | Web pages to capture, one per line. Example: ["https://example.com/pricing"]. Pages that fail to load are free. With no input at all, one sample page is captured for free. |
 | `html` | string | Shortcut for one image: paste HTML here. Snippets are cut to their own size; full pages (<html>...</html>) use the viewport. Example: "<div style='padding:20px;background:#eee'>Hello</div>". |
 | `fileName` | string | Name of the image made from "html" above. Example: "banner-black-friday". |
-| `datasetId` | string | Make one image per item of another run's dataset. Example: "aBcD1234efGH". Use "datasetField" to say which field holds the link or HTML. Pick it from your Apify storages or paste its ID; the run gets read-only access to just this… |
-| `datasetField` | string | Field (dot path allowed) that holds the link or HTML in each dataset item. Example: "website" or "page.url". Default "url". |
-| `datasetFileNameField` | string | Optional field used as the image file name. Example: "sku". |
+| `csvUrl` | string | Public link to a list of pages: Google Sheet, CSV, TSV, TXT, Dropbox or GitHub, up to 25 MB. One image per row, at most `maxItems`. |
+| `datasetId` | string | One image per item of another run's dataset. Example: "aBcD1234efGH". The run gets read-only access to just this dataset. |
+| `datasetField` | string | Column or field (dot path allowed for datasets) with the link or HTML. Default "url": found by itself. |
+| `datasetFileNameField` | string | Optional column or field used as the image file name. Example: "sku". |
 | `format` | string | png (sharp, supports transparency), jpeg (small, photos), webp (smallest, supports transparency) or pdf (selectable text). Example: "webp". Default "png". |
 | `pdfPaper` | string | Only for format pdf. single-page (one long page), a4 or letter. Default "single-page". |
 | `quality` | integer | 1–100, ignored for PNG. Example: 70 for small files. Default 80. |
@@ -178,7 +181,7 @@ Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`, 
 
 ## How much does it cost to take website screenshots?
 
-You pay $0.0005 for each image saved, plus Apify's start fee per run: $0.0001 for up to 4 images (2 GB of memory), $0.0002 for longer lists and datasets (4 GB). The memory is picked from your input; you can set another value in the run options. Pages that fail to load, blocked links, missing elements, timeouts and duplicates cost nothing.
+You pay $0.0005 for each image saved, plus Apify's start fee per run: $0.0001 for up to 4 images (2 GB of memory), $0.0002 for longer lists, files and datasets (4 GB). The memory is picked from your input; you can set another value in the run options. Pages that fail to load, blocked links, missing elements, timeouts and duplicates cost nothing.
 
 | Example run | Screenshots | Cost |
 |---|---|---|

@@ -16,6 +16,9 @@ Works offline from two open-source calendars ([date-holidays](https://github.com
 | `businessDaysBetween` | `startDate`, `endDate` | `businessDays`, `calendarDays`, `weekendDays`, `holidaysOnWeekdays` |
 | `isBusinessDay` | `date` | `isBusinessDay`, `reason` (weekend / holiday name), `makeupWorkday` (only on a working weekend day), `holidays`, `nextBusinessDay`, `previousBusinessDay` |
 | `nextBusinessDay` | `date` | same as above + `nextBusinessDayOnOrAfter` (the date itself if it is a business day) |
+| `previousBusinessDay` | `date` | same as `isBusinessDay` (the row has `operation: "isBusinessDay"`) |
+| `subtractBusinessDays` | `date`, `days` | same as `addBusinessDays` with negative days |
+| `networkDays` | `startDate`, `endDate` | `businessDaysBetween` with both ends counted, like Excel |
 | `listHolidays` | `year` (default: this year) | `holidays` [{date, weekday, name, type, onWeekend}]; half-day holidays also have `partialDay` and `startTime` |
 
 Every request can set `country` (a name like `Germany` or a code like `US`, `GB`, `DE`, `US-CA`), `region` (`Bavaria` or `BY`), `holidayTypes` and `weekend`; otherwise the run-level defaults apply. Yes/no options (`includeStartDate`, `countPartialDayHolidays`, `allTypes`) accept `true`/`false`, `"true"`/`"false"` or `1`/`0`; anything else returns a free error row instead of a guess.
@@ -44,11 +47,11 @@ Set a max cost per run in Apify and the Actor stops when it is reached.
 }
 ```
 
-One question can also be sent flat, without a list: `{"country":"DE","startDate":"2026-12-01","endDate":"2026-12-31"}`.
+One question can also be sent flat, without a list: `{"country":"DE","startDate":"2026-12-01","endDate":"2026-12-31"}`. Without `operation` the fields decide: two dates = `businessDaysBetween`, `date` and `days` = `addBusinessDays`, only `date` = `isBusinessDay`, only `year` = `listHolidays`. `start` and `end` are read as `startDate` and `endDate`.
 
 | Field | What it does |
 |---|---|
-| `requests` (required) | Up to 10,000 calculations per run; anything beyond is skipped and one free row says how many. Dates are best written as `YYYY-MM-DD`; `Dec 24, 2026`, `24.12.2026`, `12/24/2026`, `today`, `tomorrow` and `yesterday` (UTC) also work. A date that can be read two ways, such as `04/05/2026`, returns a free error instead of a guess. Years 1970–2100. `days`/`year` must be whole numbers (`5`, `"-3"`). |
+| `requests` (required) | Up to 10,000 calculations per run; anything beyond is skipped and one free row says how many. Dates are best written as `YYYY-MM-DD`; `Dec 24, 2026`, `24.12.2026`, `12/24/2026`, `Thursday, December 24, 2026`, `20261224`, the day number of Excel (`46380`), `today`, `tomorrow` and `yesterday` (UTC) also work. A date that can be read two ways, such as `04/05/2026`, returns a free error instead of a guess. Years 1970–2100. `days`/`year` must be whole numbers (`5`, `"-3"`). |
 | `country` | Default country, a name (`Germany`, `USA`) or an ISO code (`DE`, `US`). Default `US`. |
 | `region` | Default state or region, name or code (`California` or `CA`, `BY`, `ENG`, `ON`...). An unknown code returns the list of valid ones. |
 | `holidayTypes` | Which holiday types count as days off: `public` (default), `bank`, `school`, `optional`, `observance`. |

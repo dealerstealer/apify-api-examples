@@ -2,20 +2,24 @@
 
 **Run it on Apify:** https://apify.com/dealerstealer/vin-report-specs-recalls-complaints-nhtsa (pay per result, no subscription)
 
-VIN decoder and vehicle report from official NHTSA data. Give it a list of 17-character VINs and get one clean JSON row per vehicle: decoded specs (year, make, model, trim, body, engine, fuel, transmission, drive, plant, safety equipment), safety recalls for that make/model/year (campaign number, date, component, summary, consequence, remedy, "park it" warnings) and an owner-complaints summary (total, crashes, fires, injuries, deaths, top problem components, newest complaints). No API key, no login - the data comes from the free public NHTSA APIs (vPIC, Recalls, Complaints).
+VIN decoder and vehicle report from official NHTSA data. Give it a list of 17-character VINs, a Google Sheet or CSV with a VIN column, or another run's dataset, and get one clean JSON row per vehicle: decoded specs (year, make, model, trim, body, engine, fuel, transmission, drive, plant, safety equipment), safety recalls for that make/model/year (campaign number, date, component, summary, consequence, remedy, "park it" warnings) and an owner-complaints summary (total, crashes, fires, injuries, deaths, top problem components, newest complaints). No API key, no login - the data comes from the free public NHTSA APIs (vPIC, Recalls, Complaints).
 
 **Price: $1.10 per 1,000 VIN reports ($0.0011 per report).** Invalid VINs, VINs with a wrong check digit (typos), VINs NHTSA cannot decode to a model and reports left incomplete because NHTSA did not answer are free.
 
 ## What you can use it for
 - Used-car dealers and marketplaces: enrich listings with specs and recall counts
 - Buyers and inspection services: check recalls and complaint history before purchase
-- Repair shops and fleets: recall checks for every vehicle on a list
+- Repair shops and fleets: recall checks for every vehicle in a spreadsheet, with your own stock or unit number kept in the result
 - AI agents that need a reliable VIN decoder tool
 
 ## Input
 | Field | Notes |
 |---|---|
-| `vins` | 17-character VINs, up to 1,000 per run (required). Spaces, dashes, a `VIN:` prefix and several VINs in one line are fine; duplicates are removed |
+| `vins` | 17-character VINs, up to 1,000 per run (or use `csvUrl` / `datasetId`). Spaces, dashes, a `VIN:` prefix and several VINs in one line are fine; duplicates are removed |
+| `csvUrl` | Public link to a Google Sheet, CSV, TSV, TXT, JSON or JSONL file with VINs, up to 25 MB. The VIN column is found automatically |
+| `datasetId` | Another run's dataset with VINs, for example scraped car listings |
+| `vinField` | Name of the VIN column, only if the automatic choice is wrong |
+| `keepColumns` | Your own columns copied into `yourColumns`, e.g. `["stock", "unit"]`. `["*"]` = all simple ones (up to 40) |
 | `includeRecalls` | Default `true`: add NHTSA safety recalls for the make/model/year |
 | `includeComplaints` | Default `true`: add the owner-complaints summary |
 | `maxComplaints` | How many of the newest complaints to list per VIN, 0-50 (default 5) |
@@ -27,6 +31,12 @@ Example input:
 ```json
 {"vins": ["1HGCM82633A004352"], "maxComplaints": 3}
 ```
+
+A Google Sheet of your inventory (put in the link of your own sheet, shared as "Anyone with the link"):
+```json
+{"csvUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit", "keepColumns": ["stock"]}
+```
+Each row then also has `"yourColumns": { "stock": "..." }`. Repeated VINs are reported once.
 
 ## Output
 One row per VIN:
@@ -70,6 +80,13 @@ dataset_id = run["defaultDatasetId"] if isinstance(run, dict) else run.default_d
 for item in client.dataset(dataset_id).iterate_items():
     print(item)
 ```
+```js
+import { ApifyClient } from 'apify-client';
+const client = new ApifyClient({ token: 'YOUR_APIFY_TOKEN' });
+const run = await client.actor('dealerstealer/vin-report-specs-recalls-complaints-nhtsa').call({ vins: ['1HGCM82633A004352'], maxComplaints: 3 });
+const { items } = await client.dataset(run.defaultDatasetId).listItems();
+console.log(items);
+```
 
 ## Use with AI agents / MCP
 Add this actor as a tool through the Apify MCP server (`https://mcp.apify.com`, actor `dealerstealer/vin-report-specs-recalls-complaints-nhtsa`). Tool hint for the agent: "Call this to decode a VIN and get the vehicle's specs, safety recalls and owner complaints. Input: `vins` (list of 17-character VINs). Returns one JSON item per VIN; `valid: false` means the VIN is wrong."
@@ -94,16 +111,3 @@ $0.0011 per VIN report ($1.10 per 1,000), plus Apify's standard start event ($0.
 
 ## Data source
 Official free public APIs of the U.S. National Highway Traffic Safety Administration (vPIC, Recalls, Complaints). U.S. government data, public domain.
-
-## Run from Node.js
-
-Install the client with `npm install apify-client`.
-
-```javascript
-import { ApifyClient } from 'apify-client';
-
-const client = new ApifyClient({ token: process.env.APIFY_TOKEN });
-const run = await client.actor('dealerstealer/vin-report-specs-recalls-complaints-nhtsa').call({ vins: ['1HGCM82633A004352'], maxComplaints: 3 });
-const { items } = await client.dataset(run.defaultDatasetId).listItems();
-console.log(items);
-```

@@ -14,6 +14,7 @@ Give it links. It downloads each file, draws the pages of a PDF, cleans it up (t
 - **PDFs made on a computer:** the text stored in the page is used when it matches what the page shows. It is exact, tables come row by row, and it is much faster than OCR. `textSource` says `pdf` or `ocr` for every page.
 - **QR codes and barcodes:** switch on `readCodes` and each row also gets `codes` with type, value and position, at no extra charge.
 - **Layout:** automatic page layout reads tables and receipts line by line; a "sparse" mode for screenshots and labels.
+- **A list from a Google Sheet or CSV:** give the link in `csvUrl`, for example the answers of a form where people upload receipts. The column with the images is found by itself, and `keepColumns` copies your own columns into `source`, so each text stays tied to a name or ID. The files themselves must be open to anyone with the link.
 - **Turned pages:** scans and photos turned by 90°, 180° or 270° are read correctly; `textRotation` tells you how far the page was turned.
 - **Positions:** line (and optionally word) boxes in original image pixels — useful for highlighting, redaction or cropping.
 - **Fair billing:** you pay only when text was actually found. Blank images, photos without text, pages that come out as unreadable noise, 404s, HTML pages, damaged or locked files and duplicate links cost nothing. If Apify restarts a run, finished images and pages are not charged again.
@@ -25,7 +26,10 @@ Give it links. It downloads each file, draws the pages of a PDF, cleans it up (t
 |---|---|---|
 | `imageUrls` | List of image or PDF links | — |
 | `imageUrlsText` | Same, one link per line (for people using the form) | — |
-| `datasetId` + `datasetField` | Read links from another run's dataset, e.g. a scraper's `imageUrl` / `images` field | `imageUrl` |
+| `csvUrl` | Public link to a Google Sheet, CSV, TSV, TXT, JSON or JSONL file with image or PDF links, up to 25 MB | — |
+| `datasetId` | Read links from another run's dataset | — |
+| `datasetField` | Column or field with the link, e.g. `receipt` or `images`. `imageUrl` is used when it is there, otherwise the one that holds images is found by itself | `imageUrl` |
+| `keepColumns` | Columns of the file or dataset copied into `source`, e.g. `["employee"]`; `["*"]` = all simple ones | — |
 | `languages` | Language codes, e.g. `["eng"]`, `["eng","deu"]`, `["zh"]` | `["eng"]` |
 | `receiptFields` | Add `receipt` with merchant, date, total, subtotal, tax, currency, document number and a total check | `false` |
 | `dateOrder` | How to read 03/04/2026 on receipts: `auto`, `dmy`, `mdy` | `auto` |
@@ -51,7 +55,18 @@ Example:
 }
 ```
 
-Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`, `startUrls`): they are read as the matching field here, and the last line of the run says how each one was read.
+Receipts from a spreadsheet, with the name of the person next to each result:
+
+```json
+{
+  "csvUrl": "https://docs.google.com/spreadsheets/d/<id>/edit",
+  "keepColumns": ["Employee"],
+  "receiptFields": true,
+  "includeLines": false
+}
+```
+
+If the same file is in the list twice, it is read and charged once and only the first row comes back; set `dedupe` to `false` to get both.
 
 ## Output
 
@@ -208,6 +223,8 @@ console.log(items.map((x) => `${x.page}/${x.pageCount}: ${x.text}`));
 
 ## Use with AI agents (MCP)
 
+Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`, `startUrls`): they are read as the matching field here, and the last line of the run says how each one was read.
+
 Add this Actor as a tool in any MCP client (Claude, Cursor, etc.):
 
 ```
@@ -259,6 +276,8 @@ Files are processed in memory and are not stored; only the text you see in the d
 **Does it read scanned PDFs?** Yes, every page up to `maxPagesPerFile` (50 by default), one row per page. Blank pages are free.
 
 **Can it read QR codes and barcodes?** Yes. Set `readCodes: true`; the values come in `codes`, free of charge.
+
+**Can I give a spreadsheet?** Yes, a public link in `csvUrl`: a Google Sheet shared as "Anyone with the link", or a CSV on Dropbox or GitHub. Excel files must be saved as CSV first.
 
 **iPhone HEIC photos?** Yes, no conversion needed.
 

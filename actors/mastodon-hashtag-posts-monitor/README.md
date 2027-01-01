@@ -1,6 +1,6 @@
 # Mastodon Scraper: Hashtag & Account Monitor, $0.49/1K Posts
 
-**$0.49 per 1,000 posts · already-seen posts, filtered posts and errors are free · no login, no API key · press Start: the prefilled example returns fresh #opensource posts and the official Mastodon account's posts in a few seconds.**
+**$0.49 per 1,000 posts · already-seen posts, filtered posts and errors are free · no login, no API key · press Start: the prefilled example returns fresh #opensource posts in a few seconds.**
 
 **What it does:** watches Mastodon hashtags, accounts and trending posts and returns only the posts you have not seen yet.
 

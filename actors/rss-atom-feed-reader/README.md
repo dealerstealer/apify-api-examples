@@ -64,6 +64,8 @@ Example item (illustrative values):
 
 - `feedUrls` — feed or website URLs (main field for API and AI agents). Bare domains work.
 - `opmlUrl` — public link to an OPML file, the subscription list you export from Feedly, Inoreader or NetNewsWire: all its feeds are read.
+- `csvUrl` — public link to a Google Sheet, or a CSV, TSV or TXT file (also Dropbox, GitHub), with one feed or website per row. `datasetId` does the same with the output of another Actor.
+- `keepColumns` — your own columns to copy into every item, as `source`. `urlField` names the address column if the wrong one is read.
 - `feedUrlsText` — the same, pasted one per line (handy in the Console).
 - `onlyNew` — return only items that earlier runs have not returned (see below).
 - `maxItemsPerFeed` — default 50, `0` = all. Counted after the filters.
@@ -79,6 +81,20 @@ Example item (illustrative values):
 ```json
 { "feedUrls": ["https://hnrss.org/frontpage", "github.blog"], "publishedAfter": "24 hours", "keywords": ["AI"] }
 ```
+
+## Read feeds from a Google Sheet or CSV
+
+Keep the list in a sheet and edit it there: every run reads the current version.
+
+```json
+{ "csvUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit", "keepColumns": ["Company", "Owner"], "onlyNew": true }
+```
+
+- Share the sheet as "Anyone with the link". A title line above the header is fine.
+- The feed column is found by its name or its links (`RSS`, `Feed URL`, `https://.../feed.xml`). A row without a feed address uses its website, and the feed is looked for there.
+- With `keepColumns` every item carries your own columns: `"source": { "Company": "Example Inc", "Owner": "Jane" }`. `["*"]` copies all of them.
+- A sheet that is not public, or a file without addresses, gives one free row that says what to change.
+- One run reads up to `maxFeeds` feeds (default 1,000).
 
 ## Only new items on a schedule
 
@@ -128,7 +144,7 @@ Add `maxTotalChargeUsd` to any API call to cap what one run can cost.
 - Feeds only contain what the publisher puts in them — usually the latest 10–100 items, not the full archive.
 - An item with no date is dropped when `publishedAfter` is set. Dates that can't be read are `null`.
 - Feeds larger than `maxFeedSizeMb` (default 10 MB) are skipped for free.
-- Your "maximum cost per run" is respected exactly: the run stops before it would go over.
+- Your "maximum cost per run" is respected exactly: the run stops before it would go over. It also stops at once: when the last feed your limit can pay for is delivered, it does not wait for slow sites.
 - The Actor reads public feeds that sites publish for readers and apps. It does not collect personal data.
 
 ## All input fields
@@ -136,6 +152,10 @@ Add `maxTotalChargeUsd` to any API call to cap what one run can cost.
 |---|---|---|
 | `feedUrls` | array | RSS, Atom, RDF or JSON Feed URLs, or website URLs (the feed is found automatically). Bare domains like "example.com" work. Example: ["https://hnrss.org/frontpage", "theverge.com"]. Duplicates are skipped for free. |
 | `opmlUrl` | string | Public link to an OPML file exported from a feed reader. All feeds in it are read. A link ending in .opml also works in "feedUrls"; the text of the file can be pasted into "feedXml". |
+| `csvUrl` | string | Public link to a Google Sheet or a CSV, TSV or TXT file with feeds or websites, up to 25 MB. |
+| `datasetId` | string | Output of another Actor with feed or website addresses. |
+| `urlField` | string | Column or field with the addresses. Empty = found automatically. |
+| `keepColumns` | array | Columns of your file, sheet or dataset to copy into `source` of every item. `["*"]` = all. |
 | `feedUrlsText` | string | Alternative to "feedUrls" for pasting: one URL per line (or comma-separated). API users should use "feedUrls". |
 | `onlyNew` | boolean | Return only items that earlier runs with this option have not returned yet. Feeds with nothing new are free. Default false. |
 | `maxItemsPerFeed` | integer | The first N items that pass your filters, in the order of the feed (usually newest first). 0 = all items. Default 50. |
@@ -173,6 +193,16 @@ client = ApifyClient("YOUR_APIFY_TOKEN")
 run = client.actor("dealerstealer/rss-atom-feed-reader").call(run_input={"feedUrls": ["https://hnrss.org/frontpage", "https://github.blog/feed/"]})
 for item in client.dataset(run["defaultDatasetId"]).iterate_items():
     print(item)
+```
+
+Node.js (`npm install apify-client`):
+```js
+import { ApifyClient } from 'apify-client';
+
+const client = new ApifyClient({ token: 'YOUR_APIFY_TOKEN' });
+const run = await client.actor('dealerstealer/rss-atom-feed-reader').call({ feedUrls: ['https://hnrss.org/frontpage', 'https://github.blog/feed/'] });
+const { items } = await client.dataset(run.defaultDatasetId).listItems();
+console.log(items);
 ```
 
 ## Use with AI agents (MCP)
@@ -218,6 +248,8 @@ Guide: [Apify agentic payments](https://docs.apify.com/agents/payments) and [x40
 **Do I need the exact feed URL?** No. Give a homepage or a bare domain like `theverge.com` and the feed is found automatically.
 
 **Can I import my Feedly or Inoreader subscriptions?** Yes. Export them as OPML and give a public link in `opmlUrl`, or paste the text of the file into `feedXml`. Each feed that returns items costs $0.001.
+
+**Can I keep my list of feeds in Google Sheets?** Yes. Put the link of the sheet into `csvUrl`. Companies with only a website work too: their feed is looked for.
 
 **Am I charged per item?** No. One feed costs $0.001 with all its items (up to `maxItemsPerFeed`, default 50).
 
