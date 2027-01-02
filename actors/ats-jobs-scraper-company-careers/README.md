@@ -4,7 +4,7 @@
 
 **What it does:** you give company names, websites or job board links, it returns every open job from the company's applicant tracking system (ATS) — Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Personio, BambooHR, Breezy HR, Teamtailor, Rippling, Pinpoint and Workday — in one clean schema, with the full job description.
 
-**What you get per job:** title, company, ATS, department, location, country codes, remote flag, employment type, pay as numbers (when published), posted date, job URL, apply URL, full description text.
+**What you get per job:** title, company, ATS, department, location, country codes, remote flag, remote / hybrid / on-site label, employment type, pay as numbers (when published), posted date, job URL, apply URL, full description text.
 
 **Price:** **$1.00 per 1,000 jobs** ($0.001 per job), description included. Companies without a board, errors, filtered-out jobs and already-seen jobs in only-new mode are free. Apify adds its standard run-start fee of $0.00005 per GB of memory ($0.0001 per run at the default 2 GB).
 
@@ -30,11 +30,11 @@ Seven career-site job actors we compared on Apify Store charge $1.35–$12 per 1
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `companies` | array of strings | required | Company name (`Stripe`), website or careers page (`stripe.com`, `https://acme.com/careers`), job board URL (`https://jobs.lever.co/palantir`) or `ats:slug` (`ashby:notion`). Workday: full site URL (`https://acme.wd5.myworkdayjobs.com/External`) or a careers page that links to it. |
+| `companies` | array of strings | required | Company name (`Stripe`), website or careers page (`stripe.com`, `https://acme.com/careers`), job board URL (`https://jobs.lever.co/palantir`) or `ats:slug` (`ashby:notion`). Workday: full site URL (`https://acme.wd5.myworkdayjobs.com/External`) or a careers page that links to it. A link to one job returns only that job (see below). |
 | `titleKeywords` | array | – | Keep jobs whose title has any of these. All words of one entry must be there; endings count (`engineer` finds "Engineering"). Use quotes for an exact phrase: `"data engineer"`. |
 | `excludeTitleKeywords` | array | – | Drop jobs whose title has any of these. Whole words: `intern` does not drop "International". |
 | `locationKeywords` | array | – | City with country (`Berlin, Germany`, `San Francisco, CA`), any country, US state, region (`Europe`, `EMEA`, `APAC`), `remote` or `Remote Canada`. `United States` also finds "Austin, TX". A job open in several places is found by any of them. `New York` is the state, `New York, NY` the city. |
-| `remoteOnly` | boolean | false | Only jobs marked remote. SmartRecruiters jobs must also say remote in their own text, because shop jobs are often ticked by mistake. |
+| `remoteOnly` | boolean | false | Only jobs marked remote. Hybrid jobs are left out, even when the job system ticks them as remote too, unless remote is one of the job's places (`New York; Remote (US)`). SmartRecruiters jobs must also say remote in their own text, because shop jobs are often ticked by mistake. |
 | `postedAfter` | string | – | `2026-12-01` or `7 days`. Jobs without a date are kept. A date that cannot be read stops the run before anything is charged. |
 | `postedWithinDays` | integer | – | Only jobs posted in the last N days. Jobs without a date are kept. |
 | `minSalary` | integer | – | Minimum yearly pay (top of the range), in the job's own currency. Hourly and monthly pay is converted to a year. Jobs without published pay are dropped. |
@@ -46,7 +46,9 @@ Seven career-site job actors we compared on Apify Store charge $1.35–$12 per 1
 | `maxConcurrency` | integer | 4 | Companies read in parallel (max 10) |
 | `failIfEmpty` | boolean | false | Fail the run when nothing is returned |
 
-**If a name is not found:** open the company's careers page and look at the job board address: `boards.greenhouse.io/`**`stripe`**, `jobs.lever.co/`**`palantir`**, `jobs.ashbyhq.com/`**`notion`**, **`acme`**`.recruitee.com`, **`acme`**`.bamboohr.com`. Or just paste the whole URL.
+**Links to single jobs:** paste the link of one job on any of the 13 systems, or a company page link with `?gh_jid=`, and you get, and pay for, only that job. Several links to jobs of one company are read together. Short Workable links (`apply.workable.com/j/CODE`) work too. A Lever link with a team, department, location or commitment filter returns only that part of the board. A filter that cannot be read, a closed job, and job pages on LinkedIn, Indeed or Glassdoor give one free row that says what to paste instead. A LinkedIn, Crunchbase, Wellfound or Y Combinator company page is read as the company's name.
+
+**If a name is not found:** open the company's careers page and look at the job board address: `boards.greenhouse.io/`**`stripe`**, `jobs.lever.co/`**`palantir`**, `jobs.ashbyhq.com/`**`notion`**, **`acme`**`.recruitee.com`, **`acme`**`.bamboohr.com`. Or just paste the whole URL. Teamtailor career sites on a company's own domain work too: paste the careers page address.
 
 ### Example input
 
@@ -102,6 +104,7 @@ curl -X POST "https://api.apify.com/v2/acts/dealerstealer~ats-jobs-scraper-compa
 **Python**
 
 ```python
+# pip install "apify-client>=3"  (Python 3.11 or newer)
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
@@ -109,7 +112,7 @@ run = client.actor("dealerstealer/ats-jobs-scraper-company-careers").call(run_in
     "companies": ["stripe", "https://jobs.lever.co/palantir"],
     "onlyNew": True,
 })
-for job in client.dataset(run["defaultDatasetId"]).iterate_items():
+for job in client.dataset(run.default_dataset_id).iterate_items():
     print(job["companyName"], "|", job["title"], "|", job["location"], "|", job["url"])
 ```
 

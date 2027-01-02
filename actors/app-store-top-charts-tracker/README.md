@@ -22,7 +22,7 @@ Data comes from Apple's official public App Store RSS feeds. No login, no API ke
 ## Input
 | Field | What to put | Default |
 |---|---|---|
-| `countries` | 2-letter codes: `us`, `gb`, `de`, `jp`, `br` ... | `["us"]` |
+| `countries` | Names or 2-letter codes: `us`, `UK`, `Germany`, `jp`, `br` ... Empty = the country of the links in `watchApps`, otherwise `us` | `["us"]` |
 | `charts` | `top-free`, `top-paid`, `top-grossing`, `top-free-ipad`, `top-paid-ipad`, `top-grossing-ipad`, `new`, `new-free`, `new-paid`, `top-free-mac`, `top-paid-mac`, `top-grossing-mac` | `["top-free"]` |
 | `genres` | `all` or names such as `games`, `finance`, `productivity`, `health-fitness`, `photo-video`, or Apple genre ids like `6014` | `["all"]` |
 | `limit` | Positions per chart, 1-200 | `100` |
@@ -97,6 +97,7 @@ curl -X POST "https://api.apify.com/v2/acts/dealerstealer~app-store-top-charts-t
 
 Python:
 ```python
+# pip install "apify-client>=3"  (Python 3.11 or newer)
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
@@ -106,7 +107,7 @@ run = client.actor("dealerstealer/app-store-top-charts-tracker").call(run_input=
     "genres": ["games"],
     "limit": 50,
 })
-for row in client.dataset(run["defaultDatasetId"]).iterate_items():
+for row in client.dataset(run.default_dataset_id).iterate_items():
     print(row.get("country"), row.get("rank"), row.get("rankChange"), row.get("name"))
 ```
 

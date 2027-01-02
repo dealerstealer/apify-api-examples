@@ -50,7 +50,7 @@ A company name that is not in the directory is checked live on all three systems
 |---|---|
 | `keywords` | Job title words. Any entry may match; all words of one entry must appear, in any order. Put an entry in double quotes for an exact phrase. |
 | `locations` | The way you would type it: `Germany`, `Texas`, `San Francisco, CA`, `Berlin, Germany`, `London UK`, `US or Canada`, `Remote`, `Remote Canada`, or a region (`Europe`, `EU`, `EMEA`, `DACH`, `Nordics`, `APAC`, `Latin America`). Countries and US states also match their big cities. With a city and a state or country, both must fit the same place of the job. `New York` alone is the whole state; `New York, NY` or `NYC` is the city. Two capital letters are read as a US state first: `CA` is California, `IN` is Indiana, so write `Canada` and `India` in full. |
-| `companies` | Names, board links or `lever:palantir`. Empty = search the directory. |
+| `companies` | Names, board links or `lever:palantir`. Empty = search the directory. A link to one job returns only that job, and a Lever link with a team, department, location or commitment filter returns only that part. A LinkedIn, Crunchbase, Wellfound or Y Combinator company page is read as the company's name. |
 | `maxItems` | Stop after this many jobs. Default 1,000. |
 | `remoteOnly` | Only remote jobs. |
 | `postedWithinDays` | Only jobs first published in the last N days. |
@@ -139,7 +139,7 @@ curl -X POST "https://api.apify.com/v2/acts/dealerstealer~greenhouse-lever-ashby
   -d '{"keywords":["data engineer"],"locations":["United States"],"maxItems":20}'
 ```
 
-Python (`pip install apify-client`):
+Python (`pip install "apify-client>=3"`):
 ```python
 from apify_client import ApifyClient
 
@@ -147,7 +147,7 @@ client = ApifyClient("YOUR_APIFY_TOKEN")
 run = client.actor("dealerstealer/greenhouse-lever-ashby-jobs").call(
     run_input={"keywords": ["data engineer"], "locations": ["United States"], "maxItems": 20}
 )
-for job in client.dataset(run["defaultDatasetId"]).iterate_items():
+for job in client.dataset(run.default_dataset_id).iterate_items():
     print(job.get("company"), job.get("title"), job.get("salary"), job.get("applyUrl"))
 ```
 

@@ -104,13 +104,14 @@ curl -X POST "https://api.apify.com/v2/acts/datatools_lab~sports-scores-multi-le
 **Python**
 
 ```python
+# pip install "apify-client>=3"  (Python 3.11 or newer)
 from apify_client import ApifyClient
 
 client = ApifyClient("<YOUR_APIFY_TOKEN>")
 run = client.actor("datatools_lab/sports-scores-multi-league").call(
     run_input={"categories": ["developer-tools", "productivity"], "onlyNew": True, "stateKey": "daily"}
 )
-for item in client.dataset(run["defaultDatasetId"]).iterate_items():
+for item in client.dataset(run.default_dataset_id).iterate_items():
     print(item["name"], "-", item.get("tagline"), item.get("productUrl"))
 ```
 

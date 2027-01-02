@@ -21,7 +21,7 @@
 | Field | Type | Description |
 |---|---|---|
 | `apps` | array | Package names or Google Play links, up to 1,000 per run. Several in one line, separated by commas, work too. **Required.** |
-| `countries` | array | Codes or English names: `US`, `Germany`, `UK`. Up to 50. One row (and one charge) per app and country. Default US. |
+| `countries` | array | Codes or English names: `US`, `Germany`, `UK`. Up to 50. One row (and one charge) per app and country. Empty = the country in the link (`&gl=DE`), otherwise US. |
 | `onlyChanged` | boolean | Return and charge only apps that are new to the tracker or changed since they were last returned. |
 | `watchFields` | array | Which fields count as a change, for example `["version", "updatedOn"]`. Empty = all except the ratings count and exact installs, which move every day. |
 | `trackerName` | string | Separate memory for each schedule, for example `client-a daily`. |
@@ -119,13 +119,14 @@ curl -X POST "https://api.apify.com/v2/acts/datatools_lab~crypto-prices-market-c
 **Python**
 
 ```python
+# pip install "apify-client>=3"  (Python 3.11 or newer)
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
 run = client.actor("datatools_lab/crypto-prices-market-cap-api").call(
     run_input={"apps": ["com.spotify.music", "com.duolingo"], "onlyChanged": True, "trackerName": "daily"}
 )
-for app in client.dataset(run["defaultDatasetId"]).iterate_items():
+for app in client.dataset(run.default_dataset_id).iterate_items():
     print(app["appId"], app.get("installsExact"), app.get("rating"), app.get("changedFields"))
 ```
 

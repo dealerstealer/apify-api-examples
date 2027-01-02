@@ -22,7 +22,7 @@
 | Field | Type | Default | Notes |
 |---|---|---|---|
 | `apps` | array of strings | required | App Store URLs (`https://apps.apple.com/us/app/id284882215`) or numeric IDs (`284882215`), up to 100 |
-| `countries` | array of strings | `["us"]` | Two-letter store codes: `us`, `gb`, `de`, `fr`, `jp`... Names like `Germany` or `UK` also work; unknown countries are skipped. Reviews are per country store |
+| `countries` | array of strings | store in the link, else `us` | Two-letter store codes: `us`, `gb`, `de`, `fr`, `jp`... Names like `Germany` or `UK` also work; unknown countries are skipped. Reviews are per country store |
 | `maxPages` | integer 1-10 | `3` | Up to 50 reviews per page, so up to 500 reviews per app and country |
 | `sort` | `recent` or `helpful` | `recent` | Most recent or most helpful first |
 | `maxRating` | integer 1-5 | `5` | Set `2` to get only 1-2 star reviews |
@@ -116,13 +116,14 @@ curl -X POST "https://api.apify.com/v2/acts/datatools_lab~app-store-reviews-scra
 
 ## API: Python
 ```python
+# pip install "apify-client>=3"  (Python 3.11 or newer)
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
 run = client.actor("datatools_lab/app-store-reviews-scraper").call(
     run_input={"apps": ["284882215"], "countries": ["us", "gb"], "maxRating": 2}
 )
-for r in client.dataset(run["defaultDatasetId"]).iterate_items():
+for r in client.dataset(run.default_dataset_id).iterate_items():
     print(r["rating"], r["appVersion"], r["title"])
 ```
 

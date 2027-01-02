@@ -90,13 +90,13 @@ curl -X POST "https://api.apify.com/v2/acts/dealerstealer~barcode-isbn-validator
   -d '{"codesText":"036000291452\n978-0-306-40615-7\n4006381333931"}'
 ```
 
-Python (`pip install apify-client`):
+Python (`pip install "apify-client>=3"`):
 ```python
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
 run = client.actor("dealerstealer/barcode-isbn-validator-and-converter-upc-ean-gtin").call(run_input={"codesText": "036000291452\n978-0-306-40615-7\n4006381333931"})
-for item in client.dataset(run["defaultDatasetId"]).iterate_items():
+for item in client.dataset(run.default_dataset_id).iterate_items():
     print(item)
 ```
 

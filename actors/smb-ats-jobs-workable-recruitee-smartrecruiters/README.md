@@ -48,7 +48,7 @@ A company name that is not in the directory is checked live on all four systems.
 |---|---|
 | `keywords` | Job title words. Any entry may match; all words of one entry must appear, in any order. Put an entry in double quotes for an exact phrase. |
 | `locations` | City with country (`Berlin, Germany`, `San Francisco, CA`, `London UK`), any country, US state (`TX`), region (`Europe`, `EMEA`, `APAC`), `Remote`, or `Remote Canada`. Write `Germany`, not `DE`: that is Delaware. `New York` is the state, `New York, NY` the city. |
-| `companies` | Names, careers links or `workable:acme`. Empty = search the directory. |
+| `companies` | Names, careers links or `workable:acme`. Empty = search the directory. A link to one job returns only that job, also the short Workable form (apply.workable.com/j/...). A LinkedIn, Crunchbase, Wellfound or Y Combinator company page is read as the company's name. |
 | `maxItems` | Stop after this many jobs. Default 1,000. |
 | `remoteOnly` | Only remote jobs. Jobs in shops and kitchens that an employer ticked as remote by mistake on SmartRecruiters are left out and free. |
 | `postedWithinDays` | Only jobs published in the last N days. |
@@ -91,8 +91,8 @@ Field names common in other Actors work too (`maxItems`, `maxResults`, `limit`, 
     "text": "$140,000 - $200,000 USD"
   },
   "postedAt": "2026-10-13T00:00:00.000Z",
-  "url": "https://apply.workable.com/j/A4C4F3E76C",
-  "applyUrl": "https://apply.workable.com/j/A4C4F3E76C/apply"
+  "url": "https://apply.workable.com/tetrascience/j/A4C4F3E76C/",
+  "applyUrl": "https://apply.workable.com/tetrascience/j/A4C4F3E76C/apply/"
 }
 ```
 
@@ -139,7 +139,7 @@ curl -X POST "https://api.apify.com/v2/acts/dealerstealer~smb-ats-jobs-workable-
   -d '{"keywords":["engineer"],"locations":["United States"],"maxItems":20}'
 ```
 
-Python (`pip install apify-client`):
+Python (`pip install "apify-client>=3"`):
 ```python
 from apify_client import ApifyClient
 
@@ -147,7 +147,7 @@ client = ApifyClient("YOUR_APIFY_TOKEN")
 run = client.actor("dealerstealer/smb-ats-jobs-workable-recruitee-smartrecruiters").call(
     run_input={"keywords": ["engineer"], "locations": ["United States"], "maxItems": 20}
 )
-for job in client.dataset(run["defaultDatasetId"]).iterate_items():
+for job in client.dataset(run.default_dataset_id).iterate_items():
     print(job.get("company"), job.get("title"), job.get("location"), job.get("applyUrl"))
 ```
 

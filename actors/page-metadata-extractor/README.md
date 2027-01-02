@@ -117,11 +117,12 @@ curl -X POST "https://api.apify.com/v2/acts/dealerstealer~page-metadata-extracto
 
 Python:
 ```python
+# pip install "apify-client>=3"  (Python 3.11 or newer)
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
 run = client.actor("dealerstealer/page-metadata-extractor").call(run_input={"urls":["https://www.theguardian.com/international","https://apify.com"]})
-for row in client.dataset(run["defaultDatasetId"]).iterate_items():
+for row in client.dataset(run.default_dataset_id).iterate_items():
     print(row.get("url"), row.get("title"), row.get("image"))
 ```
 

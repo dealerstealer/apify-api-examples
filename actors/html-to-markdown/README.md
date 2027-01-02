@@ -29,7 +29,7 @@ It also converts a list of URLs, a CSV file or Google Sheet with page addresses,
 | Page converted | **$0.0003** ($0.30 per 1,000) |
 | Run start (Apify's standard start event) | $0.00005 per GB of memory, once per run |
 | Unchanged page, removed page (with `onlyChanged`) | free |
-| Download error, HTTP 403/404/500, page too large, not HTML or Markdown | free |
+| Download error, HTTP 403/404/500, page too large, not HTML or Markdown (PDF, RSS feed, sitemap) | free |
 | Empty page, or page built only by JavaScript without a Markdown copy | free |
 | Duplicate address (also with `#section` or `utm_` tags), the same crawled page under two addresses, or a page of your list that the crawl meets again | free |
 | Pages already returned, when the server restarts a run | free |
@@ -66,7 +66,7 @@ Use `crawlSites`, or one of `urls`, `csvUrl`, `html`, `datasetId`.
 | `csvUrl` | Public link to a CSV, TSV or TXT file, a Google Sheet, Dropbox or GitHub, up to 25 MB. The address column is found by itself, or name it in `urlField`. |
 | `keepColumns` | Your own columns of that list or dataset, copied into `source` of every result. `["*"]` keeps all simple ones. |
 | `html`, `htmlBaseUrl` | Raw HTML you already have, and its address for relative links. |
-| `datasetId`, `htmlField`, `urlField` | Convert HTML saved by another Actor. |
+| `datasetId`, `htmlField`, `urlField` | Convert HTML saved by another Actor. Read in portions, so large datasets work too. |
 | `onlyOk` | Leave out rows of failed pages. |
 | `dedupe`, `timeoutSecs`, `maxPageSizeMb`, `maxConcurrency` | Safety limits. |
 
@@ -126,7 +126,7 @@ One row per page. This one is from a real run, shortened:
 2. Schedule the same input daily or weekly.
 3. For `new` and `changed` rows, embed the chunks with `isNew: true` and delete `removedChunkIds`. For `removed` rows, delete everything stored for that address.
 
-Keep the content and chunk settings the same between runs. If you change them, every page is returned again once. Version 0.4 returns more of a documentation page and uses the heading on the page as the title line, so the first run after that update also returns every page once.
+Keep the content, chunk and output format settings the same between runs. If you change them, every page is returned again once. Version 0.4 returns more of a documentation page and uses the heading on the page as the title line, so the first run after that update also returns every page once. Version 0.8 writes formulas and powers differently: pages with them come back once as changed.
 
 ## Run it from code
 
@@ -141,7 +141,7 @@ curl -X POST "https://api.apify.com/v2/acts/dealerstealer~html-to-markdown/run-s
   -d '{"crawlSites":["https://docs.apify.com/storage"],"maxPages":20,"chunkSize":2000}'
 ```
 
-Python (`pip install apify-client`):
+Python (`pip install -U apify-client`, version 3 or newer):
 
 ```python
 from apify_client import ApifyClient
@@ -153,7 +153,7 @@ run = client.actor("dealerstealer/html-to-markdown").call(run_input={
     "onlyChanged": True,
     "monitorName": "apify-storage-docs",
 })
-for page in client.dataset(run["defaultDatasetId"]).iterate_items():
+for page in client.dataset(run.default_dataset_id).iterate_items():
     print(page["change"], page["url"], len(page.get("chunks") or []))
 ```
 

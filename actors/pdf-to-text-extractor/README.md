@@ -197,7 +197,7 @@ curl -X POST "https://api.apify.com/v2/acts/dealerstealer~pdf-to-text-extractor/
   -d '{"pdfUrls":["https://arxiv.org/abs/1706.03762"],"outputFormat":"markdown","chunkSize":1000}'
 ```
 
-Python (`pip install apify-client`), one record per chunk, ready for a vector database:
+Python (`pip install "apify-client>=3"`), one record per chunk, ready for a vector database:
 
 ```python
 from apify_client import ApifyClient
@@ -207,7 +207,7 @@ run = client.actor("dealerstealer/pdf-to-text-extractor").call(run_input={
     "pdfUrls": ["https://arxiv.org/abs/1706.03762"],
     "chunkSize": 1000,
 })
-for pdf in client.dataset(run["defaultDatasetId"]).iterate_items():
+for pdf in client.dataset(run.default_dataset_id).iterate_items():
     for c in pdf.get("chunks") or []:
         print(pdf["url"], "page", c["pageStart"], c["heading"], c["text"][:80])
 ```

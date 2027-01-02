@@ -86,7 +86,9 @@ Free rows have `valid: false`: an `error` with the reason, or `status` = `baseli
 3. Save it as a task and add a daily schedule in Apify.
 4. In the task's Integrations tab connect Slack, Gmail, Make, Zapier or a webhook.
 
-Each run compares with the last one per variant, so a price drop on one size is not missed. A product counts as removed only after the whole catalog was read and its own page answers 404 (for a collection: when it is no longer listed there).
+Each run compares with the last one per variant, so a price drop on one size is not missed. A product counts as removed only after the whole catalog was read and its own page answers 404 (for a collection: when it is no longer listed there; if the store still counts more products than it listed, the product is reported only after the next run confirms it).
+
+**Wrong link, no charge:** a link to a blog post, an info page or the cart, or a collection link whose only filter cannot be read, gives one free row that says what to paste instead. It is never read as the whole store.
 
 ## How much does it cost to scrape a Shopify store?
 $0.0004 per returned row, plus Apify's start fee of $0.00005 per run (256 MB memory).

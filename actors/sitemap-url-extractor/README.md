@@ -6,13 +6,13 @@ Call this when you need every page URL of a website before crawling, for an SEO 
 
 ## What it does
 
-- **Finds the sitemaps for you.** Reads `Sitemap:` lines from `robots.txt`; if there are none, tries `/sitemap.xml`, `/sitemap_index.xml`, `/sitemap-index.xml`, `/wp-sitemap.xml` and `/sitemap.txt`. Or give a sitemap URL directly. Give a section (`https://site.com/blog/` or `https://site.com/blog`) and you get only the URLs under `/blog/` (sitemaps inside that folder are tried first).
+- **Finds the sitemaps for you.** Reads `Sitemap:` lines from `robots.txt`; if there are none, tries `/sitemap.xml`, `/sitemap_index.xml`, `/sitemap-index.xml`, `/wp-sitemap.xml` and `/sitemap.txt`. Or give a sitemap URL directly. Give a section (`https://site.com/blog/` or `https://site.com/blog`) and you get only the URLs under `/blog/` (sitemaps inside that folder are tried first, then files named after it: for `https://www.ikea.com/us/en/` the `en-US` files are read before the other countries).
 - **Follows the whole tree.** Sitemap indexes inside indexes (up to 5 levels), gzip files (`.xml.gz`, with or without the right headers), plain-text sitemaps, and RSS/Atom feeds used as sitemaps.
 - **No sitemap? Let it follow links.** Many small and older sites have no sitemap. Turn on `crawlIfNoSitemap` and the Actor opens the start page, follows the links on the same website and returns every page that really opens (up to `maxCrawlPages`, 200 by default), with `sitemapType: "crawl"` and the page the link was `foundOn`. robots.txt is obeyed, dead links are not returned and not charged.
 - **Reads the extra tags.** Google image (`<image:image>`), news (`<news:title>`, publication date), video (count) and `xhtml:link` hreflang alternates.
-- **Filters before you pay.** Include/exclude patterns (`*/blog/*`, `/blog/`, `*.pdf` or a `/regex-\d+/`), "changed after" a date or a period ("7 days", "24 hours", "2 weeks"), same host only (`www.` and non-`www` count as one host). Child sitemaps whose own lastmod is older than your date are not even downloaded.
-- **Only new URLs.** Remembers the URLs of earlier runs (per site, per memory name). Next runs return only what is new. URLs already seen are free. Option: first run only remembers (free baseline). If a sitemap file could not be read during that first run, its URLs are remembered for free later instead of being returned as "new".
-- **Pure HTTP, no browser, no proxy needed.** Fast and cheap: 100,000 URLs in a few minutes.
+- **Filters before you pay.** Include/exclude patterns (`*/blog/*`, `/blog/`, `*.pdf` or a `/regex-\d+/`), "changed after" a date or a period ("7 days", "24 hours", "2 weeks"; a `lastmod` without a time counts as the whole day), same host only (`www.` and non-`www` count as one host). Child sitemaps whose own lastmod is older than your date are not even downloaded.
+- **Only new URLs.** Remembers the URLs of earlier runs (per site, per memory name). Next runs return only what is new. URLs already seen are free. Option: first run only remembers (free baseline). If a sitemap file could not be read during that first run, its URLs are remembered for free later instead of being returned as "new". A sitemap file that was simply empty is not an error: its first pages are returned as new.
+- **Pure HTTP, no browser, no proxy needed.** Fast and cheap: 100,000 URLs in a few minutes. In a long list, the sitemaps of the next sites are looked up while the current one is read.
 
 ## Input example
 
@@ -77,7 +77,7 @@ Free: duplicate URLs, filtered-out URLs, URLs already seen ("only new" mode), th
 | `csvUrl` + `urlField` | string | Websites from a public CSV, TSV or TXT link, a Google Sheet, Dropbox or GitHub (up to 25 MB). The column with the links is found by itself, or name it in `urlField`. |
 | `includePatterns` | array | Keep only URLs that match at least one pattern. Use * as a wildcard (*/blog/*, *.pdf), a plain path (/blog/) or a /regex/. Empty = keep all. |
 | `excludePatterns` | array | Drop URLs that match any pattern (e.g. */tag/*, */page/*). Same syntax as above. |
-| `lastmodAfter` | string | Keep only URLs whose <lastmod> is on or after this date: 2026-11-01 or a period like "7 days" / "24 hours" / "last month" / "yesterday". Also skips child sitemaps whose own lastmod is older. |
+| `lastmodAfter` | string | Keep only URLs whose <lastmod> is on or after this date: 2026-11-01 (or 01.11.2026) or a period like "7 days" / "24 hours" / "last month" / "yesterday". A lastmod without a time counts as the whole day. Also skips child sitemaps whose own lastmod is older. |
 | `keepUrlsWithoutLastmod` | boolean | With "Changed after": keep URLs that have no lastmod at all (on many sites most URLs have none). |
 | `restrictToInputPath` | boolean | If a start URL is a section like https://site.com/blog/, keep only URLs under /blog/ (sitemaps in that folder are tried first). Turn off to get the whole site. |
 | `sameHostOnly` | boolean | Drop URLs on another host than the start URL (e.g. a CDN or a sister site listed in the sitemap). |
@@ -107,7 +107,7 @@ from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
 run = client.actor("dealerstealer/sitemap-url-extractor").call(run_input={"startUrls": ["https://apify.com"]})
-for item in client.dataset(run["defaultDatasetId"]).iterate_items():
+for item in client.dataset(run.default_dataset_id).iterate_items():
     print(item)
 ```
 
@@ -166,7 +166,7 @@ Guide: [Apify agentic payments](https://docs.apify.com/agents/payments) and [x40
 - When a site has a sitemap, only the sitemap is read: pages missing from it are not found.
 - With `crawlIfNoSitemap`, plain HTML links are followed, without a browser: links that JavaScript adds later and links with a `?` are not followed, and a website gets at most 5 minutes. With "Only new", set `maxCrawlPages` above the size of the site, otherwise pages opened for the first time later look new. If robots.txt asks for more than 10 seconds between pages, the site is not opened.
 - `lastmod` is whatever the site writes. Many sites omit it or set every page to today. "Keep URLs without lastmod" is on by default for that reason.
-- The Actor identifies itself honestly as a bot. Sites that refuse bots (HTTP 403, Cloudflare bot check) are not worked around: they appear as failed in `SUMMARY` and are free. Temporary errors (429, 5xx) are retried twice. If only some sitemap files fail, the list is incomplete and the log says so.
+- The Actor identifies itself honestly as a bot. Sites that refuse bots (HTTP 403, Cloudflare bot check) are not worked around: they appear as failed in `SUMMARY` and are free. Temporary errors (429, 5xx) are retried twice, after the pause the site asks for, and such files and timeouts get one more try at the end. A site that does not answer at all is skipped after two attempts. If only some sitemap files fail, the list is incomplete and the log says so.
 - Limits per run: 500 start URLs, 1,000 sitemap files per site (configurable up to 10,000), 60 MB per sitemap file, 2,000,000 URLs. "Only new" memory keeps the last 2,000,000 URLs per site.
 - Only public sitemaps are read. No login, no personal data.
 

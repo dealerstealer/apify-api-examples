@@ -108,13 +108,14 @@ curl -X POST "https://api.apify.com/v2/acts/dealerstealer~dataset-cleaner-conver
 **Python**
 
 ```python
+# pip install "apify-client>=3"  (Python 3.11 or newer)
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
 run = client.actor("dealerstealer/dataset-cleaner-converter").call(
     run_input={"batches": ["W25", "S25"], "industries": ["Fintech"], "maxResults": 500}
 )
-for c in client.dataset(run["defaultDatasetId"]).iterate_items():
+for c in client.dataset(run.default_dataset_id).iterate_items():
     print(c.get("name"), c.get("batch"), c.get("website"))
 ```
 

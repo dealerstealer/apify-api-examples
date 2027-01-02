@@ -171,13 +171,14 @@ curl -X POST "https://api.apify.com/v2/acts/datatools_lab~google-ads-transparenc
 Python:
 
 ```python
+# pip install "apify-client>=3"  (Python 3.11 or newer)
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
 run = client.actor("datatools_lab/google-ads-transparency-competitor-ads").call(
     run_input={"targets": ["hubspot.com"], "country": "US", "includeAdText": True, "onlyRunning": True}
 )
-for ad in client.dataset(run["defaultDatasetId"]).iterate_items():
+for ad in client.dataset(run.default_dataset_id).iterate_items():
     print(ad.get("headline"), "|", ad.get("description"), "|", ad.get("daysRunning"))
 ```
 

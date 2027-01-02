@@ -123,13 +123,14 @@ This address waits up to 5 minutes. Start long periods as a normal run and read 
 ## API: Python
 
 ```python
+# pip install "apify-client>=3"  (Python 3.11 or newer)
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
 run = client.actor("datatools_lab/google-news-monitor").call(
     run_input={"queries": ["openai OR anthropic"], "when": "7d", "includeFullText": True}
 )
-for item in client.dataset(run["defaultDatasetId"]).iterate_items():
+for item in client.dataset(run.default_dataset_id).iterate_items():
     print(item.get("publishedAt"), item.get("source"), item.get("title"), item.get("wordCount"))
 ```
 

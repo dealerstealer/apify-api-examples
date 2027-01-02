@@ -88,13 +88,13 @@ curl -X POST "https://api.apify.com/v2/acts/dealerstealer~car-shipping-cost-esti
   -d '{"routes":[{"from":"29418","to":"07102"}]}'
 ```
 
-Python (`pip install apify-client`):
+Python (`pip install "apify-client>=3"`):
 ```python
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
 run = client.actor("dealerstealer/car-shipping-cost-estimator-us-zip-to-zip").call(run_input={"routes": [{"from": "29418", "to": "07102"}]})
-for item in client.dataset(run["defaultDatasetId"]).iterate_items():
+for item in client.dataset(run.default_dataset_id).iterate_items():
     print(item)
 ```
 

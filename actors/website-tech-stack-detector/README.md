@@ -171,11 +171,12 @@ curl -X POST "https://api.apify.com/v2/acts/dealerstealer~website-tech-stack-det
 
 Python:
 ```python
+# pip install "apify-client>=3"  (Python 3.11 or newer)
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
 run = client.actor("dealerstealer/website-tech-stack-detector").call(run_input={"urls":["wordpress.org/news","www.allbirds.com","vercel.com"]})
-for row in client.dataset(run["defaultDatasetId"]).iterate_items():
+for row in client.dataset(run.default_dataset_id).iterate_items():
     print(row.get("url"), [t["name"] for t in row.get("technologies", [])][:10])
 ```
 

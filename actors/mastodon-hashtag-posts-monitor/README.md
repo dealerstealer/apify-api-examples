@@ -25,7 +25,7 @@ Data comes from the official public Mastodon API of each server. No login, no AP
 | Field | What to put | Default |
 |---|---|---|
 | `hashtags` | `opensource`, `#rust`, `rust@fosstodon.org` or `https://fosstodon.org/tags/rust` | - |
-| `accounts` | `@user@instance`, `user@instance` or a profile URL | - |
+| `accounts` | `@user@instance`, `user@instance` or a profile URL. A link to one post returns only that post, a `/tagged/...` link only the account's posts with that hashtag | - |
 | `trending` | Also return trending posts of the instance | `false` |
 | `instance` | Server used for hashtags and handles without `@instance` | `mastodon.social` |
 | `extraInstances` | Also read each hashtag on these servers, e.g. `fosstodon.org`, `hachyderm.io` | - |
@@ -99,6 +99,7 @@ curl -X POST "https://api.apify.com/v2/acts/dealerstealer~mastodon-hashtag-posts
 
 Python:
 ```python
+# pip install "apify-client>=3"  (Python 3.11 or newer)
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
@@ -107,7 +108,7 @@ run = client.actor("dealerstealer/mastodon-hashtag-posts-monitor").call(run_inpu
     "extraInstances": ["fosstodon.org"],
     "sinceHours": 24,
 })
-for post in client.dataset(run["defaultDatasetId"]).iterate_items():
+for post in client.dataset(run.default_dataset_id).iterate_items():
     print(post.get("createdAt"), post.get("authorHandle"), post.get("text", "")[:80])
 ```
 

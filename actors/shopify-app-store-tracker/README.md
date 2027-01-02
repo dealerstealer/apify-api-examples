@@ -98,6 +98,7 @@ curl -X POST "https://api.apify.com/v2/acts/dealerstealer~shopify-app-store-trac
 ```
 
 ```python
+# pip install "apify-client>=3"  (Python 3.11 or newer)
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_TOKEN")
@@ -106,7 +107,7 @@ run = client.actor("dealerstealer/shopify-app-store-tracker").call(run_input={
     "onlyChanged": True,
     "stateKey": "reviews-competitors",
 })
-for app in client.dataset(run["defaultDatasetId"]).iterate_items():
+for app in client.dataset(run.default_dataset_id).iterate_items():
     print(app.get("name"), app.get("rating"), app.get("reviewCount"), app.get("changes"))
 ```
 

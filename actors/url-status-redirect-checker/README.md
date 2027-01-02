@@ -174,11 +174,12 @@ curl -X POST "https://api.apify.com/v2/acts/dealerstealer~url-status-redirect-ch
 
 Python:
 ```python
+# pip install "apify-client>=3"  (Python 3.11 or newer)
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
 run = client.actor("dealerstealer/url-status-redirect-checker").call(run_input={"urls":["https://apify.com","http://github.com","https://www.wikipedia.org/this-page-does-not-exist"]})
-for row in client.dataset(run["defaultDatasetId"]).iterate_items():
+for row in client.dataset(run.default_dataset_id).iterate_items():
     print(row.get("url"), row.get("statusCode"), row.get("result"), row.get("finalUrl"))
 ```
 

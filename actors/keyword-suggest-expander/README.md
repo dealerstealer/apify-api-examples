@@ -52,7 +52,7 @@ Salary and equity come as numbers, so you can sort and chart them without parsin
 | `stateKey` | string | Optional name of that memory |
 | `batches` | list | "W25", "S24", "F25", "X26" or "Winter 2025" |
 | `industries` | list | YC industries or tags, e.g. "Fintech", "AI". Words of 1-3 letters must stand alone, so "AI" does not match "Retail" |
-| `companies` | list | YC company slugs or URLs; checks only these |
+| `companies` | list | Company name, YC page link or the company's website; checks only these. A link to one job returns only that job |
 | `includeDescription` | boolean | Add the full job description (one more page per job, same price) |
 | `maxCompanies` | integer | Hiring companies to check, newest first (default 300) |
 | `maxResults` | integer | Stop after this many jobs (default 200) |
@@ -119,13 +119,14 @@ curl -X POST "https://api.apify.com/v2/acts/datatools_lab~keyword-suggest-expand
 **Python**
 
 ```python
+# pip install "apify-client>=3"  (Python 3.11 or newer)
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
 run = client.actor("datatools_lab/keyword-suggest-expander").call(run_input={
     "roles": ["eng"], "sponsorsVisaOnly": True, "postedWithinDays": 7, "maxResults": 100,
 })
-for job in client.dataset(run["defaultDatasetId"]).iterate_items():
+for job in client.dataset(run.default_dataset_id).iterate_items():
     if job.get("valid"):
         print(job["companyName"], job["title"], job["salaryRange"], job["jobUrl"])
 ```

@@ -73,7 +73,7 @@ Pay per event: **$0.001 per recall returned** ($1 per 1,000). Apify's standard s
 ## Honest limits
 
 - NHTSA publishes recalls a few days after it receives them, so the newest recall is usually several days old.
-- NHTSA files recalls under the company name (e.g. "Grand Design RV, LLC"). Common brand names are translated for you; for a car model, use `keywords`. A keyword with several words, like `brake fluid leak`, also finds "the brake hose may leak brake fluid"; write `"\"brake fluid leak\""` for the exact phrase. Words match from the start of a word, and words of up to 3 letters match only as a whole word, so "ram" does not return "frame".
+- NHTSA files recalls under the company name (e.g. "Grand Design RV, LLC"). Common brand names are translated for you (Audi, Jeep, Land Rover, Freightliner, Peterbilt, International, Sprinter and others); for a car model, use `keywords`. Spelling does not matter: F150 = F-150, CRV = CR-V, "rear view" = "rearview", "Harley Davidson" = "Harley-Davidson". A keyword with several words, like `brake fluid leak`, also finds "the brake hose may leak brake fluid"; write `"\"brake fluid leak\""` for the exact phrase. Words match from the start of a word, and short words match only as a whole word, so "ram" does not return "frame" and "CX-5" does not return "CX-50".
 - `completionRatePct` is filled only after NHTSA publishes quarterly completion reports, so it is usually null for new recalls.
 - This is a data service, not legal or safety advice. Always confirm on nhtsa.gov.
 
@@ -104,7 +104,7 @@ curl -X POST "https://api.apify.com/v2/acts/dealerstealer~nhtsa-recall-feed-new-
   -d '{"since":"2026-11-01","manufacturers":["Ford","Toyota"],"maxItems":20}'
 ```
 
-Python (`pip install apify-client`):
+Python (`pip install "apify-client<3"`):
 ```python
 from apify_client import ApifyClient
 

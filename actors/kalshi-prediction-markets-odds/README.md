@@ -24,7 +24,7 @@ The Apify address keeps an older name; the actor is the Google Trends "Trending 
 
 | Field | Type | Default | What it does |
 |---|---|---|---|
-| `geos` | list of strings | `US` | Country codes (`US`, `GB`, `DE`) or regions (`US-CA`). Up to 60. |
+| `geos` | list of strings | `US` | Country codes (`US`, `GB`, `DE`), country names (`Germany`), regions (`US-CA`) or links to the Trending Now page (its country and time window are used). Up to 60. Google has no trending feed for some places (for example China and Luxembourg); these are free and listed in `PROBLEMS`. |
 | `onlyNew` | boolean | `false` | Return only trends not returned before with the same `stateKey`. |
 | `keywords` | list of strings | empty | Keep trends whose term or news headline contains one of the words. |
 | `minTraffic` | integer | `0` | Keep trends with at least this many searches. |
@@ -92,11 +92,12 @@ curl -X POST "https://api.apify.com/v2/acts/datatools_lab~kalshi-prediction-mark
 **Python**
 
 ```python
+# pip install "apify-client>=3"  (Python 3.11 or newer)
 from apify_client import ApifyClient
 
 client = ApifyClient("<YOUR_APIFY_TOKEN>")
 run = client.actor("datatools_lab/kalshi-prediction-markets-odds").call(run_input={"geos": ["US", "BR", "IN"], "onlyNew": True})
-for t in client.dataset(run["defaultDatasetId"]).iterate_items():
+for t in client.dataset(run.default_dataset_id).iterate_items():
     print(t.get("geo"), t.get("trend"), t.get("approxTraffic"), t.get("alsoTrendingIn"))
 ```
 

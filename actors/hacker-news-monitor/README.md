@@ -112,13 +112,14 @@ curl -X POST "https://api.apify.com/v2/acts/datatools_lab~hacker-news-monitor/ru
 ```
 
 ```python
+# pip install "apify-client>=3"  (Python 3.11 or newer)
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
 run = client.actor("datatools_lab/hacker-news-monitor").call(
     run_input={"extensions": ["ddkjiahejlhfcafbddmgiahcphecmpfh"], "onlyChanged": False}
 )
-for item in client.dataset(run["defaultDatasetId"]).iterate_items():
+for item in client.dataset(run.default_dataset_id).iterate_items():
     print(item["name"], item.get("users"), item.get("version"), item.get("changedFields"))
 ```
 

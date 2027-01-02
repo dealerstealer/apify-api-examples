@@ -86,13 +86,13 @@ curl -X POST "https://api.apify.com/v2/acts/dealerstealer~business-days-public-h
   -d '{"requests":[{"operation":"addBusinessDays","country":"US","date":"2026-12-24","days":5}]}'
 ```
 
-Python (`pip install apify-client`):
+Python (`pip install "apify-client>=3"`):
 ```python
 from apify_client import ApifyClient
 
 client = ApifyClient("YOUR_APIFY_TOKEN")
 run = client.actor("dealerstealer/business-days-public-holidays-calculator-200-countries").call(run_input={"requests": [{"operation": "addBusinessDays", "country": "US", "date": "2026-12-24", "days": 5}]})
-for item in client.dataset(run["defaultDatasetId"]).iterate_items():
+for item in client.dataset(run.default_dataset_id).iterate_items():
     print(item)
 ```
 

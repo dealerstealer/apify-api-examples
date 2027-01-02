@@ -183,6 +183,7 @@ curl -X POST "https://api.apify.com/v2/acts/dealerstealer~domain-pack-rdap-dns-s
 **Python (apify-client)**
 
 ```python
+# pip install "apify-client>=3"  (Python 3.11 or newer)
 from apify_client import ApifyClient
 
 client = ApifyClient(token="YOUR_APIFY_TOKEN")
@@ -190,7 +191,7 @@ run = client.actor("dealerstealer/domain-pack-rdap-dns-ssl").call(
     run_input={"names": ["brightmoth"], "tlds": ["com", "io", "ai"]}
 )
 
-for item in client.dataset(run["defaultDatasetId"]).iterate_items():
+for item in client.dataset(run.default_dataset_id).iterate_items():
     print(item)
 ```
 
@@ -235,3 +236,4 @@ $0.00049 per domain with a definite answer (`available` or `registered`) = $0.49
 - Maximum 10,000 domains per run (default 1,000).
 - Up to 30 domains are checked at the same time, at most 6 at one registry, so one slow registry does not hold up the others.
 - The run stops cleanly shortly before its time limit and says how many domains are left. After a restart of the same run, delivered domains are not checked or billed again.
+

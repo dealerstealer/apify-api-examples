@@ -17,7 +17,7 @@ App Store keyword rank tracker for ASO: give keywords and your app IDs and get t
 |---|---|
 | `keywords` | Search terms, e.g. `photo editor` (required, up to 500). One per line or separated by commas. `Photo Editor` and `photo editor` count as one |
 | `appIds` | Apps to track: app name (`Duolingo`), numeric ID, App Store app link or bundle ID (optional, up to 50). A name without one clear match is skipped for free and the row suggests IDs. Developer page links are not accepted |
-| `countries` | Country names or two-letter codes: `us`, `Germany`, `UK` (up to 60, default `us`) |
+| `countries` | Country names or two-letter codes: `us`, `Germany`, `UK` (up to 60). Empty = the country of your App Store links (`apps.apple.com/de/...` = `de`), otherwise `us` |
 | `topN` | Top apps returned per keyword, 0-200 (default 10; 0 = rank rows only) |
 | `device` | `iphone`, `ipad` or `mac` |
 | `compareWithLastCheck` | Adds the previous rank and the move to every row (default off) |
@@ -66,10 +66,11 @@ curl -X POST "https://api.apify.com/v2/acts/dealerstealer~app-store-keyword-rank
   -d '{"keywords":["photo editor"],"appIds":["389801252"],"countries":["us"],"topN":5}'
 ```
 ```python
+# pip install "apify-client>=3"  (Python 3.11 or newer)
 from apify_client import ApifyClient
 client = ApifyClient("YOUR_APIFY_TOKEN")
 run = client.actor("dealerstealer/app-store-keyword-rank-tracker").call(run_input={"keywords": ["photo editor"], "appIds": ["389801252"], "countries": ["us"], "topN": 5})
-for item in client.dataset(run["defaultDatasetId"]).iterate_items():
+for item in client.dataset(run.default_dataset_id).iterate_items():
     print(item)
 ```
 
